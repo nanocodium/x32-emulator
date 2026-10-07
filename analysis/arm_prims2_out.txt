@@ -1,0 +1,134 @@
+==== 80148160-801481c0 ====
+80148160: mov      ip, #0xff
+80148164: ands     r2, ip, r0, lsr #23
+80148168: andsne   r3, ip, r1, lsr #23
+8014816c: teqne    r2, ip
+80148170: teqne    r3, ip
+80148174: beq      #0x80148274
+80148178: add      r2, r2, r3
+8014817c: eor      ip, r0, r1
+80148180: lsls     r0, r0, #9
+80148184: lslsne   r1, r1, #9
+80148188: beq      #0x801481d0
+8014818c: mov      r3, #0x8000000
+80148190: orr      r0, r3, r0, lsr #5
+80148194: orr      r1, r3, r1, lsr #5
+80148198: umull    r3, r1, r0, r1
+8014819c: and      r0, ip, #0x80000000
+801481a0: cmp      r1, #0x800000
+801481a4: lsllo    r1, r1, #1
+801481a8: orrlo    r1, r1, r3, lsr #31
+801481ac: lsllo    r3, r3, #1
+801481b0: orr      r0, r0, r1
+801481b4: sbc      r2, r2, #0x7f
+801481b8: cmp      r2, #0xfd
+801481bc: bhi      #0x80148200
+==== 80147ec0-80147f20 ====
+80147ec0: lsls     r2, r0, #1
+80147ec4: lslsne   r3, r1, #1
+80147ec8: teqne    r2, r3
+80147ecc: mvnsne   ip, r2, asr #24
+80147ed0: mvnsne   ip, r3, asr #24
+80147ed4: beq      #0x80147ff8
+80147ed8: lsr      r2, r2, #0x18
+80147edc: rsbs     r3, r2, r3, lsr #24
+80147ee0: addgt    r2, r2, r3
+80147ee4: eorgt    r1, r0, r1
+80147ee8: eorgt    r0, r1, r0
+80147eec: eorgt    r1, r0, r1
+80147ef0: rsblt    r3, r3, #0
+80147ef4: cmp      r3, #0x19
+80147ef8: bxhi     lr
+80147efc: tst      r0, #0x80000000
+80147f00: orr      r0, r0, #0x800000
+80147f04: bic      r0, r0, #0xff000000
+80147f08: rsbne    r0, r0, #0
+80147f0c: tst      r1, #0x80000000
+80147f10: orr      r1, r1, #0x800000
+80147f14: bic      r1, r1, #0xff000000
+80147f18: rsbne    r1, r1, #0
+80147f1c: teq      r2, r3
+==== 801485a4-80148600 ====
+801485a4: lsl      r2, r0, #1
+801485a8: cmp      r2, #0x7f000000
+801485ac: blo      #0x801485d4
+801485b0: mov      r3, #0x9e
+801485b4: subs     r2, r3, r2, lsr #24
+801485b8: bls      #0x801485dc
+801485bc: lsl      r3, r0, #8
+801485c0: orr      r3, r3, #0x80000000
+801485c4: tst      r0, #0x80000000
+801485c8: lsr      r0, r3, r2
+801485cc: rsbne    r0, r0, #0
+801485d0: bx       lr
+801485d4: mov      r0, #0
+801485d8: bx       lr
+801485dc: cmn      r2, #0x61
+801485e0: bne      #0x801485ec
+801485e4: lsls     r2, r0, #9
+801485e8: bne      #0x801485f8
+801485ec: ands     r0, r0, #0x80000000
+801485f0: mvneq    r0, #0x80000000
+801485f4: bx       lr
+801485f8: mov      r0, #0
+801485fc: bx       lr
+==== 801482f8-80148340 ====
+801482f8: mov      ip, #0xff
+801482fc: ands     r2, ip, r0, lsr #23
+80148300: andsne   r3, ip, r1, lsr #23
+80148304: teqne    r2, ip
+80148308: teqne    r3, ip
+8014830c: beq      #0x801483fc
+80148310: sub      r2, r2, r3
+80148314: eor      ip, r0, r1
+80148318: lsls     r1, r1, #9
+8014831c: lsl      r0, r0, #9
+80148320: beq      #0x80148398
+80148324: mov      r3, #0x10000000
+80148328: orr      r1, r3, r1, lsr #4
+8014832c: orr      r3, r3, r0, lsr #4
+80148330: and      r0, ip, #0x80000000
+80148334: cmp      r3, r1
+80148338: lsllo    r3, r3, #1
+8014833c: adc      r2, r2, #0x7d
+==== 80135994-80135a40 ====
+80135994: beq      #0x801359b8
+80135998: ldr      r3, [sp, #8]
+8013599c: mov      r8, r3
+801359a0: ldr      r6, [r3, #-0x10]
+801359a4: ldr      r3, [r6, #0xc]
+801359a8: cmp      r3, #0
+801359ac: beq      #0x80135980
+801359b0: add      r6, r6, #0x10
+801359b4: b        #0x8013594c
+801359b8: ldr      r3, [sp, #4]
+801359bc: add      r3, r3, #1
+801359c0: str      r3, [sp, #4]
+801359c4: ldr      r2, [sp, #0x10]
+801359c8: ldr      r1, [sp, #0x20]
+801359cc: add      r2, r2, r1
+801359d0: str      r2, [sp, #0x10]
+801359d4: ldr      r2, [sp, #0x1c]
+801359d8: cmp      r3, r2
+801359dc: beq      #0x80135a10
+801359e0: ldr      r0, [sp, #0x10]
+801359e4: bl       #0x80148084
+801359e8: ldr      r1, [sp, #0x24]
+801359ec: bl       #0x80148160
+801359f0: str      r0, [sp]
+801359f4: ldr      r2, [sp, #0x14]
+801359f8: ldrb     r3, [r2, #0xc]
+801359fc: cmp      r3, #0
+80135a00: beq      #0x801359b8
+80135a04: add      r3, r2, #0x10
+80135a08: str      r3, [sp, #8]
+80135a0c: b        #0x80135998
+80135a10: ldr      r3, [sp, #0x18]
+80135a14: cmp      r3, #0
+80135a18: bne      #0x80135a28
+80135a1c: add      sp, sp, #0x2c
+80135a20: pop      {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+80135a24: bx       lr
+80135a28: bl       #0x801356ac
+80135a2c: b        #0x80135a1c
+80135a30: andshi   r8, sl, ip, lsl #30

@@ -1,0 +1,901 @@
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include "dcp/container.h"
+#include "dcp/md5.h"
+#include "dsp/sharc_core.h"
+#include "emu/qemu_runner.h"
+#include "ldr/dsp_ldr.h"
+#include "model/board.h"
+#include "model/boot_config.h"
+#include "model/sd_image.h"
+
+namespace {
+
+void usage() {
+    std::cout <<
+        "x32emu - Behringer X32 / Midas M32 firmware emulator (stage 1: loader + QEMU bring-up)\n"
+        "\n"
+        "Usage:\n"
+        "  x32emu inspect <firmware.update> [--hw-rev A|M|O|R|T]\n"
+        "  x32emu verify  <firmware.update>\n"
+        "  x32emu extract <firmware.update> <outdir>\n"
+        "  x32emu tamper  <firmware.update> <member> <old-text> <new-text> <out.update>\n"
+        "  x32emu mk-sd   <firmware.update> <out.img> [--label corefs]\n"
+        "  x32emu dsp-inspect <firmware.update> [--member PATH]\n"
+        "  x32emu dsp-disasm  <firmware.update> [--member PATH] [--all]\n"
+        "  x32emu dsp-image   <firmware.update> [--member PATH] [--out FILE]\n"
+        "  x32emu dsp-run     <firmware.update> [--member PATH] [--entry ADDR]\n"
+        "                     [--steps N] [--trace] [--regs]\n"
+        "  x32emu run     <firmware.update> [--hw-rev X] [--workdir DIR] [--timeout N] [--qemu PATH]\n"
+        "                 [--sd SD.img] [--gui] [--vnc SPEC] [--monitor SPEC] [--osc] [--no-trace]\n"
+        "\n"
+        "  --gui         live console: VNC on :5900, HMP monitor on 4590, OSC on UDP 10023\n"
+        "  --vnc SPEC    VNC spec (e.g. 0.0.0.0:0); default off\n"
+        "  --monitor SPEC HMP monitor spec; default off\n"
+        "  --osc         forward UDP 10023 to the guest (implies user networking)\n"
+        "  --timeout 0   run interactively (no timeout wrapper)\n";
+}
+
+const char* arg_value(int argc, char** argv, const std::string& flag) {
+    for (int i = 0; i + 1 < argc; ++i) {
+        if (flag == argv[i]) return argv[i + 1];
+    }
+    return nullptr;
+}
+
+bool has_flag(int argc, char** argv, const std::string& flag) {
+    for (int i = 0; i < argc; ++i) {
+        if (flag == argv[i]) return true;
+    }
+    return false;
+}
+
+std::string human_size(std::size_t n) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%zu", n);
+    return buf;
+}
+
+void print_diagnostics(const x32::dcp::Container& c, const std::string& hw_rev) {
+    const auto& rev = c.revision();
+    // firmware version = leading numeric field of the revision string
+    std::string version = rev;
+    const auto dash = version.find('-');
+    if (dash != std::string::npos) version = version.substr(0, dash);
+
+    std::printf("Firmware:      %s\n", version.c_str());
+    std::printf("Revision:      %s\n", rev.c_str());
+    std::printf("Members:       %zu\n", c.members().size());
+    std::printf("Image size:    %u blocks (%s bytes)\n", c.packsize_blocks(), human_size(c.raw().size()).c_str());
+
+    const auto sel = x32::model::select_full_size_x32(c, hw_rev);
+    std::printf("Model:         %s (surface hw rev %s)\n", sel.model.c_str(), sel.hw_rev.c_str());
+    std::printf("Main ARM:      %s\n", sel.main_arm.empty() ? "MISSING" : sel.main_arm.c_str());
+    std::printf("Mix DSP:       %s\n", sel.has_mix_dsp ? "present (binary/mixdsp_image_48k_2)" : "MISSING");
+    std::printf("FX DSP:        %s\n", sel.has_fx_dsp ? "present (binary/fxdsp_image_48k_2)" : "MISSING");
+    std::printf("FPGA Xilinx:   %s\n", sel.has_fpga_xilinx ? "present" : "-");
+    std::printf("FPGA Lattice:  %s\n", sel.has_fpga_lattice ? "present" : "-");
+    std::printf("Surface MCUs:  %zu present\n", sel.surface_mcus.size());
+    for (const auto& m : sel.surface_mcus) {
+        std::printf("               %s\n", m.c_str());
+    }
+    if (!sel.missing_required.empty()) {
+        std::printf("Missing required for full-size X32:\n");
+        for (const auto& m : sel.missing_required) std::printf("               %s\n", m.c_str());
+    }
+}
+
+x32::dcp::Member* find_member(x32::dcp::Container& c, const std::string& path) {
+    for (auto& m : c.members()) {
+        if (m.path == path) return const_cast<x32::dcp::Member*>(&m);
+    }
+    return nullptr;
+}
+
+std::vector<std::uint8_t> read_member_plain(const x32::dcp::Container& c, const std::string& path) {
+    for (const auto& m : c.members()) {
+        if (m.path == path) return c.decrypt_member(m);
+    }
+    return {};
+}
+
+int cmd_inspect(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::string herr;
+    const bool header_ok = c.verify_header(&herr);
+    std::printf("Header MD5s:   %s%s\n", header_ok ? "OK" : "BAD", header_ok ? "" : (" (" + herr + ")").c_str());
+    const char* hw = arg_value(argc, argv, "--hw-rev");
+    print_diagnostics(c, hw ? hw : "A");
+    return header_ok ? 0 : 1;
+}
+
+int cmd_verify(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::string herr;
+    const bool header_ok = c.verify_header(&herr);
+    std::vector<std::string> failures;
+    const bool members_ok = c.verify_members(&failures);
+    std::printf("header: %s\n", header_ok ? "OK" : herr.c_str());
+    std::printf("members: %s (%zu/%zu)\n", members_ok ? "OK" : "FAILURES",
+                c.members().size() - failures.size(), c.members().size());
+    for (const auto& f : failures) std::printf("  BAD %s\n", f.c_str());
+    return (header_ok && members_ok) ? 0 : 1;
+}
+
+int cmd_extract(int argc, char** argv) {
+    if (argc < 4) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::vector<std::string> report;
+    const bool ok = c.extract(argv[3], &report);
+    for (const auto& r : report) std::printf("%s\n", r.c_str());
+    std::printf("verified %zu/%zu\n", c.members().size() - std::count_if(report.begin(), report.end(),
+                [](const std::string& s) { return s.rfind("BAD", 0) == 0; }), c.members().size());
+    return ok ? 0 : 1;
+}
+
+int cmd_tamper(int argc, char** argv) {
+    if (argc < 7) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    auto* m = find_member(c, argv[3]);
+    if (!m) {
+        std::fprintf(stderr, "member not found: %s\n", argv[3]);
+        return 1;
+    }
+    auto pt = c.decrypt_member(*m);
+    std::string text(pt.begin(), pt.end());
+    const std::string old_s = argv[4];
+    const std::string new_s = argv[5];
+    if (old_s.size() != new_s.size()) {
+        std::fprintf(stderr, "old/new must be same length for in-place tamper\n");
+        return 1;
+    }
+    const auto pos = text.find(old_s);
+    if (pos == std::string::npos) {
+        std::fprintf(stderr, "text not found in member\n");
+        return 1;
+    }
+    text.replace(pos, old_s.size(), new_s);
+    std::vector<std::uint8_t> pt2(text.begin(), text.end());
+    c.encrypt_member(*m, pt2);
+    c.reseal();
+    if (!c.save(argv[6], &err)) {
+        std::fprintf(stderr, "save failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::printf("wrote %s\n", argv[6]);
+    x32::dcp::Container check;
+    std::string verr;
+    check.load(argv[6], &verr);
+    std::vector<std::string> failures;
+    const bool ok = check.verify_header(&verr) && check.verify_members(&failures);
+    std::printf("re-verify: %s\n", ok ? "OK" : "FAILED");
+    return ok ? 0 : 1;
+}
+
+int cmd_mk_sd(int argc, char** argv) {
+    if (argc < 4) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    const char* lab = arg_value(argc, argv, "--label");
+    const std::string label = lab ? lab : "corefs";
+    if (!x32::model::build_sd_image(c, argv[3], label, &err)) {
+        std::fprintf(stderr, "mk-sd failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::printf("wrote %s (128 MB, corefs label '%s')\n", argv[3], label.c_str());
+    return 0;
+}
+
+int cmd_dsp_inspect(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::vector<std::string> targets;
+    if (const char* m = arg_value(argc, argv, "--member")) {
+        targets.push_back(m);
+    } else {
+        for (const auto& mem : c.members()) {
+            if (mem.path.find("dsp_image") != std::string::npos) {
+                targets.push_back(mem.path);
+            }
+        }
+    }
+    if (targets.empty()) {
+        std::fprintf(stderr, "no DSP members found (use --member)\n");
+        return 1;
+    }
+    int failures = 0;
+    for (const auto& path : targets) {
+        auto image = read_member_plain(c, path);
+        if (image.empty()) {
+            std::fprintf(stderr, "%s: not found\n", path.c_str());
+            ++failures;
+            continue;
+        }
+        x32::ldr::BootStream bs;
+        std::string perr;
+        x32::ldr::parse_boot_stream(image, &bs, &perr);
+        std::printf("\n%s (%zu bytes)\n", path.c_str(), image.size());
+        std::printf("  boot kernel:  0x000-0x%03x\n", bs.sections_start);
+        std::printf("  sections:     %zu (parsed to 0x%x of 0x%zx)\n",
+                    bs.sections.size(), bs.parsed_end, image.size());
+
+        if (has_flag(argc, argv, "--all")) {
+            for (const auto& s : bs.sections) {
+                std::printf("    @%06x #%02x %-14s count=%-7u addr=0x%08x",
+                            s.offset, s.tag, bs.tag_name(s.tag).c_str(),
+                            s.count, s.address);
+                if (s.data_size) std::printf("  data=%u B", s.data_size);
+                std::printf("\n");
+            }
+        } else {
+            // summary: per-tag histogram and the largest sections
+            struct Stat { int count = 0; std::uint64_t bytes = 0; };
+            std::vector<std::pair<std::uint32_t, Stat>> hist;
+            for (const auto& s : bs.sections) {
+                int idx = -1;
+                for (std::size_t i = 0; i < hist.size(); ++i) {
+                    if (hist[i].first == s.tag) { idx = static_cast<int>(i); break; }
+                }
+                if (idx < 0) { hist.push_back({ s.tag, {} }); idx = static_cast<int>(hist.size()) - 1; }
+                hist[idx].second.count++;
+                hist[idx].second.bytes += s.data_size;
+            }
+            for (const auto& h : hist) {
+                std::printf("    %-14s sections=%-4d data=%llu B\n",
+                            bs.tag_name(h.first).c_str(), h.second.count,
+                            static_cast<unsigned long long>(h.second.bytes));
+            }
+            std::printf("    trailing after FINAL_INIT: %zu bytes\n",
+                        image.size() - bs.parsed_end);
+        }
+        if (!perr.empty()) ++failures;
+    }
+    return failures ? 1 : 0;
+}
+
+int cmd_dsp_disasm(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::vector<std::string> targets;
+    if (const char* m = arg_value(argc, argv, "--member")) {
+        targets.push_back(m);
+    } else {
+        for (const auto& mem : c.members()) {
+            if (mem.path.find("dsp_image") != std::string::npos) {
+                targets.push_back(mem.path);
+            }
+        }
+    }
+    const bool all = has_flag(argc, argv, "--all");
+    for (const auto& path : targets) {
+        auto image = read_member_plain(c, path);
+        if (image.empty()) continue;
+        x32::ldr::BootStream bs;
+        x32::ldr::parse_boot_stream(image, &bs, nullptr);
+        std::printf("\n%s\n", path.c_str());
+        std::size_t shown = 0;
+        const std::size_t limit = all ? SIZE_MAX : 140;
+        for (const auto& s : bs.sections) {
+            if (s.tag == 0x05) { // INIT48 program
+                std::size_t words = std::min<std::size_t>(s.count, s.data_size / 6);
+                std::printf("  -- INIT48 @0x%06x (%zu instructions) --\n",
+                            s.address, words);
+                for (std::size_t i = 0; i < words; ++i) {
+                    if (shown++ >= limit) break;
+                    const std::uint64_t w =
+                        x32::ldr::sharc_decode_instruction(
+                            image.data() + s.data_offset + i * 6);
+                    const std::uint32_t addr = s.address + i;
+                    std::printf("    %06x: %012llx  %s", addr,
+                                static_cast<unsigned long long>(w),
+                                x32::ldr::sharc_instruction_class(w).c_str());
+                    std::uint32_t tgt = 0;
+                    std::uint32_t count = 0;
+                    std::uint32_t end = 0;
+                    if (x32::ldr::sharc_direct_target(w, addr, &tgt)) {
+                        std::printf("  -> 0x%06x", tgt);
+                    } else if (x32::ldr::sharc_loop_info(w, addr, &count, &end)) {
+                        std::printf("  x%u until 0x%06x", count, end);
+                    }
+                    std::printf("\n");
+                }
+            } else if (s.tag == 0x04 && all) { // INIT32 data
+                std::size_t words = s.data_size / 4;
+                std::printf("  -- INIT32 @0x%06x (%zu words) --\n", s.address,
+                            words);
+                for (std::size_t i = 0; i < words && shown++ < limit; ++i) {
+                    std::uint32_t v = 0;
+                    for (int b = 0; b < 4; ++b) {
+                        v |= static_cast<std::uint32_t>(image[s.data_offset + i * 4 + b]) << (8 * b);
+                    }
+                    std::printf("    %06x: %08x\n",
+                                static_cast<unsigned>(s.address + i),
+                                static_cast<unsigned>(v));
+                }
+            }
+            if (shown >= limit) break;
+        }
+        if (shown >= limit && !all) {
+            std::printf("    ... (use --all for the full listing)\n");
+        }
+    }
+    return 0;
+}
+
+bool write_dsp_image(const std::string& path,
+                     const std::vector<x32::ldr::MemorySegment>& segs,
+                     const std::vector<std::uint8_t>& raw) {
+    // X32DSPIM container:
+    //   magic "X32DSPIM", u32 version=1, u32 segment_count,
+    //   per segment: u32 address, u32 count, u32 word_bytes, u32 data_size,
+    //                data_size bytes (48-bit words re-emitted little-endian).
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return false;
+    auto w32 = [&f](std::uint32_t v) {
+        const std::uint8_t b[4] = {
+            static_cast<std::uint8_t>(v),
+            static_cast<std::uint8_t>(v >> 8),
+            static_cast<std::uint8_t>(v >> 16),
+            static_cast<std::uint8_t>(v >> 24)};
+        f.write(reinterpret_cast<const char*>(b), 4);
+    };
+    f.write("X32DSPIM", 8);
+    w32(1);
+    w32(static_cast<std::uint32_t>(segs.size()));
+    for (const auto& s : segs) {
+        w32(s.address);
+        w32(s.count);
+        w32(s.word_bytes);
+        w32(s.data_size);
+        if (!s.data_size) continue;
+        if (s.word_bytes == 6) {
+            for (std::uint32_t i = 0; i < s.count; ++i) {
+                const std::uint64_t w = x32::ldr::sharc_decode_instruction(
+                    raw.data() + s.data_offset + i * 6);
+                std::uint8_t b[6];
+                for (int k = 0; k < 6; ++k) {
+                    b[k] = static_cast<std::uint8_t>(w >> (8 * k));
+                }
+                f.write(reinterpret_cast<const char*>(b), 6);
+            }
+        } else {
+            f.write(reinterpret_cast<const char*>(raw.data() + s.data_offset),
+                    s.data_size);
+        }
+    }
+    return f.good();
+}
+
+int cmd_dsp_image(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::vector<std::string> targets;
+    if (const char* m = arg_value(argc, argv, "--member")) {
+        targets.push_back(m);
+    } else {
+        for (const auto& mem : c.members()) {
+            if (mem.path.find("dsp_image") != std::string::npos) {
+                targets.push_back(mem.path);
+            }
+        }
+    }
+    const char* out = arg_value(argc, argv, "--out");
+    for (const auto& path : targets) {
+        auto image = read_member_plain(c, path);
+        if (image.empty()) continue;
+        x32::ldr::BootStream bs;
+        x32::ldr::parse_boot_stream(image, &bs, nullptr);
+        std::vector<x32::ldr::MemorySegment> segs;
+        x32::ldr::build_memory_map(bs, &segs, nullptr);
+
+        std::uint64_t words48 = 0, words32 = 0, words_zero = 0, payload = 0;
+        for (const auto& s : segs) {
+            if (s.word_bytes == 6 && s.data_size) words48 += s.count;
+            else if (s.data_size) words32 += s.count;
+            else words_zero += s.count;
+            payload += s.data_size;
+        }
+        std::printf("\n%s (%zu bytes)\n", path.c_str(), image.size());
+        std::printf("  segments: %zu  code: %llu words (48-bit)  data: %llu "
+                    "words (32-bit)  zero: %llu words  payload: %llu bytes\n",
+                    segs.size(),
+                    static_cast<unsigned long long>(words48),
+                    static_cast<unsigned long long>(words32),
+                    static_cast<unsigned long long>(words_zero),
+                    static_cast<unsigned long long>(payload));
+
+        auto sorted = segs;
+        std::sort(sorted.begin(), sorted.end(),
+                  [](const x32::ldr::MemorySegment& a,
+                     const x32::ldr::MemorySegment& b) {
+                      return a.address < b.address;
+                  });
+        std::printf("  memory regions:\n");
+        std::size_t i = 0;
+        while (i < sorted.size()) {
+            std::uint64_t a = sorted[i].address;
+            std::uint64_t end = a + sorted[i].count;
+            std::uint64_t n48 = 0, n32 = 0, nz = 0;
+            std::size_t j = i;
+            while (j < sorted.size() && sorted[j].address <= end) {
+                const auto& s = sorted[j];
+                end = std::max<std::uint64_t>(end, s.address + s.count);
+                if (s.word_bytes == 6 && s.data_size) n48 += s.count;
+                else if (s.data_size) n32 += s.count;
+                else nz += s.count;
+                ++j;
+            }
+            std::printf("    0x%06llx-0x%06llx  %6llu words",
+                        static_cast<unsigned long long>(a),
+                        static_cast<unsigned long long>(end),
+                        static_cast<unsigned long long>(end - a));
+            if (n48) std::printf("  code:%llu", static_cast<unsigned long long>(n48));
+            if (n32) std::printf("  init:%llu", static_cast<unsigned long long>(n32));
+            if (nz) std::printf("  zero:%llu", static_cast<unsigned long long>(nz));
+            std::printf("\n");
+            i = j;
+        }
+        if (out) {
+            std::string out_path = out;
+            if (targets.size() > 1) {
+                const std::filesystem::path op(out);
+                const std::string member =
+                    std::filesystem::path(path).filename().string();
+                out_path = (op.parent_path() /
+                            (op.stem().string() + "_" + member +
+                             op.extension().string())).string();
+            }
+            if (write_dsp_image(out_path, segs, image)) {
+                std::printf("  wrote %s\n", out_path.c_str());
+            } else {
+                std::fprintf(stderr, "  write failed: %s\n", out_path.c_str());
+            }
+        }
+    }
+    return 0;
+}
+
+int cmd_dsp_run(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    std::vector<std::string> targets;
+    if (const char* m = arg_value(argc, argv, "--member")) {
+        targets.push_back(m);
+    } else {
+        for (const auto& mem : c.members()) {
+            if (mem.path.find("dsp_image") != std::string::npos) {
+                targets.push_back(mem.path);
+            }
+        }
+    }
+    const char* entry_arg = arg_value(argc, argv, "--entry");
+    const char* steps_arg = arg_value(argc, argv, "--steps");
+    const std::uint64_t max_steps =
+        steps_arg ? std::strtoull(steps_arg, nullptr, 0) : 200;
+    const bool trace = has_flag(argc, argv, "--trace");
+    const bool dump_regs = has_flag(argc, argv, "--regs");
+    const bool skip_unknown = has_flag(argc, argv, "--skip-unknown");
+
+    for (const auto& path : targets) {
+        auto image = read_member_plain(c, path);
+        if (image.empty()) continue;
+        x32::ldr::BootStream bs;
+        x32::ldr::parse_boot_stream(image, &bs, nullptr);
+        std::vector<x32::ldr::MemorySegment> segs;
+        x32::ldr::build_memory_map(bs, &segs, nullptr);
+
+        x32::dsp::SharcCore core;
+        if (!core.load(segs, image, &err)) {
+            std::fprintf(stderr, "%s: load failed: %s\n", path.c_str(),
+                         err.c_str());
+            continue;
+        }
+        core.skip_unknown = skip_unknown;
+        if (entry_arg) {
+            core.pc = static_cast<std::uint32_t>(
+                std::strtoul(entry_arg, nullptr, 0));
+        } else {
+            // Reset vector (RSTI) inside the FINAL_INIT-loaded IVT.
+            core.pc = 0x90004;
+            bool have_ivt = false;
+            for (const auto& s : bs.sections) have_ivt |= (s.tag == 0);
+            if (!have_ivt) {
+                for (const auto& s : bs.sections) {
+                    if (s.tag == 0x05) {
+                        core.pc = s.address;
+                        break;
+                    }
+                }
+            }
+        }
+        std::printf("\n%s  entry=0x%06x  steps<=%llu\n", path.c_str(),
+                    core.pc, static_cast<unsigned long long>(max_steps));
+        std::uint64_t ran = 0;
+        std::uint64_t t0 = core.unsupported;
+        const char* irq_arg = arg_value(argc, argv, "--irq");
+        const char* irq_at_arg = arg_value(argc, argv, "--irq-at");
+        const char* irq_per_arg = arg_value(argc, argv, "--irq-period");
+        const int irq_vec = irq_arg ? std::atoi(irq_arg) : -1;
+        const char* tf_arg = arg_value(argc, argv, "--trace-from");
+        const std::uint64_t trace_from =
+            tf_arg ? std::strtoull(tf_arg, nullptr, 0) : 0;
+        const std::uint64_t irq_at =
+            irq_at_arg ? std::strtoull(irq_at_arg, nullptr, 0) : 0;
+        const std::uint64_t irq_per =
+            irq_per_arg ? std::strtoull(irq_per_arg, nullptr, 0) : 0;
+        const char* ss_arg = arg_value(argc, argv, "--sample-steps");
+        const std::uint64_t sample_steps =
+            ss_arg ? std::strtoull(ss_arg, nullptr, 0) : 0;
+        core.sport_log = has_flag(argc, argv, "--sport-log");
+        core.spi_log = has_flag(argc, argv, "--spi-log");
+        // --spi-feed 2a,..... : master-clocked 32-bit words for the DSP
+        // SPI slave, one every --spi-feed-every instructions (default 1000).
+        std::vector<std::uint32_t> spi_feed;
+        if (const char* sf = arg_value(argc, argv, "--spi-feed")) {
+            const char* p = sf;
+            while (*p) {
+                spi_feed.push_back(
+                    static_cast<std::uint32_t>(std::strtoul(p, nullptr, 0)));
+                while (*p && *p != ',') ++p;
+                if (*p == ',') ++p;
+            }
+        }
+        const char* sfe_arg = arg_value(argc, argv, "--spi-feed-every");
+        const std::uint64_t feed_every =
+            sfe_arg ? std::strtoull(sfe_arg, nullptr, 0) : 1000;
+        std::size_t feed_idx = 0;
+        // Audio probe: --rx-tone feeds a 1 kHz sine (-12 dBFS, 32-bit
+        // left-justified signed) on every receive slot; transmit words are
+        // tallied per SPORT/channel/slot (nonzero count and peak).
+        struct AudioProbe {
+            bool tone = false;
+            double freq = 1000.0;
+            int slot = -1; // driven RX slot (-1 = all)
+            std::uint64_t nz[8][2][16] = {};
+            std::uint64_t sum[8][2][16] = {}; // sum |sample| (mean abs)
+            std::uint32_t peak[8][2][16] = {};
+            std::uint32_t last[8][2][16] = {};
+        };
+        static AudioProbe probe;
+        probe = AudioProbe{};
+        probe.tone = has_flag(argc, argv, "--rx-tone");
+        if (const char* rf = arg_value(argc, argv, "--rx-freq"))
+            probe.freq = std::strtod(rf, nullptr);
+        if (const char* rs = arg_value(argc, argv, "--rx-slot"))
+            probe.slot = std::atoi(rs);
+        core.io_ctx = &probe;
+        core.rx_source = [](void* ctx, unsigned, unsigned, unsigned slot,
+                            std::uint64_t frame) -> std::uint32_t {
+            auto* p = static_cast<AudioProbe*>(ctx);
+            if (!p->tone) return 0;
+            if (p->slot >= 0 && static_cast<int>(slot) != p->slot) return 0;
+            const double v =
+                0.25 * std::sin(2.0 * 3.14159265358979 * p->freq *
+                                static_cast<double>(frame) / 48000.0);
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(v * 2147483647.0));
+        };
+        // --tx-cap N,C,SLOT,FILE captures signed 32-bit LE PCM for one
+        // transmit tap across the run (deterministic audio validation).
+        struct TxCap {
+            bool on = false;
+            unsigned n = 0, ch = 0, slot = 0;
+            std::FILE* f = nullptr;
+        };
+        static TxCap cap;
+        cap = TxCap{};
+        if (const char* tc = arg_value(argc, argv, "--tx-cap")) {
+            unsigned n = 0, sl = 0;
+            char ch = 'A', path[512] = {};
+            if (std::sscanf(tc, "%u,%c,%u,%511s", &n, &ch, &sl, path) == 4) {
+                cap.on = true;
+                cap.n = n;
+                cap.ch = (ch == 'B' || ch == 'b') ? 1 : 0;
+                cap.slot = sl;
+                cap.f = std::fopen(path, "wb");
+                if (!cap.f) {
+                    std::fprintf(stderr, "tx-cap: cannot open %s\n", path);
+                    cap.on = false;
+                }
+            }
+        }
+        core.tx_sink = [](void* ctx, unsigned n, unsigned ch, unsigned slot,
+                          std::uint64_t, std::uint32_t value) {
+            auto* p = static_cast<AudioProbe*>(ctx);
+            if (slot >= 16) return;
+            p->last[n][ch][slot] = value;
+            if (cap.on && n == cap.n && ch == cap.ch && slot == cap.slot &&
+                cap.f) {
+                const std::int32_t s = static_cast<std::int32_t>(value);
+                std::fwrite(&s, 4, 1, cap.f);
+            }
+            if (!value) return;
+            ++p->nz[n][ch][slot];
+            const std::int32_t sv = static_cast<std::int32_t>(value);
+            const std::uint64_t mag = static_cast<std::uint64_t>(
+                sv < 0 ? -static_cast<std::int64_t>(sv) : sv);
+            p->sum[n][ch][slot] += mag;
+            if (mag > p->peak[n][ch][slot])
+                p->peak[n][ch][slot] = static_cast<std::uint32_t>(mag);
+        };
+        const bool prof = has_flag(argc, argv, "--profile-mem");
+        std::unordered_map<std::uint32_t, std::uint64_t> prd, pwr;
+        while (ran < max_steps) {
+            if (prof && !core.prof_rd && core.interrupts_taken > 0) {
+                core.prof_rd = &prd;
+                core.prof_wr = &pwr;
+            }
+            if (feed_every && feed_idx < spi_feed.size() &&
+                ran % feed_every == 0) {
+                core.spi_feed(spi_feed[feed_idx++]);
+            }
+            if (sample_steps && ran && ran % sample_steps == 0) {
+                core.sport_frame();
+            }
+            if (irq_vec >= 0 && ran >= irq_at &&
+                (ran == irq_at ||
+                 (irq_per && (ran - irq_at) % irq_per == 0))) {
+                core.raise_interrupt(static_cast<unsigned>(irq_vec));
+            }
+            std::string iline;
+            const bool tr = trace && ran >= trace_from;
+            if (core.check_interrupts(&iline) && tr) {
+                std::printf("%s\n", iline.c_str());
+            }
+            std::string line;
+            auto r = core.step(&line);
+            ++ran;
+            if (tr || r != x32::dsp::SharcCore::Result::ok) {
+                std::printf("  %-96s%s\n", line.c_str(),
+                            r == x32::dsp::SharcCore::Result::ok ? "" : " <<");
+            }
+            if (r != x32::dsp::SharcCore::Result::ok) {
+                std::printf("  stopped: %s at pc=0x%06x after %llu steps\n",
+                            r == x32::dsp::SharcCore::Result::idle ? "idle"
+                            : r == x32::dsp::SharcCore::Result::fault ? "fault"
+                            : r == x32::dsp::SharcCore::Result::unsupported
+                                ? "unsupported"
+                                : "halted",
+                            core.pc, static_cast<unsigned long long>(ran));
+                break;
+            }
+        }
+        if (cap.f) {
+            std::fclose(cap.f);
+            cap.f = nullptr;
+        }
+        std::printf("  final pc=0x%06x  loops=%zu  pcstack=%zu  "
+                    "unsupported=%llu\n",
+                    core.pc, core.loops.size(), core.pcstack.size(),
+                    static_cast<unsigned long long>(core.unsupported - t0));
+        std::printf("  mode1=%08x imask=%08x lirptl=%08x irptl=%08x "
+                    "interrupts_taken=%llu\n",
+                    core.mode1, core.imask, core.lrptl, core.irptl,
+                    static_cast<unsigned long long>(core.interrupts_taken));
+        if (sample_steps) {
+            std::printf("  sport: frames=%llu irqs=%llu blocks:",
+                        static_cast<unsigned long long>(core.frames),
+                        static_cast<unsigned long long>(core.sport_irqs));
+            for (unsigned n = 0; n < 8; ++n)
+                for (unsigned ch = 0; ch < 2; ++ch)
+                    if (core.sport_dma[n][ch].blocks)
+                        std::printf(" SP%u%c=%llu", n, ch ? 'B' : 'A',
+                                    static_cast<unsigned long long>(
+                                        core.sport_dma[n][ch].blocks));
+            std::printf("\n");
+            for (unsigned n = 0; n < 8; ++n)
+                for (unsigned ch = 0; ch < 2; ++ch)
+                    for (unsigned sl = 0; sl < 16; ++sl)
+                        if (probe.nz[n][ch][sl])
+                            std::printf("  tx SP%u%c slot%u: nonzero=%llu "
+                                        "peak=%08x avg=%08x last=%08x\n",
+                                        n, ch ? 'B' : 'A', sl,
+                                        static_cast<unsigned long long>(
+                                            probe.nz[n][ch][sl]),
+                                        probe.peak[n][ch][sl],
+                                        static_cast<std::uint32_t>(
+                                            probe.sum[n][ch][sl] /
+                                            probe.nz[n][ch][sl]),
+                                        probe.last[n][ch][sl]);
+            if (!core.spi_tx.empty()) {
+                std::printf("  spi tx words=%zu first:",
+                            core.spi_tx.size());
+                for (std::size_t i = 0;
+                     i < core.spi_tx.size() && i < 16; ++i)
+                    std::printf(" %08x", core.spi_tx[i]);
+                std::printf("\n");
+            }
+        }
+        if (prof) {
+            core.prof_rd = core.prof_wr = nullptr;
+            std::map<std::uint32_t, std::pair<std::uint64_t, std::uint64_t>> pg;
+            for (const auto& kv : prd) pg[kv.first].first = kv.second;
+            for (const auto& kv : pwr) pg[kv.first].second = kv.second;
+            std::printf("  mem profile (page=addr>>6: reads writes):\n");
+            for (const auto& kv : pg) {
+                std::printf("    %08x-%08x r=%llu w=%llu\n", kv.first << 6,
+                            (kv.first << 6) + 0x3F,
+                            static_cast<unsigned long long>(kv.second.first),
+                            static_cast<unsigned long long>(kv.second.second));
+            }
+        }
+        if (!core.unknown_ops.empty()) {
+            std::printf("  skipped unknown ops (cu<<8|op):");
+            for (const auto& kv : core.unknown_ops) {
+                std::printf(" %03x:%llu", kv.first,
+                            static_cast<unsigned long long>(kv.second));
+            }
+            std::printf("\n");
+        }
+        if (dump_regs) {
+            std::printf("  R: ");
+            for (int i = 0; i < 16; ++i) {
+                std::printf("R%d=%llx ", i,
+                            static_cast<unsigned long long>(core.r[i]));
+            }
+            std::printf("\n  I: ");
+            for (int i = 0; i < 8; ++i) {
+                std::printf("I%d=%x ", i, core.ireg[i]);
+            }
+            std::printf("\n  M: ");
+            for (int i = 0; i < 8; ++i) {
+                std::printf("M%d=%x ", i, core.mreg[i]);
+            }
+            std::printf("\n  L: ");
+            for (int i = 0; i < 8; ++i) {
+                std::printf("L%d=%x ", i, core.lreg[i]);
+            }
+            std::printf("\n  B: ");
+            for (int i = 0; i < 8; ++i) {
+                std::printf("B%d=%x ", i, core.breg[i]);
+            }
+            std::printf("\n  mode1=%08x mode2=%08x ustat1=%08x ustat2=%08x "
+                        "ustat3=%08x ustat4=%08x astat=%08x\n",
+                        core.mode1, core.mode2, core.ustat[0], core.ustat[1],
+                        core.ustat[2], core.ustat[3], core.astat);
+        }
+    }
+    return 0;
+}
+
+int cmd_run(int argc, char** argv) {
+    if (argc < 3) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    const char* hw = arg_value(argc, argv, "--hw-rev");
+    print_diagnostics(c, hw ? hw : "A");
+
+    const auto image = read_member_plain(c, "binary/dcpapp.bin");
+    if (image.empty()) {
+        std::fprintf(stderr, "binary/dcpapp.bin not found\n");
+        return 1;
+    }
+    std::printf("dcpapp.bin:    %zu bytes, ARM entry 0x80000000\n", image.size());
+
+    const char* wd = arg_value(argc, argv, "--workdir");
+    const std::string workdir = wd ? wd : "x32emu-work";
+    const char* tmo = arg_value(argc, argv, "--timeout");
+    const int timeout = tmo ? std::atoi(tmo) : 20;
+    std::string qemu = arg_value(argc, argv, "--qemu") ? arg_value(argc, argv, "--qemu") : x32::emu::find_qemu_system_arm();
+    std::printf("QEMU:          %s\n", qemu.c_str());
+
+    // Bootloader hand-off: configuration blob in IRAM (0x78000000).
+    const char* cfg = arg_value(argc, argv, "--config");
+    const std::string payload = cfg ? cfg : x32::model::default_x32_boot_config();
+    const auto boot_config = x32::model::build_boot_config(payload);
+    std::printf("Boot config:   %s\n", payload.c_str());
+
+    std::vector<std::string> extra;
+    const char* sd = arg_value(argc, argv, "--sd");
+    if (sd) {
+        extra.push_back("-drive");
+        extra.push_back(std::string("if=sd,index=0,format=raw,file=") + sd);
+        std::printf("SD card:       %s\n", sd);
+    }
+
+    x32::emu::QemuDisplayOptions display;
+    if (has_flag(argc, argv, "--gui")) {
+        display.vnc = "0.0.0.0:0";
+        display.monitor = "tcp:127.0.0.1:4590,server,nowait";
+        display.nic = "user,hostfwd=udp::10023-:10023";
+    }
+    if (const char* v = arg_value(argc, argv, "--vnc")) display.vnc = v;
+    if (const char* m = arg_value(argc, argv, "--monitor")) display.monitor = m;
+    if (has_flag(argc, argv, "--osc") && display.nic.empty()) {
+        display.nic = "user,hostfwd=udp::10023-:10023";
+    }
+    if (has_flag(argc, argv, "--no-trace")) display.trace = false;
+    if (!display.vnc.empty()) std::printf("VNC:           %s (port 5900 for :0)\n", display.vnc.c_str());
+    if (!display.nic.empty()) std::printf("OSC:           udp localhost:10023 -> guest\n");
+
+    const auto r = x32::emu::run_imx25(qemu, image, 0x80000000u, workdir, timeout,
+                                       boot_config, extra, display);
+    std::printf("command:       %s\n", r.command.c_str());
+    std::printf("exit:          %d%s\n", r.exit_code, r.timed_out ? " (timeout; expected for a running console)" : "");
+    if (!r.stdout_text.empty()) std::printf("qemu stdout:\n%s\n", r.stdout_text.c_str());
+    if (!r.serial_log.empty()) std::printf("guest serial (first 2 KB):\n%.2048s\n", r.serial_log.c_str());
+    if (!r.qemu_log.empty()) std::printf("qemu trace (unimplemented/guest errors, first 4 KB):\n%.4096s\n", r.qemu_log.c_str());
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2 || has_flag(argc, argv, "--help") || has_flag(argc, argv, "-h")) {
+        usage();
+        return argc < 2 ? 2 : 0;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "inspect") return cmd_inspect(argc, argv);
+    if (cmd == "verify") return cmd_verify(argc, argv);
+    if (cmd == "extract") return cmd_extract(argc, argv);
+    if (cmd == "tamper") return cmd_tamper(argc, argv);
+    if (cmd == "mk-sd") return cmd_mk_sd(argc, argv);
+    if (cmd == "dsp-inspect") return cmd_dsp_inspect(argc, argv);
+    if (cmd == "dsp-disasm") return cmd_dsp_disasm(argc, argv);
+    if (cmd == "dsp-image") return cmd_dsp_image(argc, argv);
+    if (cmd == "dsp-run") return cmd_dsp_run(argc, argv);
+    if (cmd == "run") return cmd_run(argc, argv);
+    usage();
+    return 2;
+}

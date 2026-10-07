@@ -1,0 +1,7 @@
+--- probe minimal on 1234 ---
+>> b'?'  << b''
+>> b'Z2,801a7b80,1'  << b''
+>> continue
+[0] << b'-'
+done
+done

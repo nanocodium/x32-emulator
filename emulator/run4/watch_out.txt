@@ -1,0 +1,47 @@
+=== write watchpoint phase ===
+pid=827 alive:
+    PID STAT COMMAND
+    827 Sl+  qemu-system-arm
+stderr:
+listener:
+LISTEN 0      1             0.0.0.0:1234      0.0.0.0:*   
+LISTEN 0      1                [::]:1234         [::]:*   
+connected
+>> b'$?#?'
+<< b''
+>> b'$Z2,801a7b80,1#\x10'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+<< b'-'
+>> b'$g#g'
+<< b''
+>> continue
+done

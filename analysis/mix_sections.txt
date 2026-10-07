@@ -1,0 +1,913 @@
+
+binary/mixdsp_image_48k_2 (50776 bytes)
+  boot kernel:  0x000-0x600
+  sections:     909 (parsed to 0xc060 of 0xc658)
+    @000600 #05 INIT48(code)   count=1937    addr=0x00090100  data=11628 B
+    @003378 #04 INIT32(data)   count=6       addr=0x000e0000  data=24 B
+    @00339c #01 ZERO16         count=4       addr=0x000e0006
+    @0033a8 #04 INIT32(data)   count=8       addr=0x000e000a  data=32 B
+    @0033d4 #01 ZERO16         count=8       addr=0x000e0012
+    @0033e0 #04 INIT32(data)   count=12      addr=0x000e001a  data=48 B
+    @00341c #01 ZERO16         count=8       addr=0x000e0026
+    @003428 #04 INIT32(data)   count=8       addr=0x000e002e  data=32 B
+    @003454 #01 ZERO16         count=6       addr=0x000e0036
+    @003460 #04 INIT32(data)   count=32      addr=0x000e003c  data=128 B
+    @0034ec #01 ZERO16         count=8       addr=0x000e005c
+    @0034f8 #04 INIT32(data)   count=14      addr=0x000e0064  data=56 B
+    @00353c #01 ZERO16         count=4       addr=0x000e0072
+    @003548 #04 INIT32(data)   count=8       addr=0x000e0076  data=32 B
+    @003574 #01 ZERO16         count=8       addr=0x000e007e
+    @003580 #04 INIT32(data)   count=12      addr=0x000e0086  data=48 B
+    @0035bc #01 ZERO16         count=8       addr=0x000e0092
+    @0035c8 #04 INIT32(data)   count=8       addr=0x000e009a  data=32 B
+    @0035f4 #01 ZERO16         count=6       addr=0x000e00a2
+    @003600 #04 INIT32(data)   count=32      addr=0x000e00a8  data=128 B
+    @00368c #01 ZERO16         count=8       addr=0x000e00c8
+    @003698 #04 INIT32(data)   count=14      addr=0x000e00d0  data=56 B
+    @0036dc #01 ZERO16         count=4       addr=0x000e00de
+    @0036e8 #04 INIT32(data)   count=8       addr=0x000e00e2  data=32 B
+    @003714 #01 ZERO16         count=8       addr=0x000e00ea
+    @003720 #04 INIT32(data)   count=12      addr=0x000e00f2  data=48 B
+    @00375c #01 ZERO16         count=8       addr=0x000e00fe
+    @003768 #04 INIT32(data)   count=8       addr=0x000e0106  data=32 B
+    @003794 #01 ZERO16         count=6       addr=0x000e010e
+    @0037a0 #04 INIT32(data)   count=32      addr=0x000e0114  data=128 B
+    @00382c #01 ZERO16         count=8       addr=0x000e0134
+    @003838 #04 INIT32(data)   count=14      addr=0x000e013c  data=56 B
+    @00387c #01 ZERO16         count=4       addr=0x000e014a
+    @003888 #04 INIT32(data)   count=8       addr=0x000e014e  data=32 B
+    @0038b4 #01 ZERO16         count=8       addr=0x000e0156
+    @0038c0 #04 INIT32(data)   count=12      addr=0x000e015e  data=48 B
+    @0038fc #01 ZERO16         count=8       addr=0x000e016a
+    @003908 #04 INIT32(data)   count=8       addr=0x000e0172  data=32 B
+    @003934 #01 ZERO16         count=6       addr=0x000e017a
+    @003940 #04 INIT32(data)   count=32      addr=0x000e0180  data=128 B
+    @0039cc #01 ZERO16         count=8       addr=0x000e01a0
+    @0039d8 #04 INIT32(data)   count=14      addr=0x000e01a8  data=56 B
+    @003a1c #01 ZERO16         count=4       addr=0x000e01b6
+    @003a28 #04 INIT32(data)   count=8       addr=0x000e01ba  data=32 B
+    @003a54 #01 ZERO16         count=8       addr=0x000e01c2
+    @003a60 #04 INIT32(data)   count=12      addr=0x000e01ca  data=48 B
+    @003a9c #01 ZERO16         count=8       addr=0x000e01d6
+    @003aa8 #04 INIT32(data)   count=8       addr=0x000e01de  data=32 B
+    @003ad4 #01 ZERO16         count=6       addr=0x000e01e6
+    @003ae0 #04 INIT32(data)   count=32      addr=0x000e01ec  data=128 B
+    @003b6c #01 ZERO16         count=8       addr=0x000e020c
+    @003b78 #04 INIT32(data)   count=14      addr=0x000e0214  data=56 B
+    @003bbc #01 ZERO16         count=4       addr=0x000e0222
+    @003bc8 #04 INIT32(data)   count=8       addr=0x000e0226  data=32 B
+    @003bf4 #01 ZERO16         count=8       addr=0x000e022e
+    @003c00 #04 INIT32(data)   count=12      addr=0x000e0236  data=48 B
+    @003c3c #01 ZERO16         count=8       addr=0x000e0242
+    @003c48 #04 INIT32(data)   count=8       addr=0x000e024a  data=32 B
+    @003c74 #01 ZERO16         count=6       addr=0x000e0252
+    @003c80 #04 INIT32(data)   count=32      addr=0x000e0258  data=128 B
+    @003d0c #01 ZERO16         count=8       addr=0x000e0278
+    @003d18 #04 INIT32(data)   count=14      addr=0x000e0280  data=56 B
+    @003d5c #01 ZERO16         count=4       addr=0x000e028e
+    @003d68 #04 INIT32(data)   count=8       addr=0x000e0292  data=32 B
+    @003d94 #01 ZERO16         count=8       addr=0x000e029a
+    @003da0 #04 INIT32(data)   count=12      addr=0x000e02a2  data=48 B
+    @003ddc #01 ZERO16         count=8       addr=0x000e02ae
+    @003de8 #04 INIT32(data)   count=8       addr=0x000e02b6  data=32 B
+    @003e14 #01 ZERO16         count=6       addr=0x000e02be
+    @003e20 #04 INIT32(data)   count=32      addr=0x000e02c4  data=128 B
+    @003eac #01 ZERO16         count=8       addr=0x000e02e4
+    @003eb8 #04 INIT32(data)   count=14      addr=0x000e02ec  data=56 B
+    @003efc #01 ZERO16         count=4       addr=0x000e02fa
+    @003f08 #04 INIT32(data)   count=8       addr=0x000e02fe  data=32 B
+    @003f34 #01 ZERO16         count=8       addr=0x000e0306
+    @003f40 #04 INIT32(data)   count=12      addr=0x000e030e  data=48 B
+    @003f7c #01 ZERO16         count=8       addr=0x000e031a
+    @003f88 #04 INIT32(data)   count=8       addr=0x000e0322  data=32 B
+    @003fb4 #01 ZERO16         count=6       addr=0x000e032a
+    @003fc0 #04 INIT32(data)   count=32      addr=0x000e0330  data=128 B
+    @00404c #01 ZERO16         count=8       addr=0x000e0350
+    @004058 #04 INIT32(data)   count=14      addr=0x000e0358  data=56 B
+    @00409c #01 ZERO16         count=4       addr=0x000e0366
+    @0040a8 #04 INIT32(data)   count=8       addr=0x000e036a  data=32 B
+    @0040d4 #01 ZERO16         count=8       addr=0x000e0372
+    @0040e0 #04 INIT32(data)   count=12      addr=0x000e037a  data=48 B
+    @00411c #01 ZERO16         count=8       addr=0x000e0386
+    @004128 #04 INIT32(data)   count=8       addr=0x000e038e  data=32 B
+    @004154 #01 ZERO16         count=6       addr=0x000e0396
+    @004160 #04 INIT32(data)   count=32      addr=0x000e039c  data=128 B
+    @0041ec #01 ZERO16         count=8       addr=0x000e03bc
+    @0041f8 #04 INIT32(data)   count=14      addr=0x000e03c4  data=56 B
+    @00423c #01 ZERO16         count=4       addr=0x000e03d2
+    @004248 #04 INIT32(data)   count=8       addr=0x000e03d6  data=32 B
+    @004274 #01 ZERO16         count=8       addr=0x000e03de
+    @004280 #04 INIT32(data)   count=12      addr=0x000e03e6  data=48 B
+    @0042bc #01 ZERO16         count=8       addr=0x000e03f2
+    @0042c8 #04 INIT32(data)   count=8       addr=0x000e03fa  data=32 B
+    @0042f4 #01 ZERO16         count=6       addr=0x000e0402
+    @004300 #04 INIT32(data)   count=32      addr=0x000e0408  data=128 B
+    @00438c #01 ZERO16         count=8       addr=0x000e0428
+    @004398 #04 INIT32(data)   count=14      addr=0x000e0430  data=56 B
+    @0043dc #01 ZERO16         count=4       addr=0x000e043e
+    @0043e8 #04 INIT32(data)   count=8       addr=0x000e0442  data=32 B
+    @004414 #01 ZERO16         count=8       addr=0x000e044a
+    @004420 #04 INIT32(data)   count=12      addr=0x000e0452  data=48 B
+    @00445c #01 ZERO16         count=8       addr=0x000e045e
+    @004468 #04 INIT32(data)   count=8       addr=0x000e0466  data=32 B
+    @004494 #01 ZERO16         count=6       addr=0x000e046e
+    @0044a0 #04 INIT32(data)   count=32      addr=0x000e0474  data=128 B
+    @00452c #01 ZERO16         count=8       addr=0x000e0494
+    @004538 #04 INIT32(data)   count=14      addr=0x000e049c  data=56 B
+    @00457c #01 ZERO16         count=4       addr=0x000e04aa
+    @004588 #04 INIT32(data)   count=8       addr=0x000e04ae  data=32 B
+    @0045b4 #01 ZERO16         count=8       addr=0x000e04b6
+    @0045c0 #04 INIT32(data)   count=12      addr=0x000e04be  data=48 B
+    @0045fc #01 ZERO16         count=8       addr=0x000e04ca
+    @004608 #04 INIT32(data)   count=8       addr=0x000e04d2  data=32 B
+    @004634 #01 ZERO16         count=6       addr=0x000e04da
+    @004640 #04 INIT32(data)   count=32      addr=0x000e04e0  data=128 B
+    @0046cc #01 ZERO16         count=8       addr=0x000e0500
+    @0046d8 #04 INIT32(data)   count=14      addr=0x000e0508  data=56 B
+    @00471c #01 ZERO16         count=4       addr=0x000e0516
+    @004728 #04 INIT32(data)   count=8       addr=0x000e051a  data=32 B
+    @004754 #01 ZERO16         count=8       addr=0x000e0522
+    @004760 #04 INIT32(data)   count=12      addr=0x000e052a  data=48 B
+    @00479c #01 ZERO16         count=8       addr=0x000e0536
+    @0047a8 #04 INIT32(data)   count=8       addr=0x000e053e  data=32 B
+    @0047d4 #01 ZERO16         count=6       addr=0x000e0546
+    @0047e0 #04 INIT32(data)   count=32      addr=0x000e054c  data=128 B
+    @00486c #01 ZERO16         count=8       addr=0x000e056c
+    @004878 #04 INIT32(data)   count=14      addr=0x000e0574  data=56 B
+    @0048bc #01 ZERO16         count=4       addr=0x000e0582
+    @0048c8 #04 INIT32(data)   count=8       addr=0x000e0586  data=32 B
+    @0048f4 #01 ZERO16         count=8       addr=0x000e058e
+    @004900 #04 INIT32(data)   count=12      addr=0x000e0596  data=48 B
+    @00493c #01 ZERO16         count=8       addr=0x000e05a2
+    @004948 #04 INIT32(data)   count=8       addr=0x000e05aa  data=32 B
+    @004974 #01 ZERO16         count=6       addr=0x000e05b2
+    @004980 #04 INIT32(data)   count=32      addr=0x000e05b8  data=128 B
+    @004a0c #01 ZERO16         count=8       addr=0x000e05d8
+    @004a18 #04 INIT32(data)   count=14      addr=0x000e05e0  data=56 B
+    @004a5c #01 ZERO16         count=4       addr=0x000e05ee
+    @004a68 #04 INIT32(data)   count=8       addr=0x000e05f2  data=32 B
+    @004a94 #01 ZERO16         count=8       addr=0x000e05fa
+    @004aa0 #04 INIT32(data)   count=12      addr=0x000e0602  data=48 B
+    @004adc #01 ZERO16         count=8       addr=0x000e060e
+    @004ae8 #04 INIT32(data)   count=8       addr=0x000e0616  data=32 B
+    @004b14 #01 ZERO16         count=6       addr=0x000e061e
+    @004b20 #04 INIT32(data)   count=32      addr=0x000e0624  data=128 B
+    @004bac #01 ZERO16         count=8       addr=0x000e0644
+    @004bb8 #04 INIT32(data)   count=14      addr=0x000e064c  data=56 B
+    @004bfc #01 ZERO16         count=4       addr=0x000e065a
+    @004c08 #04 INIT32(data)   count=8       addr=0x000e065e  data=32 B
+    @004c34 #01 ZERO16         count=8       addr=0x000e0666
+    @004c40 #04 INIT32(data)   count=12      addr=0x000e066e  data=48 B
+    @004c7c #01 ZERO16         count=8       addr=0x000e067a
+    @004c88 #04 INIT32(data)   count=8       addr=0x000e0682  data=32 B
+    @004cb4 #01 ZERO16         count=6       addr=0x000e068a
+    @004cc0 #04 INIT32(data)   count=32      addr=0x000e0690  data=128 B
+    @004d4c #01 ZERO16         count=8       addr=0x000e06b0
+    @004d58 #04 INIT32(data)   count=20      addr=0x000e06b8  data=80 B
+    @004db4 #01 ZERO16         count=4       addr=0x000e06cc
+    @004dc0 #04 INIT32(data)   count=8       addr=0x000e06d0  data=32 B
+    @004dec #01 ZERO16         count=8       addr=0x000e06d8
+    @004df8 #04 INIT32(data)   count=32      addr=0x000e06e0  data=128 B
+    @004e84 #01 ZERO16         count=8       addr=0x000e0700
+    @004e90 #04 INIT32(data)   count=10      addr=0x000e0708  data=40 B
+    @004ec4 #01 ZERO16         count=4       addr=0x000e0712
+    @004ed0 #04 INIT32(data)   count=8       addr=0x000e0716  data=32 B
+    @004efc #01 ZERO16         count=8       addr=0x000e071e
+    @004f08 #04 INIT32(data)   count=32      addr=0x000e0726  data=128 B
+    @004f94 #01 ZERO16         count=8       addr=0x000e0746
+    @004fa0 #04 INIT32(data)   count=10      addr=0x000e074e  data=40 B
+    @004fd4 #01 ZERO16         count=4       addr=0x000e0758
+    @004fe0 #04 INIT32(data)   count=8       addr=0x000e075c  data=32 B
+    @00500c #01 ZERO16         count=8       addr=0x000e0764
+    @005018 #04 INIT32(data)   count=32      addr=0x000e076c  data=128 B
+    @0050a4 #01 ZERO16         count=8       addr=0x000e078c
+    @0050b0 #04 INIT32(data)   count=10      addr=0x000e0794  data=40 B
+    @0050e4 #01 ZERO16         count=4       addr=0x000e079e
+    @0050f0 #04 INIT32(data)   count=8       addr=0x000e07a2  data=32 B
+    @00511c #01 ZERO16         count=8       addr=0x000e07aa
+    @005128 #04 INIT32(data)   count=32      addr=0x000e07b2  data=128 B
+    @0051b4 #01 ZERO16         count=8       addr=0x000e07d2
+    @0051c0 #04 INIT32(data)   count=10      addr=0x000e07da  data=40 B
+    @0051f4 #01 ZERO16         count=4       addr=0x000e07e4
+    @005200 #04 INIT32(data)   count=8       addr=0x000e07e8  data=32 B
+    @00522c #01 ZERO16         count=8       addr=0x000e07f0
+    @005238 #04 INIT32(data)   count=32      addr=0x000e07f8  data=128 B
+    @0052c4 #01 ZERO16         count=8       addr=0x000e0818
+    @0052d0 #04 INIT32(data)   count=10      addr=0x000e0820  data=40 B
+    @005304 #01 ZERO16         count=4       addr=0x000e082a
+    @005310 #04 INIT32(data)   count=8       addr=0x000e082e  data=32 B
+    @00533c #01 ZERO16         count=8       addr=0x000e0836
+    @005348 #04 INIT32(data)   count=32      addr=0x000e083e  data=128 B
+    @0053d4 #01 ZERO16         count=8       addr=0x000e085e
+    @0053e0 #04 INIT32(data)   count=10      addr=0x000e0866  data=40 B
+    @005414 #01 ZERO16         count=4       addr=0x000e0870
+    @005420 #04 INIT32(data)   count=8       addr=0x000e0874  data=32 B
+    @00544c #01 ZERO16         count=8       addr=0x000e087c
+    @005458 #04 INIT32(data)   count=32      addr=0x000e0884  data=128 B
+    @0054e4 #01 ZERO16         count=8       addr=0x000e08a4
+    @0054f0 #04 INIT32(data)   count=10      addr=0x000e08ac  data=40 B
+    @005524 #01 ZERO16         count=4       addr=0x000e08b6
+    @005530 #04 INIT32(data)   count=8       addr=0x000e08ba  data=32 B
+    @00555c #01 ZERO16         count=8       addr=0x000e08c2
+    @005568 #04 INIT32(data)   count=32      addr=0x000e08ca  data=128 B
+    @0055f4 #01 ZERO16         count=8       addr=0x000e08ea
+    @005600 #04 INIT32(data)   count=10      addr=0x000e08f2  data=40 B
+    @005634 #01 ZERO16         count=4       addr=0x000e08fc
+    @005640 #04 INIT32(data)   count=8       addr=0x000e0900  data=32 B
+    @00566c #01 ZERO16         count=8       addr=0x000e0908
+    @005678 #04 INIT32(data)   count=32      addr=0x000e0910  data=128 B
+    @005704 #01 ZERO16         count=8       addr=0x000e0930
+    @005710 #04 INIT32(data)   count=10      addr=0x000e0938  data=40 B
+    @005744 #01 ZERO16         count=4       addr=0x000e0942
+    @005750 #04 INIT32(data)   count=8       addr=0x000e0946  data=32 B
+    @00577c #01 ZERO16         count=8       addr=0x000e094e
+    @005788 #04 INIT32(data)   count=32      addr=0x000e0956  data=128 B
+    @005814 #01 ZERO16         count=8       addr=0x000e0976
+    @005820 #04 INIT32(data)   count=10      addr=0x000e097e  data=40 B
+    @005854 #01 ZERO16         count=4       addr=0x000e0988
+    @005860 #04 INIT32(data)   count=8       addr=0x000e098c  data=32 B
+    @00588c #01 ZERO16         count=8       addr=0x000e0994
+    @005898 #04 INIT32(data)   count=32      addr=0x000e099c  data=128 B
+    @005924 #01 ZERO16         count=8       addr=0x000e09bc
+    @005930 #04 INIT32(data)   count=10      addr=0x000e09c4  data=40 B
+    @005964 #01 ZERO16         count=4       addr=0x000e09ce
+    @005970 #04 INIT32(data)   count=8       addr=0x000e09d2  data=32 B
+    @00599c #01 ZERO16         count=8       addr=0x000e09da
+    @0059a8 #04 INIT32(data)   count=32      addr=0x000e09e2  data=128 B
+    @005a34 #01 ZERO16         count=8       addr=0x000e0a02
+    @005a40 #04 INIT32(data)   count=10      addr=0x000e0a0a  data=40 B
+    @005a74 #01 ZERO16         count=4       addr=0x000e0a14
+    @005a80 #04 INIT32(data)   count=8       addr=0x000e0a18  data=32 B
+    @005aac #01 ZERO16         count=8       addr=0x000e0a20
+    @005ab8 #04 INIT32(data)   count=32      addr=0x000e0a28  data=128 B
+    @005b44 #01 ZERO16         count=8       addr=0x000e0a48
+    @005b50 #04 INIT32(data)   count=1153    addr=0x000e0a50  data=4612 B
+    @006d60 #01 ZERO16         count=3478    addr=0x000e0ed1
+    @006d6c #04 INIT32(data)   count=220     addr=0x000e1c67  data=880 B
+    @0070e8 #01 ZERO16         count=320     addr=0x000e1d43
+    @0070f4 #01 ZERO16         count=2053    addr=0x000b8000
+    @007100 #04 INIT32(data)   count=3       addr=0x000b8805  data=12 B
+    @007118 #01 ZERO16         count=5       addr=0x000b8808
+    @007124 #04 INIT32(data)   count=3       addr=0x000b880d  data=12 B
+    @00713c #01 ZERO16         count=5       addr=0x000b8810
+    @007148 #04 INIT32(data)   count=3       addr=0x000b8815  data=12 B
+    @007160 #01 ZERO16         count=5       addr=0x000b8818
+    @00716c #04 INIT32(data)   count=3       addr=0x000b881d  data=12 B
+    @007184 #01 ZERO16         count=5       addr=0x000b8820
+    @007190 #04 INIT32(data)   count=3       addr=0x000b8825  data=12 B
+    @0071a8 #01 ZERO16         count=5       addr=0x000b8828
+    @0071b4 #04 INIT32(data)   count=3       addr=0x000b882d  data=12 B
+    @0071cc #01 ZERO16         count=5       addr=0x000b8830
+    @0071d8 #04 INIT32(data)   count=3       addr=0x000b8835  data=12 B
+    @0071f0 #01 ZERO16         count=5       addr=0x000b8838
+    @0071fc #04 INIT32(data)   count=3       addr=0x000b883d  data=12 B
+    @007214 #01 ZERO16         count=5       addr=0x000b8840
+    @007220 #04 INIT32(data)   count=3       addr=0x000b8845  data=12 B
+    @007238 #01 ZERO16         count=5       addr=0x000b8848
+    @007244 #04 INIT32(data)   count=3       addr=0x000b884d  data=12 B
+    @00725c #01 ZERO16         count=5       addr=0x000b8850
+    @007268 #04 INIT32(data)   count=3       addr=0x000b8855  data=12 B
+    @007280 #01 ZERO16         count=5       addr=0x000b8858
+    @00728c #04 INIT32(data)   count=3       addr=0x000b885d  data=12 B
+    @0072a4 #01 ZERO16         count=5       addr=0x000b8860
+    @0072b0 #04 INIT32(data)   count=3       addr=0x000b8865  data=12 B
+    @0072c8 #01 ZERO16         count=5       addr=0x000b8868
+    @0072d4 #04 INIT32(data)   count=3       addr=0x000b886d  data=12 B
+    @0072ec #01 ZERO16         count=5       addr=0x000b8870
+    @0072f8 #04 INIT32(data)   count=3       addr=0x000b8875  data=12 B
+    @007310 #01 ZERO16         count=5       addr=0x000b8878
+    @00731c #04 INIT32(data)   count=3       addr=0x000b887d  data=12 B
+    @007334 #01 ZERO16         count=5       addr=0x000b8880
+    @007340 #04 INIT32(data)   count=3       addr=0x000b8885  data=12 B
+    @007358 #01 ZERO16         count=5       addr=0x000b8888
+    @007364 #04 INIT32(data)   count=3       addr=0x000b888d  data=12 B
+    @00737c #01 ZERO16         count=5       addr=0x000b8890
+    @007388 #04 INIT32(data)   count=3       addr=0x000b8895  data=12 B
+    @0073a0 #01 ZERO16         count=5       addr=0x000b8898
+    @0073ac #04 INIT32(data)   count=3       addr=0x000b889d  data=12 B
+    @0073c4 #01 ZERO16         count=5       addr=0x000b88a0
+    @0073d0 #04 INIT32(data)   count=3       addr=0x000b88a5  data=12 B
+    @0073e8 #01 ZERO16         count=5       addr=0x000b88a8
+    @0073f4 #04 INIT32(data)   count=3       addr=0x000b88ad  data=12 B
+    @00740c #01 ZERO16         count=5       addr=0x000b88b0
+    @007418 #04 INIT32(data)   count=3       addr=0x000b88b5  data=12 B
+    @007430 #01 ZERO16         count=5       addr=0x000b88b8
+    @00743c #04 INIT32(data)   count=3       addr=0x000b88bd  data=12 B
+    @007454 #01 ZERO16         count=5       addr=0x000b88c0
+    @007460 #04 INIT32(data)   count=3       addr=0x000b88c5  data=12 B
+    @007478 #01 ZERO16         count=5       addr=0x000b88c8
+    @007484 #04 INIT32(data)   count=3       addr=0x000b88cd  data=12 B
+    @00749c #01 ZERO16         count=5       addr=0x000b88d0
+    @0074a8 #04 INIT32(data)   count=3       addr=0x000b88d5  data=12 B
+    @0074c0 #01 ZERO16         count=5       addr=0x000b88d8
+    @0074cc #04 INIT32(data)   count=3       addr=0x000b88dd  data=12 B
+    @0074e4 #01 ZERO16         count=5       addr=0x000b88e0
+    @0074f0 #04 INIT32(data)   count=3       addr=0x000b88e5  data=12 B
+    @007508 #01 ZERO16         count=5       addr=0x000b88e8
+    @007514 #04 INIT32(data)   count=3       addr=0x000b88ed  data=12 B
+    @00752c #01 ZERO16         count=5       addr=0x000b88f0
+    @007538 #04 INIT32(data)   count=3       addr=0x000b88f5  data=12 B
+    @007550 #01 ZERO16         count=5       addr=0x000b88f8
+    @00755c #04 INIT32(data)   count=43      addr=0x000b88fd  data=172 B
+    @007614 #01 ZERO16         count=1600    addr=0x000b8928
+    @007620 #04 INIT32(data)   count=565     addr=0x000b8f68  data=2260 B
+    @007f00 #01 ZERO16         count=6       addr=0x000b919d
+    @007f0c #04 INIT32(data)   count=2       addr=0x000b91a3  data=8 B
+    @007f20 #01 ZERO16         count=8       addr=0x000b91a5
+    @007f2c #04 INIT32(data)   count=2       addr=0x000b91ad  data=8 B
+    @007f40 #01 ZERO16         count=8       addr=0x000b91af
+    @007f4c #04 INIT32(data)   count=2       addr=0x000b91b7  data=8 B
+    @007f60 #01 ZERO16         count=8       addr=0x000b91b9
+    @007f6c #04 INIT32(data)   count=104     addr=0x000b91c1  data=416 B
+    @008118 #01 ZERO16         count=6       addr=0x000b9229
+    @008124 #04 INIT32(data)   count=2       addr=0x000b922f  data=8 B
+    @008138 #01 ZERO16         count=8       addr=0x000b9231
+    @008144 #04 INIT32(data)   count=2       addr=0x000b9239  data=8 B
+    @008158 #01 ZERO16         count=8       addr=0x000b923b
+    @008164 #04 INIT32(data)   count=2       addr=0x000b9243  data=8 B
+    @008178 #01 ZERO16         count=8       addr=0x000b9245
+    @008184 #04 INIT32(data)   count=104     addr=0x000b924d  data=416 B
+    @008330 #01 ZERO16         count=6       addr=0x000b92b5
+    @00833c #04 INIT32(data)   count=2       addr=0x000b92bb  data=8 B
+    @008350 #01 ZERO16         count=8       addr=0x000b92bd
+    @00835c #04 INIT32(data)   count=2       addr=0x000b92c5  data=8 B
+    @008370 #01 ZERO16         count=8       addr=0x000b92c7
+    @00837c #04 INIT32(data)   count=2       addr=0x000b92cf  data=8 B
+    @008390 #01 ZERO16         count=8       addr=0x000b92d1
+    @00839c #04 INIT32(data)   count=104     addr=0x000b92d9  data=416 B
+    @008548 #01 ZERO16         count=6       addr=0x000b9341
+    @008554 #04 INIT32(data)   count=2       addr=0x000b9347  data=8 B
+    @008568 #01 ZERO16         count=8       addr=0x000b9349
+    @008574 #04 INIT32(data)   count=2       addr=0x000b9351  data=8 B
+    @008588 #01 ZERO16         count=8       addr=0x000b9353
+    @008594 #04 INIT32(data)   count=2       addr=0x000b935b  data=8 B
+    @0085a8 #01 ZERO16         count=8       addr=0x000b935d
+    @0085b4 #04 INIT32(data)   count=104     addr=0x000b9365  data=416 B
+    @008760 #01 ZERO16         count=6       addr=0x000b93cd
+    @00876c #04 INIT32(data)   count=2       addr=0x000b93d3  data=8 B
+    @008780 #01 ZERO16         count=8       addr=0x000b93d5
+    @00878c #04 INIT32(data)   count=2       addr=0x000b93dd  data=8 B
+    @0087a0 #01 ZERO16         count=8       addr=0x000b93df
+    @0087ac #04 INIT32(data)   count=2       addr=0x000b93e7  data=8 B
+    @0087c0 #01 ZERO16         count=8       addr=0x000b93e9
+    @0087cc #04 INIT32(data)   count=28      addr=0x000b93f1  data=112 B
+    @008848 #01 ZERO16         count=4       addr=0x000b940d
+    @008854 #04 INIT32(data)   count=14      addr=0x000b9411  data=56 B
+    @008898 #01 ZERO16         count=4       addr=0x000b941f
+    @0088a4 #04 INIT32(data)   count=14      addr=0x000b9423  data=56 B
+    @0088e8 #01 ZERO16         count=4       addr=0x000b9431
+    @0088f4 #04 INIT32(data)   count=14      addr=0x000b9435  data=56 B
+    @008938 #01 ZERO16         count=4       addr=0x000b9443
+    @008944 #04 INIT32(data)   count=14      addr=0x000b9447  data=56 B
+    @008988 #01 ZERO16         count=10      addr=0x000b9455
+    @008994 #04 INIT32(data)   count=2       addr=0x000b945f  data=8 B
+    @0089a8 #01 ZERO16         count=8       addr=0x000b9461
+    @0089b4 #04 INIT32(data)   count=2       addr=0x000b9469  data=8 B
+    @0089c8 #01 ZERO16         count=8       addr=0x000b946b
+    @0089d4 #04 INIT32(data)   count=2       addr=0x000b9473  data=8 B
+    @0089e8 #01 ZERO16         count=8       addr=0x000b9475
+    @0089f4 #04 INIT32(data)   count=6       addr=0x000b947d  data=24 B
+    @008a18 #01 ZERO16         count=4       addr=0x000b9483
+    @008a24 #04 INIT32(data)   count=16      addr=0x000b9487  data=64 B
+    @008a70 #01 ZERO16         count=6       addr=0x000b9497
+    @008a7c #04 INIT32(data)   count=12      addr=0x000b949d  data=48 B
+    @008ab8 #01 ZERO16         count=6       addr=0x000b94a9
+    @008ac4 #04 INIT32(data)   count=12      addr=0x000b94af  data=48 B
+    @008b00 #01 ZERO16         count=6       addr=0x000b94bb
+    @008b0c #04 INIT32(data)   count=12      addr=0x000b94c1  data=48 B
+    @008b48 #01 ZERO16         count=6       addr=0x000b94cd
+    @008b54 #04 INIT32(data)   count=12      addr=0x000b94d3  data=48 B
+    @008b90 #01 ZERO16         count=12      addr=0x000b94df
+    @008b9c #04 INIT32(data)   count=2       addr=0x000b94eb  data=8 B
+    @008bb0 #01 ZERO16         count=8       addr=0x000b94ed
+    @008bbc #04 INIT32(data)   count=2       addr=0x000b94f5  data=8 B
+    @008bd0 #01 ZERO16         count=8       addr=0x000b94f7
+    @008bdc #04 INIT32(data)   count=2       addr=0x000b94ff  data=8 B
+    @008bf0 #01 ZERO16         count=8       addr=0x000b9501
+    @008bfc #04 INIT32(data)   count=6       addr=0x000b9509  data=24 B
+    @008c20 #01 ZERO16         count=4       addr=0x000b950f
+    @008c2c #04 INIT32(data)   count=16      addr=0x000b9513  data=64 B
+    @008c78 #01 ZERO16         count=6       addr=0x000b9523
+    @008c84 #04 INIT32(data)   count=12      addr=0x000b9529  data=48 B
+    @008cc0 #01 ZERO16         count=6       addr=0x000b9535
+    @008ccc #04 INIT32(data)   count=12      addr=0x000b953b  data=48 B
+    @008d08 #01 ZERO16         count=6       addr=0x000b9547
+    @008d14 #04 INIT32(data)   count=12      addr=0x000b954d  data=48 B
+    @008d50 #01 ZERO16         count=6       addr=0x000b9559
+    @008d5c #04 INIT32(data)   count=12      addr=0x000b955f  data=48 B
+    @008d98 #01 ZERO16         count=6       addr=0x000b956b
+    @008da4 #04 INIT32(data)   count=420     addr=0x000b9571  data=1680 B
+    @009440 #01 ZERO16         count=6       addr=0x000b9715
+    @00944c #04 INIT32(data)   count=2       addr=0x000b971b  data=8 B
+    @009460 #01 ZERO16         count=8       addr=0x000b971d
+    @00946c #04 INIT32(data)   count=2       addr=0x000b9725  data=8 B
+    @009480 #01 ZERO16         count=8       addr=0x000b9727
+    @00948c #04 INIT32(data)   count=2       addr=0x000b972f  data=8 B
+    @0094a0 #01 ZERO16         count=8       addr=0x000b9731
+    @0094ac #04 INIT32(data)   count=104     addr=0x000b9739  data=416 B
+    @009658 #01 ZERO16         count=6       addr=0x000b97a1
+    @009664 #04 INIT32(data)   count=2       addr=0x000b97a7  data=8 B
+    @009678 #01 ZERO16         count=8       addr=0x000b97a9
+    @009684 #04 INIT32(data)   count=2       addr=0x000b97b1  data=8 B
+    @009698 #01 ZERO16         count=8       addr=0x000b97b3
+    @0096a4 #04 INIT32(data)   count=2       addr=0x000b97bb  data=8 B
+    @0096b8 #01 ZERO16         count=8       addr=0x000b97bd
+    @0096c4 #04 INIT32(data)   count=104     addr=0x000b97c5  data=416 B
+    @009870 #01 ZERO16         count=6       addr=0x000b982d
+    @00987c #04 INIT32(data)   count=2       addr=0x000b9833  data=8 B
+    @009890 #01 ZERO16         count=8       addr=0x000b9835
+    @00989c #04 INIT32(data)   count=2       addr=0x000b983d  data=8 B
+    @0098b0 #01 ZERO16         count=8       addr=0x000b983f
+    @0098bc #04 INIT32(data)   count=2       addr=0x000b9847  data=8 B
+    @0098d0 #01 ZERO16         count=8       addr=0x000b9849
+    @0098dc #04 INIT32(data)   count=104     addr=0x000b9851  data=416 B
+    @009a88 #01 ZERO16         count=6       addr=0x000b98b9
+    @009a94 #04 INIT32(data)   count=2       addr=0x000b98bf  data=8 B
+    @009aa8 #01 ZERO16         count=8       addr=0x000b98c1
+    @009ab4 #04 INIT32(data)   count=2       addr=0x000b98c9  data=8 B
+    @009ac8 #01 ZERO16         count=8       addr=0x000b98cb
+    @009ad4 #04 INIT32(data)   count=2       addr=0x000b98d3  data=8 B
+    @009ae8 #01 ZERO16         count=8       addr=0x000b98d5
+    @009af4 #04 INIT32(data)   count=104     addr=0x000b98dd  data=416 B
+    @009ca0 #01 ZERO16         count=6       addr=0x000b9945
+    @009cac #04 INIT32(data)   count=2       addr=0x000b994b  data=8 B
+    @009cc0 #01 ZERO16         count=8       addr=0x000b994d
+    @009ccc #04 INIT32(data)   count=2       addr=0x000b9955  data=8 B
+    @009ce0 #01 ZERO16         count=8       addr=0x000b9957
+    @009cec #04 INIT32(data)   count=2       addr=0x000b995f  data=8 B
+    @009d00 #01 ZERO16         count=8       addr=0x000b9961
+    @009d0c #04 INIT32(data)   count=28      addr=0x000b9969  data=112 B
+    @009d88 #01 ZERO16         count=4       addr=0x000b9985
+    @009d94 #04 INIT32(data)   count=14      addr=0x000b9989  data=56 B
+    @009dd8 #01 ZERO16         count=4       addr=0x000b9997
+    @009de4 #04 INIT32(data)   count=14      addr=0x000b999b  data=56 B
+    @009e28 #01 ZERO16         count=4       addr=0x000b99a9
+    @009e34 #04 INIT32(data)   count=14      addr=0x000b99ad  data=56 B
+    @009e78 #01 ZERO16         count=4       addr=0x000b99bb
+    @009e84 #04 INIT32(data)   count=14      addr=0x000b99bf  data=56 B
+    @009ec8 #01 ZERO16         count=10      addr=0x000b99cd
+    @009ed4 #04 INIT32(data)   count=2       addr=0x000b99d7  data=8 B
+    @009ee8 #01 ZERO16         count=8       addr=0x000b99d9
+    @009ef4 #04 INIT32(data)   count=2       addr=0x000b99e1  data=8 B
+    @009f08 #01 ZERO16         count=8       addr=0x000b99e3
+    @009f14 #04 INIT32(data)   count=2       addr=0x000b99eb  data=8 B
+    @009f28 #01 ZERO16         count=8       addr=0x000b99ed
+    @009f34 #04 INIT32(data)   count=6       addr=0x000b99f5  data=24 B
+    @009f58 #01 ZERO16         count=4       addr=0x000b99fb
+    @009f64 #04 INIT32(data)   count=16      addr=0x000b99ff  data=64 B
+    @009fb0 #01 ZERO16         count=6       addr=0x000b9a0f
+    @009fbc #04 INIT32(data)   count=12      addr=0x000b9a15  data=48 B
+    @009ff8 #01 ZERO16         count=6       addr=0x000b9a21
+    @00a004 #04 INIT32(data)   count=12      addr=0x000b9a27  data=48 B
+    @00a040 #01 ZERO16         count=6       addr=0x000b9a33
+    @00a04c #04 INIT32(data)   count=12      addr=0x000b9a39  data=48 B
+    @00a088 #01 ZERO16         count=6       addr=0x000b9a45
+    @00a094 #04 INIT32(data)   count=12      addr=0x000b9a4b  data=48 B
+    @00a0d0 #01 ZERO16         count=12      addr=0x000b9a57
+    @00a0dc #04 INIT32(data)   count=2       addr=0x000b9a63  data=8 B
+    @00a0f0 #01 ZERO16         count=8       addr=0x000b9a65
+    @00a0fc #04 INIT32(data)   count=2       addr=0x000b9a6d  data=8 B
+    @00a110 #01 ZERO16         count=8       addr=0x000b9a6f
+    @00a11c #04 INIT32(data)   count=2       addr=0x000b9a77  data=8 B
+    @00a130 #01 ZERO16         count=8       addr=0x000b9a79
+    @00a13c #04 INIT32(data)   count=6       addr=0x000b9a81  data=24 B
+    @00a160 #01 ZERO16         count=4       addr=0x000b9a87
+    @00a16c #04 INIT32(data)   count=16      addr=0x000b9a8b  data=64 B
+    @00a1b8 #01 ZERO16         count=6       addr=0x000b9a9b
+    @00a1c4 #04 INIT32(data)   count=12      addr=0x000b9aa1  data=48 B
+    @00a200 #01 ZERO16         count=6       addr=0x000b9aad
+    @00a20c #04 INIT32(data)   count=12      addr=0x000b9ab3  data=48 B
+    @00a248 #01 ZERO16         count=6       addr=0x000b9abf
+    @00a254 #04 INIT32(data)   count=12      addr=0x000b9ac5  data=48 B
+    @00a290 #01 ZERO16         count=6       addr=0x000b9ad1
+    @00a29c #04 INIT32(data)   count=12      addr=0x000b9ad7  data=48 B
+    @00a2d8 #01 ZERO16         count=6       addr=0x000b9ae3
+    @00a2e4 #04 INIT32(data)   count=20      addr=0x000b9ae9  data=80 B
+    @00a340 #04 INIT32(data)   count=1       addr=0x00099140  data=4 B
+    @00a350 #01 ZERO16         count=3035    addr=0x00099141
+    @00a35c #04 INIT32(data)   count=1       addr=0x00099d1c  data=4 B
+    @00a36c #01 ZERO16         count=364     addr=0x00099d1d
+    @00a378 #01 ZERO16         count=130     addr=0x000c0000
+    @00a384 #04 INIT32(data)   count=2       addr=0x000c0082  data=8 B
+    @00a398 #01 ZERO16         count=8       addr=0x000c0084
+    @00a3a4 #04 INIT32(data)   count=2       addr=0x000c008c  data=8 B
+    @00a3b8 #01 ZERO16         count=8       addr=0x000c008e
+    @00a3c4 #04 INIT32(data)   count=2       addr=0x000c0096  data=8 B
+    @00a3d8 #01 ZERO16         count=8       addr=0x000c0098
+    @00a3e4 #04 INIT32(data)   count=2       addr=0x000c00a0  data=8 B
+    @00a3f8 #01 ZERO16         count=8       addr=0x000c00a2
+    @00a404 #04 INIT32(data)   count=2       addr=0x000c00aa  data=8 B
+    @00a418 #01 ZERO16         count=8       addr=0x000c00ac
+    @00a424 #04 INIT32(data)   count=2       addr=0x000c00b4  data=8 B
+    @00a438 #01 ZERO16         count=8       addr=0x000c00b6
+    @00a444 #04 INIT32(data)   count=2       addr=0x000c00be  data=8 B
+    @00a458 #01 ZERO16         count=8       addr=0x000c00c0
+    @00a464 #04 INIT32(data)   count=2       addr=0x000c00c8  data=8 B
+    @00a478 #01 ZERO16         count=8       addr=0x000c00ca
+    @00a484 #04 INIT32(data)   count=2       addr=0x000c00d2  data=8 B
+    @00a498 #01 ZERO16         count=8       addr=0x000c00d4
+    @00a4a4 #04 INIT32(data)   count=2       addr=0x000c00dc  data=8 B
+    @00a4b8 #01 ZERO16         count=8       addr=0x000c00de
+    @00a4c4 #04 INIT32(data)   count=2       addr=0x000c00e6  data=8 B
+    @00a4d8 #01 ZERO16         count=8       addr=0x000c00e8
+    @00a4e4 #04 INIT32(data)   count=2       addr=0x000c00f0  data=8 B
+    @00a4f8 #01 ZERO16         count=8       addr=0x000c00f2
+    @00a504 #04 INIT32(data)   count=2       addr=0x000c00fa  data=8 B
+    @00a518 #01 ZERO16         count=8       addr=0x000c00fc
+    @00a524 #04 INIT32(data)   count=2       addr=0x000c0104  data=8 B
+    @00a538 #01 ZERO16         count=8       addr=0x000c0106
+    @00a544 #04 INIT32(data)   count=2       addr=0x000c010e  data=8 B
+    @00a558 #01 ZERO16         count=8       addr=0x000c0110
+    @00a564 #04 INIT32(data)   count=2       addr=0x000c0118  data=8 B
+    @00a578 #01 ZERO16         count=8       addr=0x000c011a
+    @00a584 #04 INIT32(data)   count=2       addr=0x000c0122  data=8 B
+    @00a598 #01 ZERO16         count=8       addr=0x000c0124
+    @00a5a4 #04 INIT32(data)   count=2       addr=0x000c012c  data=8 B
+    @00a5b8 #01 ZERO16         count=8       addr=0x000c012e
+    @00a5c4 #04 INIT32(data)   count=2       addr=0x000c0136  data=8 B
+    @00a5d8 #01 ZERO16         count=8       addr=0x000c0138
+    @00a5e4 #04 INIT32(data)   count=2       addr=0x000c0140  data=8 B
+    @00a5f8 #01 ZERO16         count=8       addr=0x000c0142
+    @00a604 #04 INIT32(data)   count=2       addr=0x000c014a  data=8 B
+    @00a618 #01 ZERO16         count=8       addr=0x000c014c
+    @00a624 #04 INIT32(data)   count=2       addr=0x000c0154  data=8 B
+    @00a638 #01 ZERO16         count=8       addr=0x000c0156
+    @00a644 #04 INIT32(data)   count=2       addr=0x000c015e  data=8 B
+    @00a658 #01 ZERO16         count=8       addr=0x000c0160
+    @00a664 #04 INIT32(data)   count=2       addr=0x000c0168  data=8 B
+    @00a678 #01 ZERO16         count=8       addr=0x000c016a
+    @00a684 #04 INIT32(data)   count=2       addr=0x000c0172  data=8 B
+    @00a698 #01 ZERO16         count=8       addr=0x000c0174
+    @00a6a4 #04 INIT32(data)   count=2       addr=0x000c017c  data=8 B
+    @00a6b8 #01 ZERO16         count=8       addr=0x000c017e
+    @00a6c4 #04 INIT32(data)   count=2       addr=0x000c0186  data=8 B
+    @00a6d8 #01 ZERO16         count=8       addr=0x000c0188
+    @00a6e4 #04 INIT32(data)   count=2       addr=0x000c0190  data=8 B
+    @00a6f8 #01 ZERO16         count=8       addr=0x000c0192
+    @00a704 #04 INIT32(data)   count=2       addr=0x000c019a  data=8 B
+    @00a718 #01 ZERO16         count=8       addr=0x000c019c
+    @00a724 #04 INIT32(data)   count=2       addr=0x000c01a4  data=8 B
+    @00a738 #01 ZERO16         count=8       addr=0x000c01a6
+    @00a744 #04 INIT32(data)   count=2       addr=0x000c01ae  data=8 B
+    @00a758 #01 ZERO16         count=8       addr=0x000c01b0
+    @00a764 #04 INIT32(data)   count=2       addr=0x000c01b8  data=8 B
+    @00a778 #01 ZERO16         count=8       addr=0x000c01ba
+    @00a784 #04 INIT32(data)   count=2       addr=0x000c01c2  data=8 B
+    @00a798 #01 ZERO16         count=8       addr=0x000c01c4
+    @00a7a4 #04 INIT32(data)   count=2       addr=0x000c01cc  data=8 B
+    @00a7b8 #01 ZERO16         count=8       addr=0x000c01ce
+    @00a7c4 #04 INIT32(data)   count=2       addr=0x000c01d6  data=8 B
+    @00a7d8 #01 ZERO16         count=8       addr=0x000c01d8
+    @00a7e4 #04 INIT32(data)   count=2       addr=0x000c01e0  data=8 B
+    @00a7f8 #01 ZERO16         count=8       addr=0x000c01e2
+    @00a804 #04 INIT32(data)   count=2       addr=0x000c01ea  data=8 B
+    @00a818 #01 ZERO16         count=8       addr=0x000c01ec
+    @00a824 #04 INIT32(data)   count=2       addr=0x000c01f4  data=8 B
+    @00a838 #01 ZERO16         count=8       addr=0x000c01f6
+    @00a844 #04 INIT32(data)   count=2       addr=0x000c01fe  data=8 B
+    @00a858 #01 ZERO16         count=8       addr=0x000c0200
+    @00a864 #04 INIT32(data)   count=2       addr=0x000c0208  data=8 B
+    @00a878 #01 ZERO16         count=8       addr=0x000c020a
+    @00a884 #04 INIT32(data)   count=2       addr=0x000c0212  data=8 B
+    @00a898 #01 ZERO16         count=8       addr=0x000c0214
+    @00a8a4 #04 INIT32(data)   count=2       addr=0x000c021c  data=8 B
+    @00a8b8 #01 ZERO16         count=8       addr=0x000c021e
+    @00a8c4 #04 INIT32(data)   count=2       addr=0x000c0226  data=8 B
+    @00a8d8 #01 ZERO16         count=8       addr=0x000c0228
+    @00a8e4 #04 INIT32(data)   count=2       addr=0x000c0230  data=8 B
+    @00a8f8 #01 ZERO16         count=8       addr=0x000c0232
+    @00a904 #04 INIT32(data)   count=2       addr=0x000c023a  data=8 B
+    @00a918 #01 ZERO16         count=8       addr=0x000c023c
+    @00a924 #04 INIT32(data)   count=2       addr=0x000c0244  data=8 B
+    @00a938 #01 ZERO16         count=8       addr=0x000c0246
+    @00a944 #04 INIT32(data)   count=2       addr=0x000c024e  data=8 B
+    @00a958 #01 ZERO16         count=8       addr=0x000c0250
+    @00a964 #04 INIT32(data)   count=2       addr=0x000c0258  data=8 B
+    @00a978 #01 ZERO16         count=8       addr=0x000c025a
+    @00a984 #04 INIT32(data)   count=2       addr=0x000c0262  data=8 B
+    @00a998 #01 ZERO16         count=8       addr=0x000c0264
+    @00a9a4 #04 INIT32(data)   count=2       addr=0x000c026c  data=8 B
+    @00a9b8 #01 ZERO16         count=8       addr=0x000c026e
+    @00a9c4 #04 INIT32(data)   count=2       addr=0x000c0276  data=8 B
+    @00a9d8 #01 ZERO16         count=8       addr=0x000c0278
+    @00a9e4 #04 INIT32(data)   count=2       addr=0x000c0280  data=8 B
+    @00a9f8 #01 ZERO16         count=8       addr=0x000c0282
+    @00aa04 #04 INIT32(data)   count=2       addr=0x000c028a  data=8 B
+    @00aa18 #01 ZERO16         count=8       addr=0x000c028c
+    @00aa24 #04 INIT32(data)   count=2       addr=0x000c0294  data=8 B
+    @00aa38 #01 ZERO16         count=8       addr=0x000c0296
+    @00aa44 #04 INIT32(data)   count=2       addr=0x000c029e  data=8 B
+    @00aa58 #01 ZERO16         count=8       addr=0x000c02a0
+    @00aa64 #04 INIT32(data)   count=2       addr=0x000c02a8  data=8 B
+    @00aa78 #01 ZERO16         count=8       addr=0x000c02aa
+    @00aa84 #04 INIT32(data)   count=2       addr=0x000c02b2  data=8 B
+    @00aa98 #01 ZERO16         count=8       addr=0x000c02b4
+    @00aaa4 #04 INIT32(data)   count=2       addr=0x000c02bc  data=8 B
+    @00aab8 #01 ZERO16         count=8       addr=0x000c02be
+    @00aac4 #04 INIT32(data)   count=2       addr=0x000c02c6  data=8 B
+    @00aad8 #01 ZERO16         count=8       addr=0x000c02c8
+    @00aae4 #04 INIT32(data)   count=2       addr=0x000c02d0  data=8 B
+    @00aaf8 #01 ZERO16         count=8       addr=0x000c02d2
+    @00ab04 #04 INIT32(data)   count=2       addr=0x000c02da  data=8 B
+    @00ab18 #01 ZERO16         count=8       addr=0x000c02dc
+    @00ab24 #04 INIT32(data)   count=2       addr=0x000c02e4  data=8 B
+    @00ab38 #01 ZERO16         count=8       addr=0x000c02e6
+    @00ab44 #04 INIT32(data)   count=2       addr=0x000c02ee  data=8 B
+    @00ab58 #01 ZERO16         count=8       addr=0x000c02f0
+    @00ab64 #04 INIT32(data)   count=2       addr=0x000c02f8  data=8 B
+    @00ab78 #01 ZERO16         count=8       addr=0x000c02fa
+    @00ab84 #04 INIT32(data)   count=2       addr=0x000c0302  data=8 B
+    @00ab98 #01 ZERO16         count=8       addr=0x000c0304
+    @00aba4 #04 INIT32(data)   count=2       addr=0x000c030c  data=8 B
+    @00abb8 #01 ZERO16         count=8       addr=0x000c030e
+    @00abc4 #04 INIT32(data)   count=2       addr=0x000c0316  data=8 B
+    @00abd8 #01 ZERO16         count=8       addr=0x000c0318
+    @00abe4 #04 INIT32(data)   count=2       addr=0x000c0320  data=8 B
+    @00abf8 #01 ZERO16         count=8       addr=0x000c0322
+    @00ac04 #04 INIT32(data)   count=2       addr=0x000c032a  data=8 B
+    @00ac18 #01 ZERO16         count=8       addr=0x000c032c
+    @00ac24 #04 INIT32(data)   count=2       addr=0x000c0334  data=8 B
+    @00ac38 #01 ZERO16         count=8       addr=0x000c0336
+    @00ac44 #04 INIT32(data)   count=2       addr=0x000c033e  data=8 B
+    @00ac58 #01 ZERO16         count=8       addr=0x000c0340
+    @00ac64 #04 INIT32(data)   count=2       addr=0x000c0348  data=8 B
+    @00ac78 #01 ZERO16         count=8       addr=0x000c034a
+    @00ac84 #04 INIT32(data)   count=2       addr=0x000c0352  data=8 B
+    @00ac98 #01 ZERO16         count=8       addr=0x000c0354
+    @00aca4 #04 INIT32(data)   count=2       addr=0x000c035c  data=8 B
+    @00acb8 #01 ZERO16         count=8       addr=0x000c035e
+    @00acc4 #04 INIT32(data)   count=2       addr=0x000c0366  data=8 B
+    @00acd8 #01 ZERO16         count=8       addr=0x000c0368
+    @00ace4 #04 INIT32(data)   count=2       addr=0x000c0370  data=8 B
+    @00acf8 #01 ZERO16         count=8       addr=0x000c0372
+    @00ad04 #04 INIT32(data)   count=2       addr=0x000c037a  data=8 B
+    @00ad18 #01 ZERO16         count=8       addr=0x000c037c
+    @00ad24 #04 INIT32(data)   count=2       addr=0x000c0384  data=8 B
+    @00ad38 #01 ZERO16         count=8       addr=0x000c0386
+    @00ad44 #04 INIT32(data)   count=2       addr=0x000c038e  data=8 B
+    @00ad58 #01 ZERO16         count=8       addr=0x000c0390
+    @00ad64 #04 INIT32(data)   count=2       addr=0x000c0398  data=8 B
+    @00ad78 #01 ZERO16         count=8       addr=0x000c039a
+    @00ad84 #04 INIT32(data)   count=2       addr=0x000c03a2  data=8 B
+    @00ad98 #01 ZERO16         count=8       addr=0x000c03a4
+    @00ada4 #04 INIT32(data)   count=2       addr=0x000c03ac  data=8 B
+    @00adb8 #01 ZERO16         count=8       addr=0x000c03ae
+    @00adc4 #04 INIT32(data)   count=2       addr=0x000c03b6  data=8 B
+    @00add8 #01 ZERO16         count=8       addr=0x000c03b8
+    @00ade4 #04 INIT32(data)   count=2       addr=0x000c03c0  data=8 B
+    @00adf8 #01 ZERO16         count=8       addr=0x000c03c2
+    @00ae04 #04 INIT32(data)   count=2       addr=0x000c03ca  data=8 B
+    @00ae18 #01 ZERO16         count=8       addr=0x000c03cc
+    @00ae24 #04 INIT32(data)   count=2       addr=0x000c03d4  data=8 B
+    @00ae38 #01 ZERO16         count=8       addr=0x000c03d6
+    @00ae44 #04 INIT32(data)   count=2       addr=0x000c03de  data=8 B
+    @00ae58 #01 ZERO16         count=8       addr=0x000c03e0
+    @00ae64 #04 INIT32(data)   count=2       addr=0x000c03e8  data=8 B
+    @00ae78 #01 ZERO16         count=8       addr=0x000c03ea
+    @00ae84 #04 INIT32(data)   count=2       addr=0x000c03f2  data=8 B
+    @00ae98 #01 ZERO16         count=8       addr=0x000c03f4
+    @00aea4 #04 INIT32(data)   count=2       addr=0x000c03fc  data=8 B
+    @00aeb8 #01 ZERO16         count=8       addr=0x000c03fe
+    @00aec4 #04 INIT32(data)   count=2       addr=0x000c0406  data=8 B
+    @00aed8 #01 ZERO16         count=8       addr=0x000c0408
+    @00aee4 #04 INIT32(data)   count=2       addr=0x000c0410  data=8 B
+    @00aef8 #01 ZERO16         count=8       addr=0x000c0412
+    @00af04 #04 INIT32(data)   count=2       addr=0x000c041a  data=8 B
+    @00af18 #01 ZERO16         count=8       addr=0x000c041c
+    @00af24 #04 INIT32(data)   count=2       addr=0x000c0424  data=8 B
+    @00af38 #01 ZERO16         count=8       addr=0x000c0426
+    @00af44 #04 INIT32(data)   count=2       addr=0x000c042e  data=8 B
+    @00af58 #01 ZERO16         count=8       addr=0x000c0430
+    @00af64 #04 INIT32(data)   count=2       addr=0x000c0438  data=8 B
+    @00af78 #01 ZERO16         count=8       addr=0x000c043a
+    @00af84 #04 INIT32(data)   count=2       addr=0x000c0442  data=8 B
+    @00af98 #01 ZERO16         count=8       addr=0x000c0444
+    @00afa4 #04 INIT32(data)   count=2       addr=0x000c044c  data=8 B
+    @00afb8 #01 ZERO16         count=8       addr=0x000c044e
+    @00afc4 #04 INIT32(data)   count=2       addr=0x000c0456  data=8 B
+    @00afd8 #01 ZERO16         count=8       addr=0x000c0458
+    @00afe4 #04 INIT32(data)   count=2       addr=0x000c0460  data=8 B
+    @00aff8 #01 ZERO16         count=8       addr=0x000c0462
+    @00b004 #04 INIT32(data)   count=2       addr=0x000c046a  data=8 B
+    @00b018 #01 ZERO16         count=8       addr=0x000c046c
+    @00b024 #04 INIT32(data)   count=2       addr=0x000c0474  data=8 B
+    @00b038 #01 ZERO16         count=8       addr=0x000c0476
+    @00b044 #04 INIT32(data)   count=2       addr=0x000c047e  data=8 B
+    @00b058 #01 ZERO16         count=8       addr=0x000c0480
+    @00b064 #04 INIT32(data)   count=2       addr=0x000c0488  data=8 B
+    @00b078 #01 ZERO16         count=8       addr=0x000c048a
+    @00b084 #04 INIT32(data)   count=2       addr=0x000c0492  data=8 B
+    @00b098 #01 ZERO16         count=8       addr=0x000c0494
+    @00b0a4 #04 INIT32(data)   count=2       addr=0x000c049c  data=8 B
+    @00b0b8 #01 ZERO16         count=8       addr=0x000c049e
+    @00b0c4 #04 INIT32(data)   count=2       addr=0x000c04a6  data=8 B
+    @00b0d8 #01 ZERO16         count=8       addr=0x000c04a8
+    @00b0e4 #04 INIT32(data)   count=2       addr=0x000c04b0  data=8 B
+    @00b0f8 #01 ZERO16         count=8       addr=0x000c04b2
+    @00b104 #04 INIT32(data)   count=2       addr=0x000c04ba  data=8 B
+    @00b118 #01 ZERO16         count=8       addr=0x000c04bc
+    @00b124 #04 INIT32(data)   count=2       addr=0x000c04c4  data=8 B
+    @00b138 #01 ZERO16         count=8       addr=0x000c04c6
+    @00b144 #04 INIT32(data)   count=2       addr=0x000c04ce  data=8 B
+    @00b158 #01 ZERO16         count=8       addr=0x000c04d0
+    @00b164 #04 INIT32(data)   count=2       addr=0x000c04d8  data=8 B
+    @00b178 #01 ZERO16         count=8       addr=0x000c04da
+    @00b184 #04 INIT32(data)   count=2       addr=0x000c04e2  data=8 B
+    @00b198 #01 ZERO16         count=8       addr=0x000c04e4
+    @00b1a4 #04 INIT32(data)   count=2       addr=0x000c04ec  data=8 B
+    @00b1b8 #01 ZERO16         count=8       addr=0x000c04ee
+    @00b1c4 #04 INIT32(data)   count=2       addr=0x000c04f6  data=8 B
+    @00b1d8 #01 ZERO16         count=8       addr=0x000c04f8
+    @00b1e4 #04 INIT32(data)   count=2       addr=0x000c0500  data=8 B
+    @00b1f8 #01 ZERO16         count=8       addr=0x000c0502
+    @00b204 #04 INIT32(data)   count=2       addr=0x000c050a  data=8 B
+    @00b218 #01 ZERO16         count=8       addr=0x000c050c
+    @00b224 #04 INIT32(data)   count=2       addr=0x000c0514  data=8 B
+    @00b238 #01 ZERO16         count=8       addr=0x000c0516
+    @00b244 #04 INIT32(data)   count=2       addr=0x000c051e  data=8 B
+    @00b258 #01 ZERO16         count=8       addr=0x000c0520
+    @00b264 #04 INIT32(data)   count=2       addr=0x000c0528  data=8 B
+    @00b278 #01 ZERO16         count=8       addr=0x000c052a
+    @00b284 #04 INIT32(data)   count=2       addr=0x000c0532  data=8 B
+    @00b298 #01 ZERO16         count=8       addr=0x000c0534
+    @00b2a4 #04 INIT32(data)   count=2       addr=0x000c053c  data=8 B
+    @00b2b8 #01 ZERO16         count=8       addr=0x000c053e
+    @00b2c4 #04 INIT32(data)   count=2       addr=0x000c0546  data=8 B
+    @00b2d8 #01 ZERO16         count=8       addr=0x000c0548
+    @00b2e4 #04 INIT32(data)   count=2       addr=0x000c0550  data=8 B
+    @00b2f8 #01 ZERO16         count=8       addr=0x000c0552
+    @00b304 #04 INIT32(data)   count=2       addr=0x000c055a  data=8 B
+    @00b318 #01 ZERO16         count=8       addr=0x000c055c
+    @00b324 #04 INIT32(data)   count=2       addr=0x000c0564  data=8 B
+    @00b338 #01 ZERO16         count=8       addr=0x000c0566
+    @00b344 #04 INIT32(data)   count=2       addr=0x000c056e  data=8 B
+    @00b358 #01 ZERO16         count=8       addr=0x000c0570
+    @00b364 #04 INIT32(data)   count=2       addr=0x000c0578  data=8 B
+    @00b378 #01 ZERO16         count=8       addr=0x000c057a
+    @00b384 #04 INIT32(data)   count=2       addr=0x000c0582  data=8 B
+    @00b398 #01 ZERO16         count=8       addr=0x000c0584
+    @00b3a4 #04 INIT32(data)   count=2       addr=0x000c058c  data=8 B
+    @00b3b8 #01 ZERO16         count=8       addr=0x000c058e
+    @00b3c4 #04 INIT32(data)   count=2       addr=0x000c0596  data=8 B
+    @00b3d8 #01 ZERO16         count=8       addr=0x000c0598
+    @00b3e4 #04 INIT32(data)   count=2       addr=0x000c05a0  data=8 B
+    @00b3f8 #01 ZERO16         count=8       addr=0x000c05a2
+    @00b404 #04 INIT32(data)   count=2       addr=0x000c05aa  data=8 B
+    @00b418 #01 ZERO16         count=8       addr=0x000c05ac
+    @00b424 #04 INIT32(data)   count=2       addr=0x000c05b4  data=8 B
+    @00b438 #01 ZERO16         count=8       addr=0x000c05b6
+    @00b444 #04 INIT32(data)   count=2       addr=0x000c05be  data=8 B
+    @00b458 #01 ZERO16         count=8       addr=0x000c05c0
+    @00b464 #04 INIT32(data)   count=2       addr=0x000c05c8  data=8 B
+    @00b478 #01 ZERO16         count=8       addr=0x000c05ca
+    @00b484 #04 INIT32(data)   count=2       addr=0x000c05d2  data=8 B
+    @00b498 #01 ZERO16         count=8       addr=0x000c05d4
+    @00b4a4 #04 INIT32(data)   count=2       addr=0x000c05dc  data=8 B
+    @00b4b8 #01 ZERO16         count=8       addr=0x000c05de
+    @00b4c4 #04 INIT32(data)   count=2       addr=0x000c05e6  data=8 B
+    @00b4d8 #01 ZERO16         count=8       addr=0x000c05e8
+    @00b4e4 #04 INIT32(data)   count=2       addr=0x000c05f0  data=8 B
+    @00b4f8 #01 ZERO16         count=8       addr=0x000c05f2
+    @00b504 #04 INIT32(data)   count=2       addr=0x000c05fa  data=8 B
+    @00b518 #01 ZERO16         count=8       addr=0x000c05fc
+    @00b524 #04 INIT32(data)   count=2       addr=0x000c0604  data=8 B
+    @00b538 #01 ZERO16         count=8       addr=0x000c0606
+    @00b544 #04 INIT32(data)   count=2       addr=0x000c060e  data=8 B
+    @00b558 #01 ZERO16         count=8       addr=0x000c0610
+    @00b564 #04 INIT32(data)   count=2       addr=0x000c0618  data=8 B
+    @00b578 #01 ZERO16         count=8       addr=0x000c061a
+    @00b584 #04 INIT32(data)   count=2       addr=0x000c0622  data=8 B
+    @00b598 #01 ZERO16         count=8       addr=0x000c0624
+    @00b5a4 #04 INIT32(data)   count=2       addr=0x000c062c  data=8 B
+    @00b5b8 #01 ZERO16         count=8       addr=0x000c062e
+    @00b5c4 #04 INIT32(data)   count=2       addr=0x000c0636  data=8 B
+    @00b5d8 #01 ZERO16         count=8       addr=0x000c0638
+    @00b5e4 #04 INIT32(data)   count=2       addr=0x000c0640  data=8 B
+    @00b5f8 #01 ZERO16         count=8       addr=0x000c0642
+    @00b604 #04 INIT32(data)   count=2       addr=0x000c064a  data=8 B
+    @00b618 #01 ZERO16         count=8       addr=0x000c064c
+    @00b624 #04 INIT32(data)   count=2       addr=0x000c0654  data=8 B
+    @00b638 #01 ZERO16         count=8       addr=0x000c0656
+    @00b644 #04 INIT32(data)   count=2       addr=0x000c065e  data=8 B
+    @00b658 #01 ZERO16         count=8       addr=0x000c0660
+    @00b664 #04 INIT32(data)   count=2       addr=0x000c0668  data=8 B
+    @00b678 #01 ZERO16         count=8       addr=0x000c066a
+    @00b684 #04 INIT32(data)   count=2       addr=0x000c0672  data=8 B
+    @00b698 #01 ZERO16         count=8       addr=0x000c0674
+    @00b6a4 #04 INIT32(data)   count=2       addr=0x000c067c  data=8 B
+    @00b6b8 #01 ZERO16         count=8       addr=0x000c067e
+    @00b6c4 #04 INIT32(data)   count=2       addr=0x000c0686  data=8 B
+    @00b6d8 #01 ZERO16         count=8       addr=0x000c0688
+    @00b6e4 #04 INIT32(data)   count=2       addr=0x000c0690  data=8 B
+    @00b6f8 #01 ZERO16         count=8       addr=0x000c0692
+    @00b704 #04 INIT32(data)   count=2       addr=0x000c069a  data=8 B
+    @00b718 #01 ZERO16         count=8       addr=0x000c069c
+    @00b724 #04 INIT32(data)   count=2       addr=0x000c06a4  data=8 B
+    @00b738 #01 ZERO16         count=8       addr=0x000c06a6
+    @00b744 #04 INIT32(data)   count=2       addr=0x000c06ae  data=8 B
+    @00b758 #01 ZERO16         count=8       addr=0x000c06b0
+    @00b764 #04 INIT32(data)   count=2       addr=0x000c06b8  data=8 B
+    @00b778 #01 ZERO16         count=8       addr=0x000c06ba
+    @00b784 #04 INIT32(data)   count=2       addr=0x000c06c2  data=8 B
+    @00b798 #01 ZERO16         count=8       addr=0x000c06c4
+    @00b7a4 #04 INIT32(data)   count=2       addr=0x000c06cc  data=8 B
+    @00b7b8 #01 ZERO16         count=8       addr=0x000c06ce
+    @00b7c4 #04 INIT32(data)   count=2       addr=0x000c06d6  data=8 B
+    @00b7d8 #01 ZERO16         count=8       addr=0x000c06d8
+    @00b7e4 #04 INIT32(data)   count=2       addr=0x000c06e0  data=8 B
+    @00b7f8 #01 ZERO16         count=8       addr=0x000c06e2
+    @00b804 #04 INIT32(data)   count=2       addr=0x000c06ea  data=8 B
+    @00b818 #01 ZERO16         count=8       addr=0x000c06ec
+    @00b824 #04 INIT32(data)   count=2       addr=0x000c06f4  data=8 B
+    @00b838 #01 ZERO16         count=8       addr=0x000c06f6
+    @00b844 #04 INIT32(data)   count=2       addr=0x000c06fe  data=8 B
+    @00b858 #01 ZERO16         count=8       addr=0x000c0700
+    @00b864 #04 INIT32(data)   count=2       addr=0x000c0708  data=8 B
+    @00b878 #01 ZERO16         count=8       addr=0x000c070a
+    @00b884 #04 INIT32(data)   count=2       addr=0x000c0712  data=8 B
+    @00b898 #01 ZERO16         count=8       addr=0x000c0714
+    @00b8a4 #04 INIT32(data)   count=2       addr=0x000c071c  data=8 B
+    @00b8b8 #01 ZERO16         count=8       addr=0x000c071e
+    @00b8c4 #04 INIT32(data)   count=2       addr=0x000c0726  data=8 B
+    @00b8d8 #01 ZERO16         count=8       addr=0x000c0728
+    @00b8e4 #04 INIT32(data)   count=2       addr=0x000c0730  data=8 B
+    @00b8f8 #01 ZERO16         count=8       addr=0x000c0732
+    @00b904 #04 INIT32(data)   count=2       addr=0x000c073a  data=8 B
+    @00b918 #01 ZERO16         count=8       addr=0x000c073c
+    @00b924 #04 INIT32(data)   count=2       addr=0x000c0744  data=8 B
+    @00b938 #01 ZERO16         count=8       addr=0x000c0746
+    @00b944 #04 INIT32(data)   count=2       addr=0x000c074e  data=8 B
+    @00b958 #01 ZERO16         count=8       addr=0x000c0750
+    @00b964 #04 INIT32(data)   count=2       addr=0x000c0758  data=8 B
+    @00b978 #01 ZERO16         count=8       addr=0x000c075a
+    @00b984 #04 INIT32(data)   count=2       addr=0x000c0762  data=8 B
+    @00b998 #01 ZERO16         count=8       addr=0x000c0764
+    @00b9a4 #04 INIT32(data)   count=2       addr=0x000c076c  data=8 B
+    @00b9b8 #01 ZERO16         count=8       addr=0x000c076e
+    @00b9c4 #04 INIT32(data)   count=2       addr=0x000c0776  data=8 B
+    @00b9d8 #01 ZERO16         count=8       addr=0x000c0778
+    @00b9e4 #04 INIT32(data)   count=2       addr=0x000c0780  data=8 B
+    @00b9f8 #01 ZERO16         count=8       addr=0x000c0782
+    @00ba04 #04 INIT32(data)   count=2       addr=0x000c078a  data=8 B
+    @00ba18 #01 ZERO16         count=8       addr=0x000c078c
+    @00ba24 #04 INIT32(data)   count=2       addr=0x000c0794  data=8 B
+    @00ba38 #01 ZERO16         count=8       addr=0x000c0796
+    @00ba44 #04 INIT32(data)   count=2       addr=0x000c079e  data=8 B
+    @00ba58 #01 ZERO16         count=8       addr=0x000c07a0
+    @00ba64 #04 INIT32(data)   count=2       addr=0x000c07a8  data=8 B
+    @00ba78 #01 ZERO16         count=8       addr=0x000c07aa
+    @00ba84 #04 INIT32(data)   count=2       addr=0x000c07b2  data=8 B
+    @00ba98 #01 ZERO16         count=8       addr=0x000c07b4
+    @00baa4 #04 INIT32(data)   count=2       addr=0x000c07bc  data=8 B
+    @00bab8 #01 ZERO16         count=8       addr=0x000c07be
+    @00bac4 #04 INIT32(data)   count=2       addr=0x000c07c6  data=8 B
+    @00bad8 #01 ZERO16         count=8       addr=0x000c07c8
+    @00bae4 #04 INIT32(data)   count=2       addr=0x000c07d0  data=8 B
+    @00baf8 #01 ZERO16         count=8       addr=0x000c07d2
+    @00bb04 #04 INIT32(data)   count=2       addr=0x000c07da  data=8 B
+    @00bb18 #01 ZERO16         count=8       addr=0x000c07dc
+    @00bb24 #04 INIT32(data)   count=2       addr=0x000c07e4  data=8 B
+    @00bb38 #01 ZERO16         count=8       addr=0x000c07e6
+    @00bb44 #04 INIT32(data)   count=2       addr=0x000c07ee  data=8 B
+    @00bb58 #01 ZERO16         count=8       addr=0x000c07f0
+    @00bb64 #04 INIT32(data)   count=2       addr=0x000c07f8  data=8 B
+    @00bb78 #01 ZERO16         count=8       addr=0x000c07fa
+    @00bb84 #04 INIT32(data)   count=2       addr=0x000c0802  data=8 B
+    @00bb98 #01 ZERO16         count=8       addr=0x000c0804
+    @00bba4 #04 INIT32(data)   count=2       addr=0x000c080c  data=8 B
+    @00bbb8 #01 ZERO16         count=8       addr=0x000c080e
+    @00bbc4 #04 INIT32(data)   count=2       addr=0x000c0816  data=8 B
+    @00bbd8 #01 ZERO16         count=8       addr=0x000c0818
+    @00bbe4 #04 INIT32(data)   count=2       addr=0x000c0820  data=8 B
+    @00bbf8 #01 ZERO16         count=8       addr=0x000c0822
+    @00bc04 #04 INIT32(data)   count=2       addr=0x000c082a  data=8 B
+    @00bc18 #01 ZERO16         count=8       addr=0x000c082c
+    @00bc24 #04 INIT32(data)   count=2       addr=0x000c0834  data=8 B
+    @00bc38 #01 ZERO16         count=8       addr=0x000c0836
+    @00bc44 #04 INIT32(data)   count=2       addr=0x000c083e  data=8 B
+    @00bc58 #01 ZERO16         count=8       addr=0x000c0840
+    @00bc64 #04 INIT32(data)   count=2       addr=0x000c0848  data=8 B
+    @00bc78 #01 ZERO16         count=8       addr=0x000c084a
+    @00bc84 #04 INIT32(data)   count=2       addr=0x000c0852  data=8 B
+    @00bc98 #01 ZERO16         count=8       addr=0x000c0854
+    @00bca4 #04 INIT32(data)   count=2       addr=0x000c085c  data=8 B
+    @00bcb8 #01 ZERO16         count=8       addr=0x000c085e
+    @00bcc4 #04 INIT32(data)   count=2       addr=0x000c0866  data=8 B
+    @00bcd8 #01 ZERO16         count=8       addr=0x000c0868
+    @00bce4 #04 INIT32(data)   count=2       addr=0x000c0870  data=8 B
+    @00bcf8 #01 ZERO16         count=8       addr=0x000c0872
+    @00bd04 #04 INIT32(data)   count=2       addr=0x000c087a  data=8 B
+    @00bd18 #01 ZERO16         count=8       addr=0x000c087c
+    @00bd24 #04 INIT32(data)   count=2       addr=0x000c0884  data=8 B
+    @00bd38 #01 ZERO16         count=6       addr=0x000c0886
+    @00bd44 #04 INIT32(data)   count=98      addr=0x000c088c  data=392 B
+    @00bed8 #01 ZERO16         count=1210    addr=0x000c08ee
+    @00bee4 #04 INIT32(data)   count=4       addr=0x000c0da8  data=16 B
+    @00bf00 #01 ZERO16         count=34      addr=0x000c0dac
+    @00bf0c #04 INIT32(data)   count=2       addr=0x000c0dce  data=8 B
+    @00bf20 #01 ZERO16         count=4       addr=0x000c0dd0
+    @00bf2c #04 INIT32(data)   count=12      addr=0x000c0dd4  data=48 B
+    @00bf68 #01 ZERO16         count=4       addr=0x000c0de0
+    @00bf74 #04 INIT32(data)   count=48      addr=0x000c0de4  data=192 B
+    @00c040 #01 ZERO16         count=4472    addr=0x000c0e14
+    @00c04c #00 FINAL_INIT     count=139395072 addr=0x063e0009  data=6 B

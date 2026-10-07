@@ -1,0 +1,18 @@
+CSPI tx 01
+CSPI tx 0b
+CSPI tx 00
+CSPI tx 01
+CSPI tx ff
+CSPI tx 01
+CSPI tx 0e
+CSPI tx 00
+CSPI tx 00
+CSPI tx 01
+CSPI tx 0e
+CSPI tx 00
+CSPI tx 00
+CSPI tx 01
+CSPI tx 0e
+CSPI tx 00
+CSPI tx 00
+qemu-system-arm: terminating on signal 15 from pid 8429 (timeout)

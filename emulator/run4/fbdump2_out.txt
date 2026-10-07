@@ -1,0 +1,17 @@
+hex decode fail fromhex() arg must contain an even number of hexadecimal digits b'$E22#a9'
+wrote 0 bytes to /tmp/fb_f.bin
+hex decode fail fromhex() arg must contain an even number of hexadecimal digits b'$E22#a9'
+wrote 0 bytes to /tmp/fb_f2.bin
+hex decode fail fromhex() arg must contain an even number of hexadecimal digits b'$E22#a9'
+wrote 0 bytes to /tmp/fb_e2.bin
+-rwxrwxrwx 1 bagpu bagpu 0 Oct  4 16:26 fb_e.bin
+-rwxrwxrwx 1 bagpu bagpu 0 Oct  4 16:26 fb_f.bin
+--- serial ---
+Board #6: n/a
+Board #7: n/a
+Board #8: n/a
+Board #9: n/a
+Board #10: n/a
+Board #11: n/a
+Board #12: n/a
+Board #13: EVALUATION

@@ -1,0 +1,3 @@
+CSPI tx (ctrl=02040073) 01
+CSPI tx (ctrl=02040073) 0b
+qemu-system-arm: terminating on signal 15 from pid 8495 (timeout)

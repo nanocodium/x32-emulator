@@ -1,0 +1,7 @@
+--- probe minimal on 1234 ---
+>> b'?'  << b'+$T05thread:01;#07'
+>> b'Z2,801a7b80,1'  << b'+$OK#9a'
+>> continue
+[0] << b'+'
+done
+done

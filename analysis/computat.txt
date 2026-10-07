@@ -1,0 +1,1785 @@
+2 PROCESSING ELEMENTS
+ Figure 2-0.
+ Table 2-0.
+ Listing 2-0.
+
+
+
+
+Overview
+ The DSP’s Processing Elements (PEx and PEy) perform numeric process-
+ ing for DSP algorithms. Each processing element contains a data register
+ file and three computation units: an arithmetic/logic unit (ALU), a multi-
+ plier, and a shifter. Computational instructions for these elements include
+ both fixed-point and floating-point operations, and each computational
+ instruction can execute in a single cycle.
+ The computational units in a processing element handle different types of
+ operations. The ALU performs arithmetic and logic operations on
+ fixed-point and floating-point data. The multiplier does floating-point
+ and fixed-point multiplication and executes fixed-point multiply/add and
+ multiply/subtract operations. The shifter completes logical shifts, arith-
+ metic shifts, bit manipulation, field deposit, and field extraction
+ operations on 32-bit operands. Also, the Shifter can derive exponents.
+ Data flow paths through the computational units are arranged in parallel,
+ as shown in Figure 2-1. The output of any computation unit may serve as
+ the input of any computation unit on the next instruction cycle. Data
+ moving in and out of the computational units goes through a 10-port reg-
+ ister file, consisting of sixteen primary registers and sixteen alternate
+ registers. Two ports on the register file connect to the PM and DM data
+ buses, allowing data transfer between the computational units and mem-
+ ory (and anything else) connected to these buses.
+ The DSP’s assembly language provides access to the data register files in
+ both processing elements. The syntax lets programs move data to and
+
+
+
+                 ADSP-21160 SHARC DSP Hardware Reference                2-1
+Overview
+
+
+
+
+      from these registers and specify a computation’s data format at the same
+      time with naming conventions for the registers. For information on the
+      data register names, see “Data Register File” on page 2-29
+      Figure 2-1 provides a graphical guide to the other topics in this chapter.
+      First, a description of the MODE1 register shows how to set rounding, data
+      format, and other modes for the processing elements. Next, an examina-
+      tion of each computational unit provides details on operation and a
+      summary of computational instructions. Outside the computational units,
+      details on register files and data buses identify how to flow data for com-
+      putations. Finally, details on the DSP’s advanced parallelism reveal how to
+      take advantage of multifunction instructions and SIMD mode.
+
+                                              P M D A TA B U S
+             M O D E1
+
+                                              D M D A TA B U S
+
+
+
+                                        REG ISTER FILE
+                                        (1 6 × 4 0 -B IT)
+                                         R0        R8
+                                         R1        R9
+               X             Y           R2        R1 0           Z    Y     X    Y     X
+
+                                         R3        R1 1
+             M U LTIP LIER               R4        R12            SH IFTER       A LU
+                                         R5        R1 3
+                                         R6        R1 4
+                                         R7        R1 5
+
+
+
+                                     M R F2 M R F1 M R F0
+
+
+                                      A S TA Tx    STK Y x
+
+
+
+
+                                 TO P R O G R A M SEQ U EN C ER
+
+
+      Figure 2-1. Computation Units
+
+
+
+2-2        ADSP-21160 SHARC DSP Hardware Reference
+                                                    Processing Elements
+
+
+
+
+Setting Computational Modes
+  The MODE1 register controls the operating mode of the processing ele-
+  ments. Table A-2 on page A-3 lists all the bits in MODE1. The following bits
+  in MODE1 control computational modes:
+     • Floating-point data format. Bit 16 (RND32) directs the computa-
+       tional units to round floating-point data to 32 bits (if 1) or round
+       to 40 bits (if 0)
+     • Rounding mode. Bit 15 (TRUNC) directs the computational units to
+       round results with round-to-zero (if 1) or round-to-nearest (if 0)
+     • ALU saturation. Bit 13 ( ALUSAT) directs the computational units to
+       saturate results on positive or negative fixed-point overflows (if 1)
+       or return unsaturated results (if 0)
+     • Short word sign extension. Bit 14 (SSE) directs the computational
+       units to sign extend short-word, 16-bit data (if 1) or zero-fill the
+       upper 16 bits (if 0)
+     • Secondary processor element (PEy). Bit 21 (PEYEN) enables compu-
+       tations in PEy—SIMD mode—(if 1) or disables PEy—SISD
+       mode—(if 0)
+
+32-bit (Normal Word) Floating-Point Format
+  In the default mode of the DSP (RND32 bit=1), the multiplier and ALU
+  support a single-precision floating-point format, which is specified in the
+  IEEE 754/854 standard. For more information on this standard, see
+  “Numeric Formats” on page C-1. This format is IEEE 754/854 compati-
+
+
+
+
+                   ADSP-21160 SHARC DSP Hardware Reference                2-3
+Setting Computational Modes
+
+
+
+
+      ble for single-precision floating-point operations in all respects except
+      that:
+         • The DSP does not provide inexact flags.
+         • NAN (“Not-A-Number”) inputs generate an invalid exception and
+           return a quiet NAN (all 1s).
+         • Denormal operands flush to zero when input to a computation unit
+           and do not generate an underflow exception. Any denormal or
+           underflow result from an arithmetic operation flushes to zero and
+           generates an underflow exception.
+         • The DSP supports round to nearest and round toward zero modes,
+           but does not support round to +Infinity and round to -Infinity.
+      IEEE Single-precision floating-point data uses a 23-bit mantissa with an
+      8-bit exponent plus sign bit. In this case, the computation unit sets the
+      eight LSBs of floating-point inputs to zeros before performing the opera-
+      tion. The mantissa of a result rounds to 23 bits (not including the hidden
+      bit), and the 8 LSBs of the 40-bit result clear to zeros to form a 32-bit
+      number, which is equivalent to the IEEE standard result.
+      In fixed-point to floating-point conversion, the rounding boundary is
+      always 40 bits even if the RND32 bit is set.
+
+40-bit Floating-Point Format
+      When in extended precision mode (RND32 bit=0), the DSP supports a
+      40-bit extended precision floating-point mode, which has eight additional
+      LSBs of the mantissa and is compliant with the 754/854 standards; how-
+      ever, results in this format are more precise than the IEEE single-precision
+      standard specifies. Extended-precision floating-point data uses a 31-bit
+      mantissa with a 8-bit exponent plus sign bit.
+
+
+
+
+2-4        ADSP-21160 SHARC DSP Hardware Reference
+                                                  Processing Elements
+
+
+
+
+16-bit (Short Word) Floating-Point Format
+  The DSP supports a 16-bit floating-point storage format and provides
+  instructions that convert the data for 40-bit computations. The 16-bit
+  floating-point format uses an 11-bit mantissa with a 4-bit exponent plus
+  sign bit. The 16-bit data goes into bits 23 through 8 of a data register.
+  Two shifter instructions, Fpack and Funpack, perform the packing and
+  unpacking conversions between 32-bit floating-point words and 16-bit
+  floating-point words. The Fpack instruction converts a 32-bit IEEE float-
+  ing-point number in a data register into a 16-bit floating-point number.
+  Funpack converts a 16-bit floating-point number in a data register into a
+  32-bit IEEE floating-point number. Each instruction executes in a single
+  cycle.
+  When 16-bit data is written to bits 23 through 8 of a data register, the
+  DSP automatically extends the data into a 32-bit integer (bits 39 through
+  8). If the SSE bit in MODE1 is set (1), the DSP sign extends the upper 16
+  bits. If the SSE bit is cleared (0), the DSP zeros the upper 16 bits.
+  The 16-bit floating-point format supports gradual underflow. This
+  method sacrifices precision for dynamic range. When packing a number
+  that would have underflowed, the exponent clears to zero and the mantissa
+  (including “hidden” 1) right-shifts the appropriate amount. The packed
+  result is a denormal, which can be unpacked into a normal IEEE float-
+  ing-point number.
+
+32-Bit Fixed-Point Format
+  The DSP always represents fixed-point numbers in 32 bits, occupying the
+  32 MSBs in 40-bit data registers. Fixed-point data may be fractional or
+  integer numbers and unsigned or twos-complement. Each computational
+  unit has its own limitations on how these formats may be mixed for a
+  given operation. All computational units read the upper 32 bits of data
+  (inputs, operands) from the 40-bit registers (ignoring the 8 LSBs) and
+  write results to the upper 32 bits (zeroing the 8 LSBs).
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference              2-5
+Setting Computational Modes
+
+
+
+
+Rounding Mode
+      The TRUNC bit in the MODE1 register determines the rounding mode for all
+      ALU operations, all floating-point multiplies, and fixed-point multiplies
+      of fractional data. The DSP supports two modes of rounding:
+      round-toward-zero and round-toward-nearest. The rounding modes com-
+      ply with the IEEE 754 standard and have the following definitions:
+         • Round-Toward-Zero (TRUNC bit=1). If the result before rounding is
+           not exactly representable in the destination format, the rounded
+           result is the number that is nearer to zero. This is equivalent to trun-
+           cation.
+         • Round-Toward-Nearest (TRUNC bit=0). If the result before rounding
+           is not exactly representable in the destination format, the rounded
+           result is the number that is nearer to the result before rounding. If
+           the result before rounding is exactly halfway between two numbers
+           in the destination format (differing by an LSB), the rounded result
+           is the number that has an LSB equal to zero.
+      Statistically, rounding up occurs as often as rounding down, so there is no
+      large sample bias. Because the maximum floating-point value is one LSB
+      less than the value that represents Infinity, a result that is halfway between
+      the maximum floating-point value and Infinity rounds to Infinity in this
+      mode.
+      Though these rounding modes comply with standards set for float-
+      ing-point data, they also apply for fixed-point multiplier operations on
+      fractional data. The same two rounding modes are supported, but only the
+      round-to-nearest operation is actually performed by the multiplier. Using
+      its local result register for fixed-point operations, the multiplier
+      rounds-to-zero by reading only the upper bits of the result and discarding
+      the lower bits.
+
+
+
+
+2-6        ADSP-21160 SHARC DSP Hardware Reference
+                                                      Processing Elements
+
+
+
+
+Using Computational Status
+ The multiplier and ALU each provide exception information when exe-
+ cuting floating-point operations. Each unit updates overflow, underflow,
+ and invalid operation flags in the processing element’s arithmetic status
+ (ASTATx and ASTATy) register and sticky status (STKYx and STKYy) register.
+ An underflow, overflow, or invalid operation from any unit also generates
+ a maskable interrupt. There are three ways to use floating-point excep-
+ tions from computations in program sequencing:
+    • Interrupts. Enable interrupts and use an interrupt service routine to
+      handle the exception condition immediately. This method is appro-
+      priate if it is important to correct all exceptions as they occur.
+    •   ASTATx and ASTATy registers. Use conditional instructions to test the
+        exception flags in the ASTATx or ASTATy register after the instruction
+        executes. This method permits monitoring each instruction’s out-
+        come.
+    •   STKYx and STKYy registers. Use the Bit Tst instruction to examine
+        exception flags in the STKY register after a series of operations. If any
+        flags are set, some of the results are incorrect. This method is useful
+        when exception handling is not critical.
+ More information on ASTAT and STKY status appears in the sections that
+ describe the computational units. For summaries relating instructions and
+ status bits, see Table 2-1, Table 2-2, Table 2-4,Table 2-6,and Table 2-7.
+
+
+Arithmetic Logic Unit (ALU)
+ The ALU performs arithmetic operations on fixed-point or floating-point
+ data and logical operations on fixed-point data. ALU fixed-point instruc-
+ tions operate on 32-bit fixed-point operands and output 32-bit
+ fixed-point results. ALU floating-point instructions operate on 32-bit or
+
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                    2-7
+Arithmetic Logic Unit (ALU)
+
+
+
+
+      40-bit floating-point operands and output 32-bit or 40-bit floating-point
+      results. ALU instructions include:
+         • Floating-point addition, subtraction, add/subtract, average
+         • Fixed-point addition, subtraction, add/subtract, average
+         • Floating-point manipulation: binary log, scale, mantissa
+         • Fixed-point add with carry, subtract with borrow, increment, dec-
+           rement
+         • Logical And, Or, Xor, Not
+         • Functions: Abs, pass, min, max, clip, compare
+         • Format conversion
+         • Reciprocal and reciprocal square root primitives
+
+ALU Operation
+      ALU instructions take one or two inputs: X input and Y input. These
+      inputs (also known as operands) can be any data registers in the register
+      file. Most ALU operations return one result; in add/subtract operations,
+      the ALU operation returns two results, and in compare operations, the
+      ALU operation returns no result (only flags are updated). ALU results can
+      be returned to any location in the register file.
+      The DSP transfers input operands from the register file during the first
+      half of the cycle and transfers results to the register file during the second
+      half of the cycle. With this arrangement, the ALU can read and write the
+      same register file location in a single cycle. If the ALU operation is
+      fixed-point, the inputs are treated as 32-bit fixed-point operands. The
+      ALU transfers the upper 32 bits from the source location in the register
+      file. For fixed-point operations, the result(s) are always 32-bit fixed-point
+
+
+
+
+2-8        ADSP-21160 SHARC DSP Hardware Reference
+                                                      Processing Elements
+
+
+
+
+  values. Some floating-point operations (Logb, Mant and Fix) can also
+  yield fixed-point results.
+  The DSP transfers fixed-point results to the upper 32 bits of the data reg-
+  ister and clears the lower eight bits of the register. The format of
+  fixed-point operands and results depends on the operation. In most arith-
+  metic operations, there is no need to distinguish between integer and
+  fractional formats. Fixed-point inputs to operations such as scaling a float-
+  ing-point value are treated as integers. For purposes of determining status
+  such as overflow, fixed-point arithmetic operands and results are treated as
+  twos-complement numbers.
+
+ALU Saturation
+  When the ALUSAT bit is set (1) in the MODE1 register, the ALU is in satura-
+  tion mode. In this mode, all positive fixed-point overflows return the
+  maximum positive fixed-point number (0x7FFF FFFF), and all negative
+  overflows return the maximum negative number (0x8000 0000).
+  When the ALUSAT bit is cleared (0) in the MODE1 register, fixed-point results
+  that overflow are not saturated; the upper 32 bits of the result are returned
+  unaltered.
+  The ALU overflow flag reflects the ALU result before saturation.
+
+ALU Status Flags
+  ALU operations update seven status flags in the processing element’s
+  Arithmetic Status (ASTATx and ASTATy) register. Table A-2 on page A-3
+  lists all the bits in these registers. The following bits in ASTATx or ASTATy
+  flag ALU status (a 1 indicates the condition) for the most recent ALU
+  operation:
+     • ALU result zero or floating-point underflow. Bit 0 (AZ)
+     • ALU overflow. Bit 1 (AV)
+
+
+
+                   ADSP-21160 SHARC DSP Hardware Reference                  2-9
+Arithmetic Logic Unit (ALU)
+
+
+
+
+       • ALU result negative. Bit 2 (AN)
+       • ALU fixed-point carry. Bit 3 (AC)
+       • ALU X input sign for Abs, Mant operations. Bit 4 (AS)
+       • ALU floating-point invalid operation. Bit 5 (AI)
+       • Last ALU operation was a floating-point operation. Bit 10 (AF)
+       • Compare Accumulation register results of last 8 compare opera-
+         tions. Bits 31-24 ( CACC)
+   ALU operations also update four “sticky” status flags in the processing ele-
+   ment’s Sticky status (STKYx and STKYy) register. Table A-5 on page A-15
+   lists all the bits in these registers. The following bits in STKYx or STKYy flag
+   ALU status (a 1 indicates the condition). Once set, a sticky flag remains
+   high until explicitly cleared:
+       • ALU floating-point underflow. Bit 0 (AUS)
+       • ALU floating-point overflow. Bit 1 (AVS)
+       • ALU fixed-point overflow. Bit 2 (AOS)
+       • ALU floating-point invalid operation. Bit 5 (AIS)
+   Flag update occurs at the end of the cycle in which the status is generated
+   and is available on the next cycle. If a program writes the arithmetic status
+   register or sticky status register explicitly in the same cycle that the ALU is
+   performing an operation, the explicit write to the status register supersedes
+   any flag update from the ALU operation.
+
+ALU Instruction Summary
+   Table 2-1 and Table 2-2 list the ALU instructions and how they relate to
+   ASTATx,y and STKYx,y flags. For more information on assembly language
+
+
+
+
+2-10     ADSP-21160 SHARC DSP Hardware Reference
+                                                          Processing Elements
+
+
+
+
+   syntax, see the ADSP-21160 SHARC DSP Instruction Set Reference. In
+   these tables, note the meaning of the following symbols:
+       • Rn, Rx, Ry indicate any register file location; treated as fixed-point
+       • Fn, Fx, Fy indicate any register file location; treated as float-
+         ing-point
+       • * indicates the flag may be set or cleared, depending on results of
+         instruction
+       • ** indicates the flag may be set (but not cleared), depending on
+         results of instruction
+       • – indicates no effect
+
+   Table 2-1. Fixed-point ALU Instruction Summary
+Instruction                   ASTATx,y Status Flags            STKYx,y Status
+                                                               Flags
+Fixed-point:                  A    A   A   A   A      A    A   C   A    A    A     A
+                              Z    V   N   C   S      I    F   A   U    V    O     I
+                                                               C   S    S    S     S
+                                                               C
+Rn = Rx + Ry                   *   *   *   *    0     0    0   –   –    –    **     –
+Rn = Rx – Ry                   *   *   *   *    0     0    0   –   –    –    **     –
+Rn = Rx + Ry + CI              *   *   *   *    0     0    0   –   –    –    **     –
+Rn = Rx – Ry + CI – 1          *   *   *   *    0     0    0   –   –    –    **     –
+Rn = (Rx + Ry)/2               *   0   *   *    0     0    0   –   –    –    –      –
+COMP(Rx, Ry)                   *   0   *   0    0     0    0   *   –    –    –      –
+COMPU(Rx,Ry)                   *   0   *   0    0     0    0   *   --   --   --     --
+Rn = Rx + CI                   *   *   *   *    0     0    0   –   –    –    **     –
+Rn = Rx + CI – 1               *   *   *   *    0     0    0   –   –    –    **     –
+Rn = Rx + 1                    *   *   *   *    0     0    0   –   –    –    **     –
+
+
+
+
+                    ADSP-21160 SHARC DSP Hardware Reference                       2-11
+Arithmetic Logic Unit (ALU)
+
+
+
+
+   Table 2-1. Fixed-point ALU Instruction Summary (Cont’d)
+Instruction                     ASTATx,y Status Flags                   STKYx,y Status
+                                                                        Flags
+Fixed-point:                    A   A       A   A   A   A       A       C        A       A   A    A
+                                Z   V       N   C   S   I       F       A        U       V   O    I
+                                                                        C        S       S   S    S
+                                                                        C
+ Rn = Rx – 1                    *       *   *   *   0   0       0       –        –       –   **   –
+ Rn = –Rx                       *       *   *   *   0   0       0       –        –       –   **   –
+ Rn = ABS Rx                    *       *   0   0   *   0       0       –        –       –   **   –
+ Rn = PASS Rx                   *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = Rx AND Ry                 *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = Rx OR Ry                  *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = Rx XOR Ry                 *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = NOT Rx                    *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = MIN(Rx, Ry)               *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = MAX(Rx, Ry)               *       0   *   0   0   0       0       –        –       –   –    –
+ Rn = CLIP Rx BY Ry             *       0   *   0   0   0       0       –        –       –   –    –
+
+   Table 2-2. Floating-point ALU Instruction Summary
+Instruction            ASTATx,y Status Flags                        STKYx,y Status Flags
+Floating–point:        A   A        A       A   A   A   A           C       A        A       A    A
+                       Z   V        N       C   S   I   F           A       U        V       O    I
+                                                                    C       S        S       S    S
+                                                                    C
+ Fn = Fx + Fy          *    *       *       0   0   *       1       –       **       **      –    **
+ Fn = Fx – Fy          *    *       *       0   0   *       1       –       **       **      –    **
+ Fn = ABS (Fx + Fy)    *    *       0       0   0   *       1       –       **       **      –    **
+ Fn = ABS (Fx – Fy)    *    *       0       0   0   *       1       –       **       **      –    **
+ Fn = (Fx + Fy)/2      *    0       *       0   0   *       1       –       **       –       –    **
+
+
+
+
+2-12        ADSP-21160 SHARC DSP Hardware Reference
+                                                        Processing Elements
+
+
+
+
+   Table 2-2. Floating-point ALU Instruction Summary (Cont’d)
+Instruction             ASTATx,y Status Flags             STKYx,y Status Flags
+Floating–point:         A    A   A    A    A    A   A     C    A    A    A    A
+                        Z    V   N    C    S    I   F     A    U    V    O    I
+                                                          C    S    S    S    S
+                                                          C
+COMP(Fx, Fy)             *   0    *    0    0   *   1     *    –    –    –       **
+Fn = –Fx                 *   *    *    0    0   *   1     –    –    **   –       **
+Fn = ABS Fx              *   *    0    0    *   *   1     –    –    **   –       **
+Fn = PASS Fx             *   0    *    0    0   *   1     –    –    –    –       **
+Fn = RND Fx              *   *    *    0    0   *   1     –    –    **   –       **
+Fn = SCALB Fx BY Ry      *   *    *    0    0   *   1     –    **   **   –       **
+Rn = MANT Fx             *   *    0    0    *   *   1     –    –    **   –       **
+Rn = LOGB Fx             *   *    *    0    0   *   1     –    –    **   –       **
+Rn = FIX Fx BY Ry        *   *    *    0    0   *   1     –    **   **   –       **
+Rn = FIX Fx              *   *    *    0    0   *   1     –    **   **   –       **
+Fn = FLOAT Rx BY Ry      *   *    *    0    0   0   1     –    **   **   –       –
+Fn = FLOAT Rx            *   0    *    0    0   0   1     –    –    –    –       –
+Fn = RECIPS Fx           *   *    *    0    0   *   1     –    **   **   –       **
+Fn = RSQRTS Fx           *   *    *    0    0   *   1     –    –    **   –       **
+Fn = Fx COPYSIGN Fy      *   0    *    0    0   *   1     –    –    –    –       **
+Fn = MIN(Fx, Fy)         *   0    *    0    0   *   1     –    –    –    –       **
+Fn = MAX(Fx, Fy)         *   0    *    0    0   *   1     –    –    –    –       **
+Fn = CLIP Fx BY Fy       *   0    *    0    0   *   1     –    –    –    –       **
+
+
+
+Multiply—Accumulator (Multiplier)
+   The multiplier performs fixed-point or floating-point multiplication and
+   fixed-point multiply/accumulate operations. Fixed-point multiply/accu-
+
+
+
+                     ADSP-21160 SHARC DSP Hardware Reference                 2-13
+Multiply—Accumulator (Multiplier)
+
+
+
+
+   mulates are available with either cumulative addition or cumulative
+   subtraction. Multiplier floating-point instructions operate on 32-bit or
+   40-bit floating-point operands and output 32-bit or 40-bit floating-point
+   results. Multiplier fixed-point instructions operate on 32-bit fixed-point
+   data and produce 80-bit results. Inputs are treated as fractional or integer,
+   unsigned or twos-complement. Multiplier instructions include:
+       • Floating-point multiplication
+       • Fixed-point multiplication
+       • Fixed-point multiply/accumulate with addition, rounding optional
+       • Fixed-point multiply/accumulate with subtraction, rounding
+         optional
+       • Rounding result register
+       • Saturating result register
+       • Clearing result register
+
+Multiplier Operation
+   The multiplier takes two inputs: X input and Y input. These inputs (also
+   known as operands) can be any data registers in the register file. The
+   multiplier can accumulate fixed-point results in the local Multiplier Result
+   (MRF) registers or write results back to the register file. The results in MRF
+   can also be rounded or saturated in separate operations. Floating-point
+   multiplies yield floating-point results, which the multiplier always writes
+   directly to the register file.
+   The multiplier transfers input operands during the first half of the cycle
+   and transfers results during the second half of the cycle. With this arrange-
+   ment, the multiplier can read and write the same register file location in a
+   single cycle.
+
+
+
+
+2-14     ADSP-21160 SHARC DSP Hardware Reference
+                                                       Processing Elements
+
+
+
+
+  For fixed-point multiplies, the multiplier reads the inputs from the upper
+  32 bits of the data registers. Fixed-point operands may be either both in
+  integer format or both in fractional format. The format of the result
+  matches the format of the inputs. Each fixed-point operand may be either
+  an unsigned or a twos-complement number. If both inputs are fractional
+  and signed, the multiplier automatically shifts the result left one bit to
+  remove the redundant sign bit. The register name(s) within the multiplier
+  instruction specify input data type(s)—Fx for floating-point and Rx for
+  fixed-point.
+
+Multiplier (Fixed-Point) Result Register
+  Fixed-point operations place 80-bit results in the multiplier’s foreground
+  MRF register or background MRB register, depending on which is active. For
+  more information on selecting the result register, see “Alternate (Second-
+  ary) Data Registers” on page 2-31.
+  The location of a result in the MRF register’s 80-bit field depends on
+  whether the result is in fractional or integer format, as shown in
+  Figure 2-2. If the result is sent directly to a data register, the 32-bit result
+  with the same format as the input data is transferred, using bits 63-32 for
+  a fractional result or bits 31-0 for an integer result. The eight LSBs of the
+  40-bit register file location are zero-filled.
+  Fractional results can be rounded-to-nearest before being sent to the regis-
+  ter file. If rounding is not specified, discarding bits 31-0 effectively
+  truncates a fractional result (rounds to zero). For more information on
+  rounding, see “Rounding Mode” on page 2-6.
+  The MRF register is divided into MRF2, MRF1, and MRF0 registers, which can
+  be individually read from or written to the register file. Each of these reg-
+  isters has the same format. When data is read from MRF2, it is
+  sign-extended to 32 bits as shown in Figure 2-3. The DSP zero fills the
+  eight LSBs of the 40-bit register file location when data is read from MRF2,
+  MRF1, or MRF0 to the register file. When the DSP writes data into MRF2,
+
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                   2-15
+Multiply—Accumulator (Multiplier)
+
+
+
+
+                              79                 63                            31                             0
+
+
+                                   M RF2                     M R F1                    M RF 0
+
+
+
+                                  O V E RFLO W      FRA C TIO N A L R ES ULT         UN D ER FLO W
+
+
+
+
+                                  O V E RFLO W              O V E RFLO W            IN TE G E R R ES ULT
+
+
+
+
+   Figure 2-2. Multiplier Fixed-Point Result Placement
+
+   MRF1, or MRF0 from the 32 MSBs of a register file location, the eight LSBs
+   are ignored. Data written to MRF1 is sign-extended to MRF2, repeating the
+   MSB of MRF1 in the 16 bits of MRF2. Data written to MRF0 is not
+   sign-extended.
+
+       16 B ITS        16 B ITS                  16 B ITS
+
+
+ SIG N E X TEN D       M R F2                    ZE RO S
+
+
+
+
+                                                              32 B ITS                   8 B ITS
+
+
+
+                                                              M R F1                      ZE RO S
+
+
+
+
+                                                                                                           32-B ITS   8-B ITS
+
+
+                                                                                                           M R F0     ZE RO S
+
+
+
+   Figure 2-3. MR Transfer Formats
+
+   In addition to multiplication, fixed-point operations include accumula-
+   tion, rounding and saturation of fixed-point data. There are three MRF
+   register operations: Clear, Round, and Saturate.
+
+
+
+
+2-16               ADSP-21160 SHARC DSP Hardware Reference
+                                                    Processing Elements
+
+
+
+
+The clear operation—MRF=0—resets the specified MRF register to zero.
+Often, it is best to perform this operation at the start of a multiply/accu-
+mulate operation to remove results left over from the previous operation.
+The rounding operation—MRF=Rnd MRF—applies only to fractional
+results, so integer results are not effected. This operation rounds the
+80-bit MRF value to nearest at bit 32; for example, the MRF1-MRF0 boundary.
+Rounding of a fixed-point result occurs either as part of a multiply or mul-
+tiply/accumulate operation or as an explicit operation on the MRF register.
+The rounded result in MRF1 can be sent either to the register file or back to
+the same MRF register. To round a fractional result to zero (truncation)
+instead of to nearest, a program would transfer the unrounded result from
+MRF1, discarding the lower 32 bits in MRF0.
+
+The saturate operation—MRF=Sat MRF—sets MRF to a maximum value if the
+MRF value has overflowed. Overflow occurs when the MRF value is greater
+than the maximum value for the data format—unsigned or twos-comple-
+ment and integer or fractional—as specified in the saturate instruction.
+The six possible maximum values appear in Table 2-3. The result from
+MRF saturation can be sent either to the register file or back to the same MRF
+register.
+
+Table 2-3. Fixed-Point Format Maximum Values (For Saturation)
+
+Maximum Number                                  (Hexadecimal)
+
+                                        MRF2        MRF1          MRF0
+
+ 2’s complement fractional (positive)    0000      7FFF FFFF      FFFF FFFF
+
+ 2’s complement fractional (negative)    FFFF      8000 0000      0000 0000
+
+ 2’s complement integer (positive)       0000      0000 0000      7FFF FFFF
+
+ 2’s complement integer (negative)       FFFF      FFFF FFFF      8000 0000
+
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                2-17
+Multiply—Accumulator (Multiplier)
+
+
+
+
+   Table 2-3. Fixed-Point Format Maximum Values (For Saturation)
+
+   Maximum Number                                   (Hexadecimal)
+
+                                        MRF2           MRF1           MRF0
+
+       Unsigned fractional number          0000        FFFF FFFF      FFFF FFFF
+
+       Unsigned integer number             0000        0000 0000      FFFF FFFF
+
+
+Multiplier Status Flags
+   Multiplier operations update four status flags in the processing element’s
+   arithmetic status register (ASTATx and ASTATy). Table A-4 on page A-9 lists
+   all the bits in these registers. The following bits in ASTATx or ASTATy flag
+   multiplier status (a 1 indicates the condition) for the most recent multi-
+   plier operation:
+         • Multiplier result negative. Bit 6 (MN)
+         • Multiplier overflow. Bit 7 (MV)
+         • Multiplier underflow. Bit 8 (MU)
+         • Multiplier floating-point invalid operation. Bit 9 (MI)
+   Multiplier operations also update four “sticky” status flags in the process-
+   ing element’s Sticky status (STKYx and STKYy) register. Table A-5 on
+   page A-15 lists all the bits in these registers. The following bits in STKYx or
+   STKYy flag multiplier status (a 1 indicates the condition). Once set, a sticky
+   flag remains high until explicitly cleared:
+         • Multiplier fixed-point overflow. Bit 6 ( MOS)
+         • Multiplier floating-point overflow. Bit 7 (MVS)
+
+
+
+
+2-18        ADSP-21160 SHARC DSP Hardware Reference
+                                                      Processing Elements
+
+
+
+
+     • Multiplier underflow. Bit 8 (MUS)
+     • Multiplier floating-point invalid operation. Bit 9 (MIS)
+  Flag update occurs at the end of the cycle in which the status is generated
+  and is available on the next cycle. If a program writes the arithmetic status
+  register or sticky register explicitly in the same cycle that the multiplier is
+  performing an operation, the explicit write to ASTAT or STKY supersedes
+  any flag update from the multiplier operation.
+
+Multiplier Instruction Summary
+  Table 2-4 and Table 2-6 list the Multiplier instructions and how they
+  relate to ASTATx,y and STKYx,y flags. For more information on assembly
+  language syntax, see the ADSP-21160 SHARC DSP Instruction Set Refer-
+  ence. In these tables, note the meaning of the following symbols:
+     • Rn, Rx, Ry indicate any register file location; treated as fixed-point
+     • Fn, Fx, Fy indicate any register file location; treated as float-
+       ing-point
+     • * indicates the flag may be set or cleared, depending on results of
+       instruction
+     • ** indicates the flag may be set (but not cleared), depending on
+       results of instruction
+     • – indicates no effect
+
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                  2-19
+Multiply—Accumulator (Multiplier)
+
+
+
+
+       • The Input Mods column indicates the types of optional modifiers
+         that you can apply to the instructions inputs. For a list of modifiers,
+         see Table 2-5.
+
+   Table 2-4. Fixed-point Multiplier Instruction Summary
+Instruction              Input ASTATx,y Flags           STKYx,y Flags
+                         Mods
+Fixed-Point:                   M    M      M      M     M     M     M      M
+For Input Mods, see            U    N      V      I     U     O     V      I
+Table 2-5                                               S     S     S      S
+ Rn = Rx * Ry            1      *     *     *     0      –     **    –     –
+ MRF = Rx * Ry           1      *     *     *     0      –     **    –     –
+ MRB = Rx * Ry           1      *     *     *     0      –     **    –     –
+ Rn = MRF + Rx * Ry      1      *     *     *     0      –     **    –     –
+ Rn = MRB + Rx * Ry      1      *     *     *     0      –     **    –     –
+ MRF = MRF + Rx * Ry     1      *     *     *     0      –     **    –     –
+ MRB = MRB + Rx * Ry     1      *     *     *     0      –     **    –     –
+ Rn = MRF – Rx * Ry      1      *     *     *     0      –     **    –     –
+ Rn = MRB – Rx * Ry      1      *     *     *     0      –     **    –     –
+ MRF = MRF – Rx * Ry     1      *     *     *     0      –     **    –     –
+ MRB = MRB – Rx * Ry     1      *     *     *     0      –     **    –     –
+ Rn = SAT MRF            2      *     *     *     0      –     **    –     –
+ Rn = SAT MRB            2      *     *     *     0      –     **    –     –
+ MRF = SAT MRF           2      *     *     *     0      –     **    –     –
+ MRB = SAT MRB           2      *     *     *     0      –     **    –     –
+ Rn = RND MRF            3      *     *     *     0      –     **    –     –
+ Rn = RND MRB            3      *     *     *     0      –     **    –     –
+ MRF = RND MRF           3      *     *     *     0      –     **    –     –
+ MRB = RND MRB           3      *     *     *     0      –     **    –     –
+ MRF= 0                  –      0     0     0     0      –     –     –     –
+
+
+
+
+2-20      ADSP-21160 SHARC DSP Hardware Reference
+                                                               Processing Elements
+
+
+
+
+    Table 2-4. Fixed-point Multiplier Instruction Summary (Cont’d)
+Instruction                    Input ASTATx,y Flags               STKYx,y Flags
+                               Mods
+Fixed-Point:                         M    M      M         M      M      M      M         M
+For Input Mods, see                  U    N      V         I      U      O      V         I
+Table 2-5                                                         S      S      S         S
+MRB= 0                         –       0     0      0      0      –      –      –         –
+MRxF = Rn                      –       0     0      0      0      –      –      –         –
+MRxB = Rn                      –       0     0      0      0      –      –      –         –
+Rn = MRxF                      –       0     0      0      0      –      –      –         –
+MRxB                           –       0     0      0      0      –      –      –         –
+
+    Table 2-5. Input Modifiers For Fixed-point Multiplier Instruction
+Input         Input Mods—Options For Fixed-point Multiplier Instructions
+Mods
+              Note the meaning of the following symbols in this table:
+from
+               S      Signed input
+Table
+               U      Unsigned input
+2-4
+               I      Integer input(s)
+               F      Fractional input(s)
+               FR     Fractional inputs, Rounded output
+
+              Note that (SF) is the default format for 1-input operations, and (SSF) is
+              the default format for 2-input operations
+1             (SSF), (SSI), (SSFR), (SUF), (SUI), (SUFR), (USF), (USI), (USFR), (UUF),
+              (UUI), or (UUFR)
+2              (SF), (SI), (UF), or (UI)
+3              (SF) or (UF)
+
+
+
+
+                       ADSP-21160 SHARC DSP Hardware Reference                            2-21
+Barrel-Shifter (Shifter)
+
+
+
+
+   Table 2-6. Floating-point Multiplier Instruction Summary
+Instruction                      ASTATx,y Flags           STKYx,y Flags
+Floating-Point:                  M     M     M     M      M     M     M    M
+                                 U     N     V     I      U     O     V    I
+                                                          S     S     S    S
+ Fn = Fx * Fy                    *     *      *     *     **    –     **    **
+
+
+
+Barrel-Shifter (Shifter)
+   The shifter performs bit-wise operations on 32-bit fixed-point operands.
+   Shifter operations include:
+        • Shifts and rotates from off-scale left to off-scale right
+        • Bit manipulation operations, including bit set, clear, toggle, and test
+        • Bit field manipulation operations, including extract and deposit
+        • Fixed-point/floating-point conversion operations, including expo-
+          nent extract, number of leading 1s or 0s
+
+Shifter Operation
+   The shifter takes from one to three inputs: X-input, Y-input, and Z-input.
+   The inputs (also known as operands) can be any register in the register
+   file. Within a shifter instruction, the inputs serve as follows:
+        • The X-input provides data that is operated on
+        • The Y-input specifies shift magnitudes, bit field lengths or bit posi-
+          tions
+        • The Z-input provides data that is operated on and updated
+
+
+
+
+2-22       ADSP-21160 SHARC DSP Hardware Reference
+                                                                         Processing Elements
+
+
+
+
+     In the following example, Rx is the X-input, Ry is the Y-input, and Rn is
+     the Z-input. The shifter returns one output (Rn) to the register file.
+        Rn = Rn OR LSHIFT Rx BY Ry;
+
+     As shown in Figure 2-4, the shifter fetches input operands from the upper
+     32 bits of a register file location (bits 39-8) or from an immediate value in
+     the instruction. The shifter transfers operands during the first half of the
+     cycle and transfers the result to the upper 32 bits of a register (with the
+     eight LSBs zero-filled) during the second half of the cycle. With this
+     arrangement, the shifter can read and write the same register file location
+     in a single cycle.
+     The X-input and Z-input are always 32-bit fixed-point values. The
+     Y-input is a 32-bit fixed-point value or an 8-bit field (shf8), positioned in
+     the register file. These inputs appear in Figure 2-4.
+     Some shifter operations produce 8-bit or 6-bit results. As shown in
+     Figure 2-5, the shifter places these results in either the shf8 field or the
+     bit6 field and sign-extends the results to 32 bits. The shifter always returns
+     a 32-bit result.
+
+39                                                                             7         0
+
+
+
+
+                          32-B IT Y -IN PUT O R R ES ULT
+
+
+
+
+39                                                         15                  7         0
+
+
+                                                                S H F8
+
+
+                          8-B IT Y -IN PUT O R R ES ULT
+
+
+     Figure 2-4. Register File Fields For Shifter Instructions
+
+
+     The shifter supports bit field deposit and bit field extract instructions for
+     manipulating groups of bits within an input. The Y-input for bit field
+
+
+
+                     ADSP-21160 SHARC DSP Hardware Reference                           2-23
+Barrel-Shifter (Shifter)
+
+
+
+
+       instructions specifies two 6-bit values: bit6 and len6, which are positioned
+       in the Ry register as shown in Figure 2-5. The shifter interprets bit6 and
+       len6 as positive integers. Bit6 is the starting bit position for the deposit or
+       extract, and len6 is the bit field length, which specifies how many bits are
+       deposited or extracted.
+
+  39                                     19                 13           7         0
+
+
+                                                    LE N6        B IT6
+
+
+                                12-B IT Y -IN PUT
+
+
+       Figure 2-5. Register File Fields For FDEP, FEXT Instructions
+
+       Field deposit (Fdep) instructions take a group of bits from the input regis-
+       ter (starting at the LSB of the 32-bit integer field) and deposit the bits as
+       directed anywhere within the result register. The bit6 value specifies the
+       starting bit position for the deposit. Figure 2-7 shows how the inputs, bit6
+       and len6, work in an field deposit instruction (Rn=Fdep Rx By Ry).
+       Figure 2-6 shows bit placement for the following field deposit instruction:
+          R0 = FDEP R1 BY R2;
+
+       Field extract (Fext) instructions extract a group of bits as directed from
+       anywhere within the input register and place them in the result register
+       (aligned with the LSB of the 32-bit integer field). The bit6 value specifies
+       the starting bit position for the extract. Figure 2-8 shows bit placement for
+       the following field extract instruction:
+          R3 = FEXT R4 BY R5;
+
+
+Shifter Status Flags
+       Shifter operations update three status flags in the processing element’s
+       arithmetic status register (ASTATx and ASTATy). Table A-4 on page A-9 lists
+       all the bits in these registers. The following bits in ASTATx or ASTATy flag
+
+
+
+
+2-24         ADSP-21160 SHARC DSP Hardware Reference
+                                                                                                 Processing Elements
+
+
+
+
+     39             32                       24            16                           8                     0
+
+R2         00000000        00000000               00000 0 1 0       00010000                      00000000        0x0000 0210 00
+
+
+                                                          len6                 bit6             len6 = 8
+                                                                                                bit6 = 16
+
+
+      39              32                     24             16                              8                 0
+
+R1         00000000        00000000               00000000          11111111                      00000000        0x0000 00FF 00
+
+                                             16                 8                           0
+
+
+
+
+      39            32                       24            16                           8                     0
+
+R0         00000000        11111111               00000000          00000000                     00000000         0x00FF 0000 00
+
+                                            16                  8                       0
+
+                                       Starting bit                            Reference
+                                       position                                point
+                                       for deposit
+
+
+     Figure 2-6. Bit Field Deposit Example
+
+
+     39            32                       24             16                          8                      0
+
+R5         00000000        00000000               000000 1 0        0 0 00 11 00 11 11 11        00000000         0x0000 0217 00
+
+
+                                                          le n6                b it6            le n 6 = 8
+                                                                                                b it6 = 2 3
+
+     39             32                      24             16                           8                     0
+
+R4         100001 11       1 0000000              00000000          00000000                      00000000        0x8788 0000 00
+
+                                            16                  8                       0
+
+                  S ta rtin g b it p o sitio n                                 R e fe re n c e p o in t
+                  fo r d e p o sit
+
+
+     39            32                       24             16                           8                     0
+
+R3         00000000        00000000               00000000          0 0 0 0 0 1 1 1              00000000         0x0000 000F 00
+
+                                            16                 8                        0
+
+     Figure 2-8. Bit Field Extract Example
+
+
+
+
+                             ADSP-21160 SHARC DSP Hardware Reference                                                        2-25
+Barrel-Shifter (Shifter)
+
+
+
+
+     39                                                             19                            13                                 7           0
+
+
+                                                                                LE N6                           B IT6
+RY
+
+          RY DE TE R M IN ES LE N G TH O F B IT FIELD TO TA K E FR O M RX A N D S TA RTIN G PO S ITIO N FO R DE PO SIT IN R N
+
+
+
+
+     39                                                                                                                              7           0
+
+
+RX
+
+          LE N6 = N UM BE R O F B ITS TO TA K E FR O M R X , S TA RTIN G FR O M LS B O F 32-B IT FIELD
+
+
+
+
+     39                                                                                                                              7           0
+
+
+RN                                         DE PO SIT FIELD
+
+
+
+
+                                                                  B IT6                                                 RE FE RE N C E PO IN T
+
+          B IT6 = S TA R TIN G B IT PO S ITIO N FO R DE PO SIT, R EFER E N C ED FR O M LS B O F 32-B IT FIELD
+
+
+     Figure 2-7. Bit Field Deposit Instruction
+
+     shifter status (a 1 indicates the condition) for the most recent ALU
+     operation:
+               • Shifter overflow of bits to left of MSB. Bit 11 (SV)
+               • Shifter result zero. Bit 12 (SZ)
+               • Shifter input sign for exponent extract only. Bit 13 (SS)
+     Flag update occurs at the end of the cycle in which the status is generated
+     and is available on the next cycle. If a program writes the arithmetic status
+     register explicitly in the same cycle that the shifter is performing an opera-
+     tion, the explicit write to ASTAT supersedes any flag update caused by the
+     shift operation.
+
+
+
+
+2-26                ADSP-21160 SHARC DSP Hardware Reference
+                                                     Processing Elements
+
+
+
+
+Shifter Instruction Summary
+   Table 2-7 lists the Shifter instructions and how they relate to ASTATx,y
+   flags. For more information on assembly language syntax, see the
+   ADSP-21160 SHARC DSP Instruction Set Reference. In these tables, note
+   the meaning of the following symbols:
+       • Rn, Rx, Ry indicate any register file location; bit fields used depend
+         on instruction
+       • Fn, Fx indicate any register file location; floating-point word
+       • * indicates the flag may set or cleared, depending on data
+
+   Table 2-7. Shifter Instruction Summary
+Instruction                                    ASTATx,y Flags
+                                               SZ         SV          SS
+Rn = LSHIFT Rx BY Ry                            *          *          0
+Rn = LSHIFT Rx BY <data8>                       *          *          0
+Rn = Rn OR LSHIFT Rx BY Ry                      *          *          0
+Rn = Rn OR LSHIFT Rx BY <data8>                 *          *          0
+Rn = ASHIFT Rx BY Ry                            *          *          0
+Rn = ASHIFT Rx BY<data8>                        *          *          0
+Rn = Rn OR ASHIFT Rx BY Ry                      *          *          0
+Rn = Rn OR ASHIFT Rx BY <data8>                 *          *          0
+Rn = ROT Rx BY Ry                               *          0          0
+Rn = ROT Rx BY <data8>                          *          0          0
+Rn = BCLR Rx BY Ry                              *          *          0
+Rn = BCLR Rx BY <data8>                         *          *          0
+Rn = BSET Rx BY Ry                              *          *          0
+Rn = BSET Rx BY <data8>                         *          *          0
+
+
+
+
+                    ADSP-21160 SHARC DSP Hardware Reference                2-27
+Barrel-Shifter (Shifter)
+
+
+
+
+   Table 2-7. Shifter Instruction Summary (Cont’d)
+Instruction                                 ASTATx,y Flags
+                                            SZ        SV     SS
+ Rn = BTGL Rx BY Ry                          *         *     0
+ Rn = BTGL Rx BY <data8>                     *         *     0
+ BTST Rx BY Ry                               *         *     0
+ BTST Rx BY <data8>                          *         *     0
+ Rn = FDEP Rx BY Ry                          *         *     0
+ Rn = FDEP Rx BY <bit6>:<len6>               *         *     0
+ Rn = Rn OR FDEP Rx BY Ry                    *         *     0
+ Rn = Rn OR FDEP Rx BY <bit6>:<len6>         *         *     0
+ Rn = FDEP Rx BY Ry (SE)                     *         *     0
+ Rn = FDEP Rx BY <bit6>:<len6> (SE)          *         *     0
+ Rn = Rn OR FDEP Rx BY Ry (SE)               *         *     0
+ Rn = Rn OR FDEP Rx BY <bit6>:<len6> (SE)    *         *     0
+ Rn = FEXT Rx BY Ry                          *         *     0
+ Rn = FEXT Rx BY <bit6>:<len6>               *         *     0
+ Rn = FEXT Rx BY Ry (SE)                     *         *     0
+ Rn = FEXT Rx BY <bit6>:<len6> (SE)          *         *     0
+ Rn = EXP Rx (EX)                            *         0     *
+ Rn = EXP Rx                                 *         0     *
+ Rn = LEFTZ Rx                               *         *     0
+ Rn = LEFTO Rx                               *         *     0
+ Rn = FPACK Fx                               0         *     0
+ Fn = FUNPACK Rx                             0         0     0
+
+
+
+
+2-28      ADSP-21160 SHARC DSP Hardware Reference
+                                                       Processing Elements
+
+
+
+
+Data Register File
+  Each of the DSP’s processing elements has a data register file: a set of data
+  registers that transfer data between the data buses and the computation
+  units. These registers also provide local storage for operands and results.
+  The two register files each consist of 16 primary registers and 16 alternate
+  (secondary) registers. All of the data registers are 40 bits wide. Within
+  these registers, 32-bit data is always left-justified. If an operation specifies
+  a 32-bit data transfer to these 40-bit registers, the eight LSBs are ignored
+  on register reads, and the eight LSBs are cleared to zeros on writes.
+  Program memory data accesses and data memory accesses to/from the reg-
+  ister file(s) occur on the PM data bus and DM data bus, respectively. One
+  PM data bus access for each processing element and/or one DM data bus
+  access for each processing element can occur in one cycle. Transfers
+  between the register files and the DM or PM data buses can move up to
+  64-bits of valid data on each bus.
+  If an operation specifies the same register file location as both an input
+  and output, the read occurs in the first half of the cycle and the write in
+  the second half. With this arrangement, the DSP uses the old data as the
+  operand, before updating the location with the new result data. If writes
+  to the same location take place in the same cycle, only the write with
+  higher precedence actually occurs. The DSP determines precedence for
+  the write operation from the source of the data; from highest to lowest,
+  the precedence is:
+      1. Data memory or universal register
+      2. Program memory
+      3. PEx ALU
+      4. PEy ALU
+      5. PEx Multiplier
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                   2-29
+Data Register File
+
+
+
+
+       6. PEy Multiplier
+       7. PEx Shifter
+       8. PEy Shifter
+   The data register file in Figure 2-1 on page 2-2 lists register names of R0
+   through R15 within PEx’s register file. When a program refers to these
+   registers as R0 through R15, the computational units treat the registers’
+   contents as fixed-point data. To perform floating point computations,
+   refer to these registers as F0 through F15. For example, the following
+   instructions refer to the same registers, but direct the computational units
+   to perform different operations:
+       F0=F1 * F2; floating-point multiply
+
+       R0=R1 * R2; fixed-point multiply
+
+   The F and R prefixes on register names do not effect the 32-bit or 40-bit
+   data transfer; the naming convention only determines how the ALU, mul-
+   tiplier, and shifter treat the data.
+
+   ! ToDSPs,maintain compatibility with code written for previous SHARC
+              the assembly syntax accommodates references to PEx data
+           registers and PEy data registers.
+   Code may only refer to the PEy data registers ( S0 through S15) for data
+   move instructions. The rules for using register names are as follows:
+       •   R0 through R15 and F0 through F15 always refer to PEx registers for
+           data move and computational instructions, whether the DSP is in
+           SISD or SIMD mode
+       •   R0 through R15 and F0 through F15 refer to both PEx and PEy reg-
+           ister for computational instructions in SIMD mode
+       •   S0 through S15 always refer to PEy registers for data move instruc-
+           tions, whether the DSP is in SISD or SIMD mode
+
+
+
+
+2-30       ADSP-21160 SHARC DSP Hardware Reference
+                                                     Processing Elements
+
+
+
+
+ For more information on SISD and SIMD computational operations, see
+ “Secondary Processing Element (PEy)” on page 2-36. For more informa-
+ tion on ADSP-21160 assembly language, see the ADSP-21160 SHARC
+ DSP Instruction Set Reference.
+
+
+Alternate (Secondary) Data Registers
+ Each register file has an alternate register set. To facilitate fast context
+ switching, the DSP includes alternate register sets for data, results, and
+ data address generator registers. Bits in the MODE1 register control when
+ alternate registers become accessible. While inaccessible, the contents of
+ alternate registers are not effected by DSP operations. Note that there is a
+ one cycle latency between writing to MODE1 and being able to access an
+ alternate register set. The alternate register sets for data and results are
+ described in this section. For more information on alternate data address
+ generator registers, see the DAG “Alternate (Secondary) DAG Registers”
+ on page 4-6.
+ Bits in the MODE1 register can activate independent-alternate-data-register
+ sets: the lower half (R0-R7 and S0-S7) and the upper half (R8-R15 and
+ S8-S15). To share data between contexts, a program places the data to be
+ shared in one half of either the current processing element’s register file or
+ the opposite processing element’s register file and activates the alternate
+ register set of the other half. For information on how to activate alternate
+ data registers, see the description on page 2-32.
+ Each multiplier has a primary or foreground (MRF) register and alternate or
+ background (MRB) results register. A bit in the MODE1 register selects which
+ result register receives the result from the multiplier operation, swapping
+ which register is the current MRF or MRB. This swapping facilitates context
+ switching. Unlike other registers that have alternates, both MRF and MRB are
+ accessible at the same time. All fixed-point multiplies can accumulate
+ results in either MRF or MRB, without regard to the state of the MODE1 regis-
+ ter. With this arrangement, code can use the result registers as primary
+
+
+
+                 ADSP-21160 SHARC DSP Hardware Reference                 2-31
+Multifunction Computations
+
+
+
+
+   and alternate accumulators, or code can use these registers as two parallel
+   accumulators. This feature facilitates complex math.
+   The MODE1 register controls the access to alternate registers. Table A-2 on
+   page A-3 lists all the bits in MODE1. The following bits in MODE1 control
+   alternate registers (a 1 enables the alternate set):
+       • Secondary registers for computation unit results. Bit 2 (SRCU)
+       • Secondary registers for hi register file, R8-R15 and S8-15. Bit 7
+         (SRRFH)
+       • Secondary registers for lo register file, R0-R7 and S0-S7. Bit 10
+         (SRRFL)
+   The following example demonstrates how code should handle the one
+   cycle of latency from the instruction setting the bit in MODE1 to when the
+   alternate registers may be accessed.
+       BIT SET MODE1 SRRFL;      /* activate alternate reg. file */
+       NOP;                      /* wait for access to alternates */
+       R0=7;
+
+
+
+Multifunction Computations
+   Using the many parallel data paths within its computational units, the
+   DSP supports multiple-parallel (multifunction) computations. These
+   instructions complete in a single cycle, and they combine parallel opera-
+   tion of the multiplier and the ALU or dual ALU functions. The multiple
+   operations perform the same as if they were in corresponding single-func-
+   tion computations. Multifunction computations also handle flags in the
+   same way as the single-function computations, except that in the dual
+   add/subtract computation the ALU flags from the two operations are
+   Or’ed together.
+   To work with the available data paths, the computation units constrain
+   which data registers may hold the four input operands for multifunction
+
+
+
+2-32     ADSP-21160 SHARC DSP Hardware Reference
+                                                                        Processing Elements
+
+
+
+
+computations. These constraints limit which registers may hold the
+X-input and Y-input for the ALU and multiplier.
+Figure 2-9 shows a computational unit and indicates which registers may
+serve as X-inputs and Y-inputs for the ALU and multiplier. For example,
+the X-input to the ALU can only be R8, R9, R10 or R11. Note that the
+shifter is gray in Figure 2-9 to indicate that there are no shifter multifunc-
+tion operations.
+                                          P M D A TA B U S     N O TE TH A T S H IFTE R IS FA D ED
+         M O D E1                                              H ER E, IN D IC A TIN G TH A T IT IS
+                                          D M D A TA B U S     N O T A V A ILA B LE FO R
+                                                               M U LTIFU N C TIO N IN STR U C TIO N S.
+
+
+                                    R EG ISTER FILE
+                                    (1 6 × 4 0 -B IT)
+                                     R0        R8
+                                     R1        R9
+           X             Y                                     Z    Y      X         Y    X
+                                     R2        R10
+                                     R3        R11
+         M U LTIP LIER               R4        R12             SH IFTE R           A LU
+                                     R5        R13
+                                     R6        R14
+                                     R7        R15
+
+
+
+                                  M R F2 M R F1 M R F0
+
+
+                                  A S TA Tx    STK Y x
+
+
+
+
+                             TO P R O G R A M S EQ U EN C ER
+
+Figure 2-9. Input Registers For Multifunction Computations (ALU &
+Multiplier)
+
+Table 2-8, Table 2-9, Table 2-10, and Table 2-11 list the multifunction
+computations. For more information on assembly language syntax, see the
+
+
+
+
+                  ADSP-21160 SHARC DSP Hardware Reference                                        2-33
+Multifunction Computations
+
+
+
+
+    ADSP-21160 SHARC DSP Instruction Set Reference. In these tables, note
+    the meaning of the following symbols:
+        • Rm, Ra, Rs, Rx, Ry indicate any register file location; fixed-point
+        • Fm, Fa, Fs, Fx, Fy indicate any register file location; floating-point
+        • R3-0 indicates data file registers R3, R2, R1, or R0, and F3-0 indicates
+          data file registers F3, F2, F1, or F0
+        • R7-4 indicates data file registers R7, R6, R5, or R4, and F7-4 indicates
+          data file registers F7, F6, F5, or F4
+        • R11-8 indicates data file registers R11, R10, R9, or R8, and F11-8
+          indicates data file registers F11, F10, F9, or F8
+        • R15-12 indicates data file registers R15, R14, R13, or R12, and
+          F15-12 indicates data file registers F15, F14, F13, or F12
+        • SSFR indicates the X-input is signed, Y-input is signed, use Frac-
+          tional inputs, and Rounded-to-nearest output
+        • SSF indicates the X-input is signed, Y-input is signed, use Fractional
+          input
+
+    Table 2-8. Dual Add And Subtract
+ Ra = Rx + Ry, Rs = Rx – Ry
+ Fa = Fx + Fy, Fs = Fx – Fy
+
+
+
+
+2-34       ADSP-21160 SHARC DSP Hardware Reference
+                                                         Processing Elements
+
+
+
+
+  Table 2-9. Fixed-Point Multiply and Add, Subtract, Or Average
+                   (Any combination of left and right column)
+Rm=R3-0 * R7-4 (SSFR),                       Ra=R11-8 + R15-12
+MRF=MRF + R3-0 * R7-4 (SSF),                 Ra=R11-8 – R15-12
+Rm=MRF + R3-0 * R7-4 (SSFR),                 Ra=(R11-8 + R15-12)/2
+MRF=MRF – R3-0 * R7-4 (SSF),
+Rm=MRF – R3-0 * R7-4 (SSFR),
+
+  Table 2-10. Floating-Point Multiply And ALU Operation
+Fm=F3-0 * F7-4, Fa=F11-8 + F15-12
+Fm=F3-0 * F7-4, Fa=F11-8 – F15-12
+Fm=F3-0 * F7-4, Fa=FLOAT R11-8 by R15-12
+Fm=F3-0 * F7-4, Ra=FIX F11-8 by R15-12
+Fm=F3-0 * F7-4, Fa=(F11-8 + F15-12)/2
+Fm=F3-0 * F7-4, Fa=ABS F11-8
+Fm=F3-0 * F7-4, Fa=MAX (F11-8, F15-12)
+Fm=F3-0 * F7-4, Fa=MIN (F11-8, F15-12)
+
+  Table 2-11. Multiply With Dual Add and Subtract
+Rm = R3-0 * R7-4 (SSFR), Ra = R11-8 + R15-12, Rs = R11-8 – R15-12
+Fm = F3-0 * F7-4, Fa = F11-8 + F15-12, Fs = F11-8 – F15-12
+
+  Another type of multifunction operation is also available on the DSP,
+  combining transfers between the results and data registers and transfers
+  between memory and data registers. Like other multifunction instructions,
+  these parallel operations complete in a single cycle. For example, the DSP
+  can perform the following multiply and parallel read of data memory:
+      MRF=MRF-R5*R0, R6=DM(I1,M2);
+
+
+
+
+                   ADSP-21160 SHARC DSP Hardware Reference             2-35
+Secondary Processing Element (PEy)
+
+
+
+
+   Or, the DSP can perform the following result register transfer and parallel
+   read:
+       R5=MRF1, R6=DM(I1,M2);
+
+
+
+Secondary Processing Element (PEy)
+   The ADSP-21160 contains two sets of computation units and associated
+   register files. As shown in Figure 2-10, these two Processing Elements
+   (PEx and PEy) support Single Instruction, Multiple Data (SIMD)
+   operation.
+                              DIFF ERE NT DATA G OE S TO E AC H ELE M E NT
+
+
+
+                              PM DA TA BUS        16/32/40/64
+
+            BUS
+          CO N N E C T        DM D AT A B US      16/32/40/64
+            (PX)
+
+
+
+
+                        DATA                                                      DATA
+                     REGIS TER                                                 REGISTE R
+                         F IL E                                                    F IL E
+                        (P E x )                                                  (P E y )
+                     16 x 40-BIT   BARRE L                      BARRE L        16 x 40-BIT
+           MULT                                                                              MULT
+                                   SH IF T ER                   S H IF T E R
+
+
+
+
+                                    ALU                              ALU
+
+
+
+
+                            SA M E INST RUC TION G OE S TO BO TH E L EM E NTS
+
+
+
+
+                                                 PRO GRAM
+                                                SEQUENCER
+
+
+
+
+   Figure 2-10. Block Diagram Showing Secondary Execution complex
+
+   The MODE1 register controls the operating mode of the processing ele-
+   ments. Table A-2 on page A-3 lists all the bits in MODE1. The PEYEN bit (bit
+
+
+
+2-36     ADSP-21160 SHARC DSP Hardware Reference
+                                                      Processing Elements
+
+
+
+
+21) in the MODE1 register enables or disables the PEy processing element.
+When PEYEN is cleared (0), the ADSP-21160 operates in Single-Instruc-
+tion-Single-Data (SISD) mode, using only PEx; this is the mode in which
+ADSP-2106x family DSPs operate. When the PEYEN bit is set (1), the
+ADSP-21160 operates in SIMD mode, using the PEx and PEy processing
+elements. There is a one cycle delay after PEYEN is set or cleared, before the
+change to or from SIMD mode takes effect.
+To support SIMD, the DSP performs the following parallel operations:
+   • Dispatches a single instruction to both processing element’s compu-
+     tation units
+   • Loads two sets of data from memory, one for each processing ele-
+     ment
+   • Executes the same instruction simultaneously in both processing
+     elements
+   • Stores data results from the dual executions to memory
+
+! Using  the information here and in the ADSP-21160 SHARC DSP
+  Instruction Set Reference, it is possible through SIMD mode’s paral-
+       lelism to double performance over similar algorithms running in
+       SISD (ADSP-2106x DSP compatible) mode.
+The two processing elements are symmetrical, each containing the follow-
+ing functional blocks:
+   • ALU
+   • Multiplier primary and alternate result registers
+   • Shifter
+   • Data register file and alternate register file
+
+
+
+
+                ADSP-21160 SHARC DSP Hardware Reference                 2-37
+Secondary Processing Element (PEy)
+
+
+
+
+Dual Compute Units Sets
+   The computation units (ALU, Multiplier, and Shifter) in PEx and PEy are
+   identical. The data bus connections for the dual computation units permit
+   asymmetric data moves to, from, and between the two processing ele-
+   ments. Identical instructions execute on the PEx and PEy computational
+   units; the difference is the data. The data registers for PEy operations are
+   identified (implicitly) from the PEx registers in the instruction. This
+   implicit relation between PEx and PEy data registers corresponds to com-
+   plementary register pairs in Table 2-12. Any universal registers that don’t
+   appear in Table 2-12 have the same identities in both PEx and PEy. When
+   a computation in SIMD mode refers to a register in the PEx column, the
+   corresponding computation in PEy refers to the complimentary register in
+   the PEy column.
+
+   Table 2-12. SIMD Mode Complementary Register Pairs
+
+   PEx             PEy                           PEx             PEy
+
+       R0          S0                             R11            S11
+
+       R1          S1                             R12            S12
+
+       R2          S2                             R13            S13
+
+       R3          S3                             R14            S14
+
+       R4          S4                             R15            S15
+
+       R5          S5                             USTAT1         USTAT2
+
+       R6          S6                             USTAT3         USTAT4
+
+       R7          S7                             ASTATx         ASTATy
+
+       R8          S8                             STKYx          STKYy
+
+
+
+
+2-38        ADSP-21160 SHARC DSP Hardware Reference
+                                                        Processing Elements
+
+
+
+
+  Table 2-12. SIMD Mode Complementary Register Pairs (Cont’d)
+
+   PEx              PEy                           PEx            PEy
+
+   R9               S9                            PX1             PX2
+
+   R10              S10
+
+
+Dual Register Files
+  The two 16 entry data register files (one in each PE) and their operand
+  and result busing and porting are identical. The same is true for each 16
+  entry alternate register files. The transfer direction, source and destination
+  registers, and data bus usage depend on the following conditions:
+        • Computational mode:
+          – Is PEy enabled—PEYEN bit=1 in MODE1 register
+          – Is the data register file in PEx (R0-R15, F0-F15) or PEy (S0-S15)
+          – Is the instruction a data register swap between the processing
+            elements
+        • Data addressing mode:
+          – What is the state of the Internal Memory Data Width (IMDW)
+            bits in the System Configuration (SYSCON) register
+          – Is Broadcast write enabled—BDCST1,9 bits in MODE1 register
+          – What is the type of address—long, normal, or short word
+          – Is Long Word override (LW) specified in the instruction
+          – What are the states of instruction fields for DAG1 or DAG2
+        • Program sequencing (conditional logic):
+          –What is the outcome of the instruction’s condition comparison
+            on each processing element
+  For information on SIMD issues that relate to computational modes, see
+  “SIMD (Computational) Operations” on page 2-40. For information on
+  SIMD issues relating to data addressing, see “SIMD Mode & Sequencing”
+
+
+
+                   ADSP-21160 SHARC DSP Hardware Reference                2-39
+Secondary Processing Element (PEy)
+
+
+
+
+   on page 3-56. For information on SIMD issues relating to program
+   sequencing, see “Addressing in SISD & SIMD Modes” on page 4-17.
+
+Dual Alternate Registers
+   Both register files consist of a primary set of 16 by 40-bit registers and an
+   alternate set of 16 by 40-bit registers. Context switching between the two
+   sets of registers occur in parallel between the two processing elements. For
+   more information, see “Alternate (Secondary) Data Registers” on page
+   2-31.
+
+SIMD (Computational) Operations
+   In SIMD mode, the dual processing elements execute the same instruc-
+   tion, but operate on different data. To support SIMD operation, the
+   elements support a variety of dual data move features.
+   The DSP supports unidirectional and bidirectional register-to-register
+   transfers with the conditional compute and move instruction. All four
+   combinations of inter-register file and intra-register file transfers
+   (PEx ↔ PEx, PEx ↔ PEy, PEy ↔ PEx, and PEy ↔ PEy) are possible in
+   both SISD (unidirectional) and SIMD (bidirectional) modes.
+   In SISD mode (PEYEN bit=0), the register-to-register transfers are unidirec-
+   tional, meaning that an operation performed on one processing element is
+   not duplicated on the other processing element. The SISD transfer uses a
+   source register and a destination register, and either register can be in
+   either element’s data register file. For a summary of unidirectional trans-
+   fers, see the upper half of Table 2-13. Note that in SISD mode a
+   condition for an instruction only tests in the PEx element and applies to
+   the entire instruction.
+   In SIMD mode (PEYEN bit=1), the register-to-register transfers are bidirec-
+   tional, meaning that an operation performed on one element is duplicated
+   in parallel on the other element. The instruction uses two source registers
+
+
+
+2-40     ADSP-21160 SHARC DSP Hardware Reference
+                                                    Processing Elements
+
+
+
+
+(one from each element’s register file) and two destination registers (one
+from each element’s register file). For a summary of bidirectional trans-
+fers, see the lower half of Table 2-13. Note that in SIMD mode a
+conditional for an instruction test in both the PEx and PEy elements,
+dividing control of the explicit and implicit transfers as detailed in
+Table 2-13.
+Bidirectional register-to-register transfers in SIMD mode are allowed
+between a data register and DAG, control, or status registers. When the
+DAG, control, or status register is a source of the transfer, the destination
+can be a data register. This SIMD transfer duplicates the contents of the
+source register in a data register in both processing elements.
+
+! Careful  programming is required when a DAG, control, or status
+  register is a destination of a transfer from a data register. If the des-
+       tination register has a complement (for example ASTATx and
+       ASTATy), the SIMD transfer moves the contents of the explicit
+       data register into the explicit destination and moves the contents of
+       the implicit data register into the implicit destination (the comple-
+       ment). If the destination register has no complement (for example,
+       I0), only the explicit transfer occurs.
+
+       Even if the code uses a conditional operation to select whether the
+       transfer occurs, only the explicit transfer can take place if the desti-
+       nation register has no complement.
+In the case where a DAG, control, or status register is both source and des-
+tination, the data move operation executes the same as if SIMD mode
+were disabled.
+In both SISD and SIMD modes, the DSP supports bidirectional regis-
+ter-to-register swaps. The swap always occurs between one register in each
+processing element’s data register file.
+Registers swaps use the special swap operator, <->. A register-to-register
+swap occurs when registers in different processing elements exchange val-
+
+
+
+                ADSP-21160 SHARC DSP Hardware Reference                  2-41
+Secondary Processing Element (PEy)
+
+
+
+
+      ues; for example R0 <-> S1. Only single, 40-bit register to register swaps
+      are supported—no double register operations.
+      When they are unconditional, register-to-register swaps operate the same
+      in SISD mode and SIMD mode. If a condition is added to the instruction
+      in SISD mode, the condition tests only in the PEx element and controls
+      the entire operation. If a condition is added in SIMD mode, the condition
+      tests in both the PEx and PEy elements and controls the halves of the
+      operation as detailed in Table 2-12.
+
+      Table 2-13. Register-To-Register Move Summary (SISD Versus SIMD)
+    Mode      Instruction                                Explicit                Implicit
+                                                         Transfer                Transfer
+    SISD1      IF condition compute, Rx = Ry;             Rx loaded from Ry       None
+               IF condition compute, Rx = Sy;             Rx loaded from Sy       None
+               IF condition compute, Sx = Ry;             Sx loaded from Ry       None
+               IF condition compute, Sx = Sy;             Sx loaded from Sy       None
+               IF condition compute, Rx <-> Sy;           Rx swaps to Sy          None
+                                                          Sy swaps to Rx
+    SIMD2      IF condition compute, Rx = Ry;             Rx loaded from Ry       Sx loaded from Sy
+               IF condition compute, Rx = Sy;             Rx loaded from Sy       Sx loaded from Ry
+               IF condition compute, Sx = Ry;             Sx loaded from Ry       Rx loaded from Sy
+               IF condition compute, Sx = Sy;             Sx loaded from Sy       Rx loaded from Ry
+               IF condition compute, Rx <-> Sy; 3         Rx swaps to Sy          None
+                                                          Sy swaps to Rx
+1 In SISD mode, the conditional applies only to the entire operation and is only tested against PEx’s
+  flags. When the condition tests true, the entire operation occurs.
+2 In SIMD mode, the conditional applies separately to the explicit and implicit transfers. Where the
+
+  condition tests true (PEx for the explicit and PEy for the implicit), the operation occurs in that pro-
+  cessing element.
+3 Register to register transfers (R0=S0) and register swaps (R0<->S0) do not cause a PMD bus conflict.
+
+  These operations use only the DMD bus and a hidden 16-bit bus to do the two register moves.
+
+
+
+
+2-42         ADSP-21160 SHARC DSP Hardware Reference
+                                                    Processing Elements
+
+
+
+
+SIMD And Status Flags
+  When the DSP is in SIMD mode (PEYEN bit=1), computations on both
+  processing elements generate status flags, producing a logical Or’ing of the
+  exception status test on each processing element. If one of the four
+  fixed-point or floating-point exceptions is enabled, an exception condition
+  on either or both processing elements generates an exception interrupt.
+  Interrupt service routines must determine which of the processing ele-
+  ments encountered the exception. Note that returning from a floating
+  point interrupt does not automatically clear the STKY state. Code must
+  clear the STKY bits in both processing element’s sticky status (STKYx and
+  STKYy) registers as part of the exception service routine. For more informa-
+  tion, see “Interrupts & Sequencing” on page 3-31.
+
+
+
+
+                 ADSP-21160 SHARC DSP Hardware Reference                2-43
+Secondary Processing Element (PEy)
+
+
+
+
+2-44   ADSP-21160 SHARC DSP Hardware Reference
+

@@ -1,0 +1,74 @@
+D:\x32\firmware\X32_Firmware_1.15.update
+rev="1.15 6f5719c36d97 (Fri, 26 Jul 2013 10:50:17 +0200) (clean)"
+nfiles=71 pack=35195 size=18019840
+  0 blk=    18 size=     4640 binary/cheditC_C.bin
+  1 blk=    28 size=     4864 binary/cheditP_P.bin
+  2 blk=    38 size=     4576 binary/chedit_A.bin
+  3 blk=    47 size=     4608 binary/chedit_C.bin
+  4 blk=    56 size=    43648 binary/core_A.bin
+  5 blk=   142 size=   965584 binary/dcpapp.bin
+  6 blk=  2028 size=    44576 binary/faderC_l_C.bin
+  7 blk=  2116 size=    44736 binary/faderC_r_C.bin
+  8 blk=  2204 size=     5216 binary/faderP_l_P.bin
+  9 blk=  2215 size=     5280 binary/faderP_r_P.bin
+ 10 blk=  2226 size=    44576 binary/fader_l_A.bin
+ 11 blk=  2314 size=    44544 binary/fader_m_A.bin
+ 12 blk=  2401 size=    44640 binary/fader_r_A.bin
+ 13 blk=  2489 size=   510616 binary/fpga_image_48k
+ 14 blk=  3487 size=    29880 binary/fxdsp_image_48k
+ 15 blk=  3546 size=     7296 binary/mcu_ui_A.bin
+ 16 blk=  3561 size=    35280 binary/mixdsp_image_48k
+ 17 blk=  3630 size=     4960 binary/rack_A.bin
+ 18 blk=  3640 size=    43648 binary/userctrl_A.bin
+ 19 blk=  3726 size=      516 libs/libfx.idx
+ 20 blk=  3728 size=      216 libs/libfx/AMB Sound Stage.fx
+ 21 blk=  3729 size=      218 libs/libfx/CCH Dimension Z.fx
+ 22 blk=  3730 size=      219 libs/libfx/CHO Danish Chor.fx
+ 23 blk=  3731 size=      218 libs/libfx/DCH Canyon.fx
+ 24 blk=  3732 size=      213 libs/libfx/DEL Memory Man.fx
+ 25 blk=  3733 size=      221 libs/libfx/DL3 Third Groove.fx
+ 26 blk=  3734 size=      219 libs/libfx/DLC Choriance.fx
+ 27 blk=  3735 size=      220 libs/libfx/DLF Thing!.fx
+ 28 blk=  3736 size=      212 libs/libfx/DPT Chordia.fx
+ 29 blk=  3737 size=      218 libs/libfx/ENH Final Mix.fx
+ 30 blk=  3738 size=      214 libs/libfx/FCH Floom.fx
+ 31 blk=  3739 size=      218 libs/libfx/FLA ADA-Flanger.fx
+ 32 blk=  3740 size=      215 libs/libfx/GTR Phil's Drums.fx
+ 33 blk=  3741 size=      221 libs/libfx/HAL Big Concert.fx
+ 34 blk=  3742 size=      207 libs/libfx/LIM Squeezer.fx
+ 35 blk=  3743 size=      218 libs/libfx/MOO LFO Wah.fx
+ 36 blk=  3744 size=      212 libs/libfx/PHA Green Phaser.fx
+ 37 blk=  3745 size=      225 libs/libfx/PLT Vocal Plate.fx
+ 38 blk=  3746 size=      213 libs/libfx/ROT B3 Leslie.fx
+ 39 blk=  3747 size=      215 libs/libfx/RVR Backwards.fx
+ 40 blk=  3748 size=      203 libs/libfx/SEH Punch.fx
+ 41 blk=  3749 size=      209 libs/libfx/SGA Crunch.fx
+ 42 blk=  3750 size=      205 libs/libfx/STE The Voice.fx
+ 43 blk=  3751 size=      208 libs/libfx/STI A Step Back.fx
+ 44 blk=  3752 size=      214 libs/libfx/STS Punchito.fx
+ 45 blk=  3753 size=      205 libs/libfx/TRP Dyno Trem.fx
+ 46 blk=  3754 size=      217 libs/libfx/VRR Cathedral.fx
+ 47 blk=  3755 size=      220 libs/libfx/VRR Echo Hangar.fx
+ 48 blk=  3756 size=      220 libs/libfx/VRV Drum Treat.fx
+ 49 blk=  3757 size=      210 libs/libfx/WDS Stereorizer.fx
+ 50 blk=  3758 size=       44 libs/librout.idx
+ 51 blk=  3759 size=      375 libs/librout/aes50a.rou
+ 52 blk=  3760 size=      375 libs/librout/aes50b.rou
+ 53 blk=  3761 size=      390 libs/librout/cardpb.rou
+ 54 blk=  3762 size=      377 libs/librout/local.rou
+ 55 blk=  3763 size=   198770 logo/T8.bmp
+ 56 blk=  4152 size=    70318 logo/X32.bmp
+ 57 blk=  4290 size=    70318 logo/X32C.bmp
+ 58 blk=  4428 size=    70318 logo/X32P.bmp
+ 59 blk=  4566 size=    70318 logo/X32RACK.bmp
+ 60 blk=  4704 size=    38200 prefs/T8.init
+ 61 blk=  4779 size=    38352 prefs/X32.init
+ 62 blk=  4854 size=    38342 prefs/X32C.init
+ 63 blk=  4929 size=    38286 prefs/X32CORE.init
+ 64 blk=  5004 size=    38342 prefs/X32P.init
+ 65 blk=  5079 size=    38342 prefs/X32RACK.init
+ 66 blk=  5154 size=      101 prefs/eq4band.init
+ 67 blk=  5155 size=      136 prefs/eq6band.init
+ 68 blk=  5156 size=     4163 prefs/showfile.init
+ 69 blk=  5165 size=      435 prefs/sysprefs
+ 70 blk=  5166 size= 15374404 styles/ablesque.rsrc

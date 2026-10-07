@@ -1,0 +1,11 @@
+sleep: invalid time interval $'1\r'
+Try 'sleep --help' for more information.
+qemu-system-arm: : Could not open '': No such file or directory
+/mnt/d/x32/emulator/tools/run_min.sh: 6: -display: not found
+/mnt/d/x32/emulator/tools/run_min.sh: 7: -drive: not found
+/mnt/d/x32/emulator/tools/run_min.sh: 8: : not found
+sleep: invalid time interval $'3\r'
+Try 'sleep --help' for more information.
+--- probe minimal on 1234 ---
+no connect
+done

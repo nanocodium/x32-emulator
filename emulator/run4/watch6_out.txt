@@ -1,0 +1,9 @@
+your 131072x1 screen size is bogus. expect trouble
+recv err: timed out
+>> b'?'  << b''
+recv err: timed out
+>> b'Z2,801a7b80,1'  << b''
+>> continue
+<< b'-'
+hits: 0
+done

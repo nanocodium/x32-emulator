@@ -1,0 +1,10 @@
+call site 80036f2c in func 80036edc
+  direct BL callers (1):
+    BL 80037acc
+  data refs to func start (1):
+    ref at 8014bb38
+call site 80037660 in func 80037614
+  direct BL callers (1):
+    BL 80037ad4
+  data refs to func start (1):
+    ref at 8014bb20

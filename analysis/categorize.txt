@@ -1,0 +1,66 @@
+== text: 155
+   libs/libchan.idx                          1272 42424d2042617373 | BBM Bass
+   libs/libchan/BBM Bass 2.chn                458 23322e3023203631 | #2.0# 61
+   libs/libchan/BBM Bass.chn                  455 23322e3023203630 | #2.0# 60
+   libs/libchan/BBM Clean GTR 2.chn           457 23322e3023203133 | #2.0# 13
+   libs/libchan/BBM Clean GTR.chn             457 23322e3023203132 | #2.0# 12
+   libs/libchan/BBM Drm Mid Side.chn          458 23322e3023203820 | #2.0# 8 
+   libs/libchan/BBM Drum Room 2.chn           457 23322e3023203130 | #2.0# 10
+   libs/libchan/BBM Drum Room.chn             460 23322e3023203920 | #2.0# 9 
+   libs/libchan/BBM Female Vox.chn            456 23322e3023203131 | #2.0# 11
+   libs/libchan/BBM Floor Tom.chn             457 23322e3023203620 | #2.0# 6 
+   libs/libchan/BBM Hats.chn                  459 23322e3023203120 | #2.0# 1 
+   libs/libchan/BBM Kick.chn                  451 23322e3023203220 | #2.0# 2 
+   libs/libchan/BBM Overheads.chn             459 23322e3023203720 | #2.0# 7 
+   libs/libchan/BBM Ride.chn                  457 23322e3023203420 | #2.0# 4 
+   libs/libchan/BBM Snare.chn                 456 23322e3023203320 | #2.0# 3 
+   libs/libchan/BBM Tom.chn                   453 23322e3023203520 | #2.0# 5 
+   libs/libchan/Camp Bass.chn                 459 23322e3023203738 | #2.0# 78
+   libs/libchan/Camp Floor Tom.chn            459 23322e3023203736 | #2.0# 76
+   libs/libchan/Camp Funk GTR.chn             463 23322e3023203739 | #2.0# 79
+   libs/libchan/Camp GTR.chn                  457 23322e3023203830 | #2.0# 80
+   libs/libchan/Camp Hats.chn                 457 23322e3023203733 | #2.0# 73
+   libs/libchan/Camp Hi Tom.chn               462 23322e3023203734 | #2.0# 74
+   libs/libchan/Camp Kick.chn                 453 23322e3023203730 | #2.0# 70
+   libs/libchan/Camp MOTIF.chn                459 23322e3023203831 | #2.0# 81
+   libs/libchan/Camp Mid Tom.chn              462 23322e3023203735 | #2.0# 75
+   ... 130 more
+== bm: 9
+   logo/M32.bmp                            150190 424dae4a02000000 | BM.J....
+   logo/M32R.bmp                           204978 424db22003000000 | BM. ....
+   logo/TZ.bmp                              69570 424dc20f01000000 | BM......
+   logo/X32.bmp                            139878 424d662202000000 | BMf"....
+   logo/X32C.bmp                           139878 424d662202000000 | BMf"....
+   logo/X32P.bmp                           139878 424d662202000000 | BMf"....
+   logo/X32RACK.bmp                        139878 424d662202000000 | BMf"....
+   logo/splash33.bmp                        78394 424d3a3201000000 | BM:2....
+   logo/splashm33.bmp                       99846 424d068601000000 | BM......
+== ff: 1
+   binary/fpga_image_48k_xilinx            514672 ffffffffffffffff | ........
+== other: 32
+   binary/cheditC_C.bin                      4320 00400020f9210008 | .@. .!..
+   binary/cheditP_P.bin                      4448 00400020fd210008 | .@. .!..
+   binary/cheditR_R.bin                      4544 00400020fd210008 | .@. .!..
+   binary/chedit_A.bin                       4256 00400020f9210008 | .@. .!..
+   binary/chedit_C.bin                       4288 00400020f9210008 | .@. .!..
+   binary/core_A.bin                        33632 00400020ed210008 | .@. .!..
+   binary/dcpapp.bin                      1491840 b90000ea080000ea | ........
+   binary/faderC_l_C.bin                    34304 0040002001220008 | .@. ."..
+   binary/faderC_r_C.bin                    34464 0040002001220008 | .@. ."..
+   binary/faderP_l_P.bin                     4672 0040002005220008 | .@. ."..
+   binary/faderP_r_P.bin                     4736 0040002005220008 | .@. ."..
+   binary/fader_l_A.bin                     34304 0040002001220008 | .@. ."..
+   binary/fader_l_M.bin                     36736 0040002005220008 | .@. ."..
+   binary/fader_l_O.bin                     35936 0040002005220008 | .@. ."..
+   binary/fader_l_R.bin                     36704 0040002005220008 | .@. ."..
+   binary/fader_l_T.bin                     35904 0040002005220008 | .@. ."..
+   binary/fader_m_A.bin                     34272 0040002001220008 | .@. ."..
+   binary/fader_m_M.bin                     36704 0040002005220008 | .@. ."..
+   binary/fader_m_O.bin                     35904 0040002005220008 | .@. ."..
+   binary/fader_r_A.bin                     34368 0040002001220008 | .@. ."..
+   binary/fader_r_M.bin                     36896 0040002005220008 | .@. ."..
+   binary/fader_r_O.bin                     36096 0040002005220008 | .@. ."..
+   binary/fader_r_R.bin                     36896 0040002005220008 | .@. ."..
+   binary/fader_r_T.bin                     36096 0040002005220008 | .@. ."..
+   binary/fpga_image_48k_lattice           582673 ff004c6174746963 | ..Lattic
+   ... 7 more

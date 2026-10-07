@@ -1,0 +1,16 @@
+--- probe minimal on 1234 ---
+stop: b'+$T05thread:01;#07'
+bp 0x8011ceb8: b'+$OK#9a'
+bp 0x8011cf0c: b'+$OK#9a'
+bp 0x8011cf20: b'+$OK#9a'
+bp 0x8011d044: b'+$OK#9a'
+bp 0x8011d080: b'+$OK#9a'
+bp 0x8011c664: b'+$OK#9a'
+bp 0x80133b0c: b'+$OK#9a'
+>> continue
+[1] PC=0x8011c664 open-error-ret r0=0x10 r1=0x0 r2=0x80148654 r3=0x8011d0b0 lr=0x8011c610
+[2] PC=0x8011c664 open-error-ret r0=0x10 r1=0x0 r2=0x80148654 r3=0x8011d0b0 lr=0x8011c610
+[3] PC=0x8011c664 open-error-ret r0=0x10 r1=0x0 r2=0x80148654 r3=0x8011d0b0 lr=0x8011c610
+[4] PC=0x8011c664 open-error-ret r0=0x10 r1=0x0 r2=0x80148654 r3=0x8011d0b0 lr=0x8011c610
+done, hits: 4
+done

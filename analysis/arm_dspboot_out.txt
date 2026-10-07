@@ -1,0 +1,46 @@
+==== 80129d8c-80129e40 ====
+80129d8c: push     {r4, r5, r6, lr}
+80129d90: sub      sp, sp, #0x10
+80129d94: mov      r4, r0
+80129d98: mov      r5, r1
+80129d9c: add      r0, sp, #4
+80129da0: bl       #0x8011c330
+80129da4: mov      r2, r4
+80129da8: ldr      r1, [pc, #0xd4]
+80129dac: add      r0, sp, #4
+80129db0: bl       #0x8011c678
+80129db4: cmp      r0, #0
+80129db8: bne      #0x80129e34
+80129dbc: add      r0, sp, #4
+80129dc0: bl       #0x8011c434
+80129dc4: mov      r6, r0
+80129dc8: bl       #0x801336c4
+80129dcc: mov      r4, r0
+80129dd0: mov      r2, r6
+80129dd4: mov      r1, r0
+80129dd8: add      r0, sp, #4
+80129ddc: bl       #0x8011c6e4
+80129de0: cmp      r0, #0
+80129de4: bne      #0x80129e5c
+80129de8: mov      r2, r5
+80129dec: mov      r1, r6
+80129df0: mov      r0, r4
+80129df4: bl       #0x8013541c
+80129df8: mov      r0, #0x64
+80129dfc: bl       #0x801419a8
+80129e00: mov      r0, r5
+80129e04: bl       #0x8013551c
+80129e08: mov      r5, r0
+80129e0c: add      r0, sp, #4
+80129e10: bl       #0x8011c364
+80129e14: mov      r0, r4
+80129e18: bl       #0x80133768
+80129e1c: add      r0, sp, #4
+80129e20: bl       #0x8011c3a4
+80129e24: mov      r0, r5
+80129e28: add      sp, sp, #0x10
+80129e2c: pop      {r4, r5, r6, lr}
+80129e30: bx       lr
+80129e34: ldr      r1, [pc, #0x4c]
+80129e38: mov      r0, #1
+80129e3c: bl       #0x80132664

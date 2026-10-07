@@ -1,0 +1,3917 @@
+Cp@-
+gfffP
+VUUU
+VUUU
+gfff
+gfff
+Jp@-
+@ b"
+VUUU
+?p@-
+33s?
+p?x6
+=\GM;
+@gF[hPP*0
+<z8<?#"
+=!?>
+vLp9H
+k=q=
+k=q=
+#<!qf
+#<!qf
+7LDg4
+ER/$F
+TuZ<
+8wgV5
+l7nj
+)@A`e;
+:Tr[<
+:Tr[<
+:Tr[<
+333?
+@p@-
+SI7o
+<333?
+>A`e<
+VUUU-
+RA6o
+&1?)i
+^?'$\?
+L/Cff
+BffF@f
+?X9T?$(
+L/Cff
+BffF@f
+?X9T?$(
+#<)\
+@333@
+?ff|C3
+#<333@
+#<333@
+?ff&
+ff&?
+L=;=
+U<2,
+c9Am
+-;s9V
+SX?.
+O?C]
+C8d|
+>SWB:
+YD(SU
+(SU>
+=% -
+@d6"A-G
+FtiNE
+U<2,
+c9Am
+-;s9V
+SX?.
+O?C]
+C8d|
+>SWB:
+*?(SU
+(SU>
+=% -
+@d6"A-G
+FtiNE
+U<2,
+c9Am
+-;s9V
+SX?.
+O?C]
+	5K.
+SI7o
+<333?
+>A`e<
+	5K.
+*?UU
+HB33
+k?h\
+@9VV=d
+?j<2@
+@@Vx
+ =A?
+<\	P;
+ >ff
+@Mb@@
+	5K.
+xAlE
+TBa;{7
+=_GC5K
+0?F<@9
+ @?E
+=p@-
+=p@-
+=0@-
+HCUUU?
+|S}?r3
+h?L7
+AUUU
+#<@x
+?p@-
+=p@-
+ezt?
+Z;i?
+7N?v
+gfffVUUU
+gfff
+VUUU
+gfff
+gfff
+gfff
+VUUU &
+gfff
+gfff@
+J0@B
+z0@B
+gfff
+gfffT
+?@wT
+gfff
+A33;AD
+BgfffL
+ AgfffL
+QgfffL)
+gfff
+gfff
+/!p@-
+Qgfff 
+QgfffX
+Qgfff
+gfff
+VUUU
+gfffw
+VUUU
+gfffL
+Qgfff
+gfff
+#0pW
+gfff
+gfff
+gfff
+@dB	0
+PeBl
+gfff
+VUUUp@-
+Bp@-
+gfff
+VUUU
+gfffl|
+VUUU8
+VUUU
+gfffp@-
+gfff 
+Qgfff
+GEQ 
+) KB
+ezt?
+2=zX
+/!p@-
+gfffVUUUP
+RRaArrAa
+?@;=
+Fgfff
+gfff
+VUUU
+gfff
+gfff
+gfff0@-
+gfff
+_p	5
+gfff4v
+_p	5
+_p	5$
+MbP?
+QZ^&
+Pp@-
+Pp@-
+!@ B"
+!@ B"
+Pp@-
+USBCQ
+USBS
+/1p@-
+				
+Cp@-
+LUME
+LUME
+@Q0-
+ri7f>
+f?>UUUUU
+@Q0-
+?v<y5
+7~A.
+>%3:>%I
+S>U2l>
+8v?O8v?
+?CD57
+./4/
+I?h!"3
+P!#4
+P!%T
+@ #!
+!1C "
+!1C ,
+CustomBoot.bmp
+logo
+logo/
+.bmp
+Cannot load default preferences
+app/application.cpp
+%s-%02X-%02X-%02X
+FAILED
+Pfactory uses %d bytes
+style.rsrc.z
+^Using resource file on USB msd
+styles/
+.rsrc.z
+styles/ablesque.rsrc.z
+Cannot find any resource file
+Cannot load default resource file
+Resources use %d bytes
+EVALUATION
+Dfactory uses %d bytes
+Initializing console status... 
+Cannot load console defaults
+@done
+prefs/_nohg_special.init
+Restoring console status %s
+ %d nodes
+ %d bytes available, %d fragments allocated
+Board #%d: %s
+M32R
+X32C
+X32P
+X32RACK
+X32CORE
+M32C
+%04d
+%s int [%d,%d] "%s" %s
+ enum {
+%s linf [%.3f,%.3f,%.3f] "%s" %s
+%s logf [%.3f,%.3f,%.3f] "%s" %s
+%s string [%d]
+%s level [(%d)] dB
+app/commlink.cpp
+%s%.9f 
+%08X 
+/bye
+    
+app/xtouch_controller.cpp
+<%d 
+<%d  
+ %d>
+  %d>
+%c%+5.1f
+ %+5.1f
+ <> 
+<L  
+  R>
+%d/2
+LCUT
+%d/4
+Thresh
+Mode
+Range
+MGain
+auto
+AutoMx
+Weight
+DCA %d
+MGRP %d
+AmEn %c
+%d-%s
+%d/%d
+GATE
+COMP
+ASSGN
+IIIIAAAAAABBBBBBCCCC
+ IIIAAABBBCCC
+ 0123456789
+[Ofm}
+123456
+ 1234567890
+0123456789 
+LCut
+LShv
+HShv
+HCut
+BU12
+BS12
+LR12
+BU18
+BU24
+BS24
+LR24
+> 1/2
+> 3/4
+> 5/6
+> 7/8
+> 9/10
+>11/12
+>13/14
+>15/16
+>M 1/2
+>M 3/4
+>M 5/6
+> 10
+> 11
+> 12
+> 13
+> 14
+> 15
+> 16
+>M 1
+>M 2
+>M 3
+>M 4
+>M 5
+>M 6
+PreEQ
+PostEQ
+Post
+Ch 1
+Ch 2
+Ch 3
+Ch 4
+Ch 5
+Ch 6
+Ch 7
+Ch 8
+Ch 9
+Ch 10
+Ch 11
+Ch 12
+Ch 13
+Ch 14
+Ch 15
+Ch 16
+Ch 17
+Ch 18
+Ch 19
+Ch 20
+Ch 21
+Ch 22
+Ch 23
+Ch 24
+Ch 25
+Ch 26
+Ch 27
+Ch 28
+Ch 29
+Ch 30
+Ch 31
+Ch 32
+Aux 1
+Aux 2
+Aux 3
+Aux 4
+Aux 5
+Aux 6
+USB L
+USB R
+Fx 1L
+Fx 1R
+Fx 2L
+Fx 2R
+Fx 3L
+Fx 3R
+Fx 4L
+Fx 4R
+Bus 1
+Bus 2
+Bus 3
+Bus 4
+Bus 5
+Bus 6
+Bus 7
+Bus 8
+Bus 9
+Bus 10
+Bus 11
+Bus 12
+Bus 13
+Bus 14
+Bus 15
+Bus 16
+Mtx 1
+Mtx 2
+Mtx 3
+Mtx 4
+Mtx 5
+Mtx 6
+DCA 1
+DCA 2
+DCA 3
+DCA 4
+DCA 5
+DCA 6
+DCA 7
+DCA 8
+[[[O[f[m[}[
+[o[?O
+71 2 3 4 5 6 7 8 9 01112131415161718191021222324252627282920313231
+BL M3(*,)+-FGHIPQRS>?@ABCDE6789:;<=
+[Ofm}
+[Ofm}
+[Ofm}
+!"#$%&'()*+
+!"#$%&'()*+
+123456
+ 2XT
+ 2XT
+app/console_logic/consolestate.cpp
+libs/%s.idx
+%s.%03d
+libs/
+Persistent storage area too small
+00:00:00
+%02d:%02d:%02d%cm
+%02d:%02d:%02d
+prefs/
+.init
+libfx
+libchan
+librout
+libmon
+prefs/sysprefs
+scene
+snippet
+app/console_logic/various.cpp
+Restore console state?
+-prefs
+-libs/ch
+-libs/fx
+-libs/r
+-libs/mon
+-show/showfile/show
+-show/prepos
+-show/showfile/cue
+-show/showfile/scene
+-show/showfile/snippet
+config
+ch/01
+ch/02
+ch/03
+ch/04
+ch/05
+ch/06
+ch/07
+ch/08
+ch/09
+ch/10
+ch/11
+ch/12
+ch/13
+ch/14
+ch/15
+ch/16
+ch/17
+ch/18
+ch/19
+ch/20
+ch/21
+ch/22
+ch/23
+ch/24
+ch/25
+ch/26
+ch/27
+ch/28
+ch/29
+ch/30
+ch/31
+ch/32
+auxin/01
+auxin/02
+auxin/03
+auxin/04
+auxin/05
+auxin/06
+auxin/07
+auxin/08
+fxrtn/01
+fxrtn/02
+fxrtn/03
+fxrtn/04
+fxrtn/05
+fxrtn/06
+fxrtn/07
+fxrtn/08
+bus/01
+bus/02
+bus/03
+bus/04
+bus/05
+bus/06
+bus/07
+bus/08
+bus/09
+bus/10
+bus/11
+bus/12
+bus/13
+bus/14
+bus/15
+bus/16
+main
+outputs
+headamp
+Before last cue load: 
+app/dfactory/fx/rotary.cpp
+app/dfactory/mixdsp.cpp
+134577
+001122
+ 01244
+ 0124
+13457
+00112
+app/dfactory/fxdsp.cpp
+SoloBdA
+%.0f
+MixA
+AttackA
+ReleaseA
+AutoRelA
+SBCA
+SBCOnA
+XOSpcA
+SlopeA
+RatioA
+%.1f
+ThreshA
+Thr1A
+Gain1A
+Lock1A
+Thr2A
+Gain2A
+Lock2A
+Thr3A
+Gain3A
+Lock3A
+Thr4A
+Gain4A
+Lock4A
+Thr5A
+Gain5A
+Lock5A
+MeterSelA
+SoloBdB
+MixB
+AttackB
+ReleaseB
+AutoRelB
+SBCB
+SBCOnB
+XOSpcB
+SlopeB
+RatioB
+ThreshB
+Thr1B
+Gain1B
+Lock1B
+Thr2B
+Gain2B
+Lock2B
+Thr3B
+Gain3B
+Lock3B
+Thr4B
+Gain4B
+Lock4B
+Thr5B
+Gain5B
+Lock5B
+MeterSelB
+SoloBd
+AutoRel
+SBCOn
+XOSpc
+Slope
+Thr1
+Gain1
+Lock1
+Thr2
+Gain2
+Lock2
+Thr3
+Gain3
+Lock3
+Thr4
+Gain4
+Lock4
+Thr5
+Gain5
+Lock5
+MeterSel
+RangeA
+DryA
+Oct1A
+Oct2A
+RangeB
+DryB
+Oct1B
+Oct2B
+InMode
+OutMode
+StSpread
+LMFSpread
+Balance
+CntrDist
+LoContA
+ProcessA
+LoContB
+ProcessB
+InGainA
+OutGainA
+InGainB
+OutGainB
+InGain
+OutGain
+PeakRedA
+ModeA
+PeakRedB
+ModeB
+PeakRed
+TimeA
+DCBiasA
+BalanceA
+TimeB
+DCBiasB
+BalanceB
+InGainM
+ThreshM
+TimeM
+DCBiasM
+OutGainM
+BalanceM
+InGainS
+ThreshS
+TimeS
+DCBiasS
+OutGainS
+BalanceS
+Time
+DCBias
+LoFreqA
+LoBoostA
+MidFreqA
+MidCutA
+HiFreqA
+HiBoostA
+TransfA
+LoFreqB
+LoBoostB
+MidFreqB
+MidCutB
+HiFreqB
+HiBoostB
+TransfB
+LoFreq
+LoBoost
+MidFreq
+MidCut
+HiFreq
+HiBoost
+Transf
+LoAttenA
+HiWidthA
+HiAttenA
+HiAttenFA
+LoAttenB
+HiWidthB
+HiAttenB
+HiAttenFB
+LoAtten
+HiWidth
+HiAtten
+HiAttenF
+LowA
+HighA
+LowB
+HighB
+MaleA
+MaleB
+High
+LowS
+HighS
+Male
+%.2f
+Speed
+Depth
+Reso
+%.1kf
+Base
+Wave
+Phase
+EnvMod
+4-Pole
+SideChain
+EnvSpd
+EnvDepth
+MonoPan
+StereoPan
+ShvGain
+ShvFreq
+ShvQ
+DriveA
+EvenA
+OddA
+LoCutA
+%.0kf
+HiCutA
+LoGainA
+HiGainA
+DriveB
+EvenB
+OddB
+LoCutB
+HiCutB
+LoGainB
+HiGainB
+Even
+LoCut
+HiCut
+LoGain
+HiGain
+PreAmpA
+BuzzA
+PunchA
+CrunchA
+LevelA
+CabinetA
+PreAmpB
+BuzzB
+PunchB
+CrunchB
+LevelB
+CabinetB
+PreAmp
+Buzz
+Punch
+Crunch
+Level
+Cabinet
+TuneA
+PeakA
+ZeroFillA
+TimbreA
+HarmoncsA
+SoloA
+TuneB
+PeakB
+ZeroFillB
+TimbreB
+HarmoncsB
+SoloB
+Tune
+Peak
+ZeroFill
+Timbre
+Harmonics
+Solo
+BassGainA
+BassFreqA
+MidGainA
+MidQA
+BassGainB
+BassFreqB
+MidGainB
+MidQB
+Spread
+BassGain
+BassFreq
+MidGain
+MidQ
+Squeeze
+STLink
+AutoGain
+SustainA
+SustainB
+LoSpeed
+HiSpeed
+Accel
+Distance
+Fast
+Stages
+31.5
+1k25
+3k15
+12k5
+LvlA
+LvlB
+Feedback
+FactorA
+FactorB
+FactorC
+GainC
+X-Feed
+Mono
+GainT
+PanT
+PanA
+PanB
+FactorL
+FactorR
+Offset
+FeedLC
+FeedL
+FeedR
+FeedHC
+Factor
+Serial
+Rtype
+Decay
+Damp
+%+.0f
+Pattern
+Delay
+Feed
+PreDelay
+Size
+Semi1
+Cent1
+Delay1
+Pan1
+Semi2
+Cent2
+Delay2
+Pan2
+Semi
+Cent
+WidthL
+WidthR
+DelayL
+DelayR
+Vintage
+Output
+LoMult
+HiMult
+RevDelay
+Density
+ERLevel
+ERLeft
+ERRight
+Freeze
+Rise
+Diffusion
+HiSvFreq
+HiSvGain
+Damping
+TailGain
+BassMult
+Xover
+ModDepth
+ModSpeed
+Spin
+EcLeft
+EcRight
+EcFbL
+EcFbR
+Shape
+ERLvlL
+ERLvlR
+HALL
+CHAM
+ROOM
+RPLT
+PLAT
+AMBI
+RVRS
+VREV
+FLNG
+PIT2
+CR/R
+FL/R
+D/RV
+D/CR
+D/FL
+MODD
+3TAP
+4TAP
+GEQ2
+TEQ2
+PHAS
+ROTA
+WAVD
+ENH2
+EXC2
+AMP2
+DRV2
+FILT
+DES2
+P1A2
+PQ5S
+FAC1M
+FAC2
+LEC2
+ULC2
+DIMC
+CMB2
+PEAK
+1000
+MALE
+2POL
+4POL
+SAW-
+1/4X
+1/3X
+3/8X
+1/2X
+2/3X
+3/4X
+CLUB
+SLOW
+FAST
+STOP
+FRONT
+REAR
+ P?~`
+?sh1?j
+|?@o
+`|?xT~?
+789:236
+;<./)*+,-%
+ &'(!"#$01
+9:;<./3456-012()*+,&'78 !
++*,-./
+;<0123456 
+"!'87$#&%
++*,-./
+;<0123456 
+"!'87$#&%
++*,-./
+0123456 
+"!'87$#&%
++*,-./
+0123456 
+"!'87$#&%
+B	8a
+?lUx?lUx?r
+Q8eX
+|]?r
+jN8LW
+w>%d1?%d1?:
+?0*)=
+5=RI
+j,K;
+Fa=Y
+*=Bs
+wiw?)
+#= O*=d
+9wNk=wNk=
+?33s?33s?
+mV}?<N
+d>%I
+u>S\1?S\1?
+zD33s?33s?
+L=\t
+>>[;
+]s2@]s2@
+'7yp
+zE@S*
+}}DgHB
+I:]s2@]s2@
+'7yp
+zE@S*
+}}DgHB
+	*A=	*A=
+]s2@]s2@
+zE@S*
+}}DgHB
+.\:]s2@]s2@
+zE@S*
+}}DgHB
+?tZ^
+n?b\
+x?QK
+?fff?fff?
+>C|7
+<;>b
+Msm?Msm?Msm?Msm?
+?fff?fff?
+Ld ELd E 9+
+Ld ELd E 9+
+?33s?33s?
+>mV}?<N
+?U)?
+?}T-
+>r0;
+?I@:
+@ -c@ -c@
+>r0;
+kXAX94
+?33s?33s?
+mV}?<N
+33s?33s?
+p/?i
+";?H
+z>B`
+A33s?33s?
+>33s?33s?
+mV}?<N
+4?Zd
+>33s?
+a7	 
+?.j=7.j=7
+?^+w
+,R(>,R(>
+>51_
+)J=51_
+<33s?33s?
+?=E5
+?33s?33s?
+L=qT~?qT~?
+?33s?33s?
+333?333?
+mV}?c
+p=?Zd
+>33s?
+?333?
+*[ ?
+1?u-9?
+xL?Q
+X?Kvf?
+ z?.U
+?33s?33s?
+?y!r?y!r?5
+33s?33s?
+L=33s?33s?
+L=RI
+|?<N
+>33s?
+?J!0
+nJ?2~P
+?wDQ
+?33s?33s?
+#<?v
+?33s?33s?
+|?:Z
+?33s?33s?
+`<)\
+x2Qp
+}5\]
+[9Ch
+7W:&'
+a<)\
+x2Qp
+}5\]
+[9Ch
+7W:&'
+?33s?33s?
+mV}?<N
+,q>\
+~?*:m?*:m?
+>*:m?*:m?
+?*:m?*:m?
+B9>X
+B9>X
+B9>X
+B9>X
+B9>X
+)>ff&?ff&?b
+&@0]M
+Wrv?Wrv?x
+?*:m?*:m?
+>*:m?*:m?
+}?d_
+?*:m?*:m?
+>%?^?%?^?
+j~?g
+g?+<}?+<}?6
+0<+<}
++<}?+<}?+<}?+<}?6
+)>ff&?ff&?C<[?C<[?
+>C<[
+C<[?C<[?C<[?C<[?
+>33s?33s?
+mV}?<N
+4?Zd
+>33s?
+33s?33s?
+L=mV}?
+@?UU
+?YHk
+@?UU
+app/dfactory/dspmath.cpp
+cbcontrol
+push
+linkcontrol
+link
+mixpos
+mixoffset2
+mixoffset4
+offset
+grppos
+optpos
+destpos
+keyboard
+symbols
+caps
+onLayoutKey
+onClearBut
+nameNote
+local
+delay_mt
+%5.2f
+delay_ft
+%5.1f
+speakercontrol
+123%!
+Bs10
+Bs11
+Bs12
+Bs13
+Bs14
+Bs15
+Bs16
+Excl
+Mstr
+1..4
+2..5
+3..6
+4..7
+5..8
+7..10
+9..12
+11...
+13...
+CustomLock.bmp
+You can safely switch off the console now
+(or press HOME to continue)
+%d:%02d:%02d
+  %2d:%02d
+DR:%d
+ -*:**:**
+-%d:%02d:%02d
+ -%2d:%02d
+: %02d
+Recording Session
+No USB drive
+No LIVE card
+%s.%d.%d 
+%s.%d 
+%d.%d.%d 
+%d.%d 
+Aux1
+Aux2
+Aux3
+Aux4
+Aux5
+Aux6
+USBL
+USBR
+Fx1L
+Fx1R
+Fx2L
+Fx2R
+Fx3L
+Fx3R
+Fx4L
+Fx4R
+Bus1
+Bus2
+Bus3
+Bus4
+Bus5
+Bus6
+Bus7
+Bus8
+Bus9
+CH 1
+CH 2
+CH 3
+CH 4
+CH 5
+CH 6
+CH 7
+CH 8
+CH 9
+CH10
+CH11
+CH12
+CH13
+CH14
+CH15
+CH16
+CH17
+CH18
+CH19
+CH20
+CH21
+CH22
+CH23
+CH24
+CH25
+CH26
+CH27
+CH28
+CH29
+CH30
+CH31
+CH32
+AUX1
+AUX2
+AUX3
+AUX4
+AUX5
+AUX6
+AUX7
+AUX8
+FX1L
+FX1R
+FX2L
+FX2R
+FX3L
+FX3R
+FX4L
+FX4R
+BUS1
+BUS2
+BUS3
+BUS4
+BUS5
+BUS6
+BUS7
+BUS8
+BUS9
+BS10
+BS11
+BS12
+BS13
+BS14
+BS15
+BS16
+MTX1
+MTX2
+MTX3
+MTX4
+MTX5
+MTX6
+ M/C
+Nothing to paste
+preamp
+delay
+gate
+Delete Preset?
+POST
+prefs/eq6band.init
+Cannot load eq 6 band init file
+app/gui/utilities/chutil.cpp
+Load Preset to current Channel?
+Sorry, Preset is empty...
+delay 
+preamp 
+gate 
+dyn 
+Recall scope is empty
+FROM: %s  TO: %s
+Paste channel settings?
+CHANNEL %d
+AUX %d
+FX %d%c
+BUS %d
+MATRIX %d
+SCENE %02d
+SNIPPET %02d
+SHOW
+PRESET
+GROUP
+SETTINGS
+DIRECTORY
+app/gui/utilities/editname.cpp
+Overwrite or rename preset %02d ?
+Overwrite or rename snippet %02d ?
+Overwrite or rename scene %02d ?
+MyShow
+Overwrite file on USB drive?
+NAME
+NOTE
+Channel 1
+Channel 2
+Channel 3
+Channel 4
+Channel 5
+Channel 6
+Channel 7
+Channel 8
+Channel 9
+Channel 10
+Channel 11
+Channel 12
+Channel 13
+Channel 14
+Channel 15
+Channel 16
+Channel 17
+Channel 18
+Channel 19
+Channel 20
+Channel 21
+Channel 22
+Channel 23
+Channel 24
+Channel 25
+Channel 26
+Channel 27
+Channel 28
+Channel 29
+Channel 30
+Channel 31
+Channel 32
+Aux 7
+Aux 8
+Matrix 1
+Matrix 2
+Matrix 3
+Matrix 4
+Matrix 5
+Matrix 6
+Kick
+BassDrum
+SubKick
+Synth BD
+TriggerKick
+Snare
+Piccolo SD
+FatSnare
+RimShot
+Clap
+Snr TOP
+Snr BOT
+HighTom
+MidTom
+LowTom
+FloorTom
+HiHat
+Hats
+Cymbals
+Crash
+Ride
+Drums
+OH L
+OH R
+Cowbell
+Percs
+Bongos
+Congas
+Tablas
+Tambourine
+Shaker
+Vibes
+Marimba
+Xylophone
+HeavyBass
+ElectricBass
+JazzBass
+SlapBass
+Upright
+DoubleBass
+LP Guitar
+ST Guitar
+FunkGuitar
+JazzGuitar
+V-Guitar
+RockGuitar
+MetalGuitar
+DjentGuitar
+AcousticGtr
+Strumming
+Fingerstyle
+12stringGtr
+AmpHead
+Combo
+GuitarAmp
+HalfStack
+FullStack
+Piano L
+Piano R
+GrandPiano
+StagePiano
+UprightPno
+JazzPiano
+ElectricPno
+E-Piano
+Clavinet
+Keys L
+Keys R
+Synth
+FM Synth
+SynthPads
+OB Synth
+JP Synth
+M Synth
+ModularSynth
+Keytar
+Trumpet
+Cornet
+FlugelHorn
+BrassSolo
+Trombone
+SaxSolo
+TenorSax
+AltoSax
+SopranoSax
+Flute
+Clarinet
+Oboe
+Violin
+Viola
+Cello
+Violoncello
+Vocals
+Male Vox
+Female Vox
+Speech
+Choir L
+Choir R
+Backing
+Crowd
+Audience
+Ambience
+Talkback A
+Talkback B
+CondMic
+LargeCond
+Cardioid
+Omni
+Fig-8
+SmallCond
+DynamicMic
+WirelessMic
+PodiumMic
+InEar
+Beltpack
+XLR Input
+Mic Input
+Jack
+Jack L
+Jack R
+AuxIn L
+AuxIn R
+Tape
+2-Track
+Effects
+Soundcard
+Interface
+Monitor
+Center
+Wedge C
+Wedge L
+Floor L
+Wedge R
+Floor R
+Master
+Main Array
+Main PA
+Side Fill
+Center Array
+Cluster
+Outboard
+External
+SubGroup
+DCA Group
+MixBus
+AuxBus
+MonitorBus
+EffectsBus
+MatrixBus
+RecordMatrix
+ZoneMatrix
+Broadcast
+DelayTower
+Thomas
+Martin
+Joerg
+Axel
+Lisa
+Shirley
+Jerry
+Brunella
+Michael
+Adam
+QWERTY
+QWERTZ
+AZERTY
+ABCDEF
+1234567890
+!#$%&+=?^'*
+~<>()[]:_
+qwertyuiop
+asdfghjkl,/
+zxcvbnm.-
+QWERTYUIOP
+ASDFGHJKL,/
+ZXCVBNM.-
+qwertzuiop
+yxcvbnm.-
+QWERTZUIOP
+YXCVBNM.-
+azertyuiop
+qsdfghjklm/
+wxcvbn,.-
+AZERTYUIOP
+QSDFGHJKLM/
+WXCVBN,.-
+abcdefghij
+klmnopqrst/
+uvwxyz,.-
+ABCDEFGHIJ
+KLMNOPQRST/
+UVWXYZ,.-
+[%s]
+Continue with Firmware Update ?
+USB Drive root
+No USB Drive
+%d / %d
+.chn
+.efx
+.rou
+.mon
+.snp
+.shw
+Overwrite show file on USB drive?
+BACKUP all console data first?
+Replace all settings, libraries, scenes ...
+Restore this backup file?
+Import selected scene at position %02d 
+Import %d scenes at selected positions
+and overwrite existing ones?
+Import selected snippet at position %02d 
+Import %d snippets at selected positions
+Import selected preset at position %02d 
+Import %d presets at selected positions
+app/gui/utilities/filebrowser.cpp
+USB Player/Recorder is active...
+Can't access USB drive when
+Scenes
+Library
+Please insert a USB drive first
+Update firmware and reboot console?
+Load showfile with all scenes and snippets?
+Import preset from USB drive?
+Import scenes from USB drive?
+Load scene settings from USB drive?
+Import snippets from USB drive?
+Import library presets from USB drive?
+Overwrite preset on USB drive?
+Export scenes to USB drive?
+Export snippets to USB drive?
+Export library presets to USB drive?
+Save current settings to USB drive?
+Overwrite scene?
+Overwrite snippet?
+Overwrite preset?
+Play audio file?
+Create Folder (Preset name will be used):
+.SHW
+.CHN
+.EFX
+.ROU
+.MON
+.SCN
+.SNP
+.wav
+.WAV
+.update
+.UPDATE
+.BAK
+folder
+channel
+effect
+routing
+monitor
+scenefile
+audiofile
+update
+backup
+A-Z    - , /
+a-z    . : _
+0-9  () []..
+ABCDEFGHIJKLMNOPQRSTUVWXYZ -, 
+abcdefghijklmnopqrstuvwxyz . _
+1234567890!$%& #+ -' (),. []  
+.%03d
+Preset has no valid data!
+#4.0#
+ %15s 20%02d-%02d-%02d_%02dh%02d %s %s %s
+#1.X#
+/-action/newscreen 1
+OUT1-4
+OUT5-8
+OUT9-12
+OUT13-16
+Nothing
+You can only load this effect on slot 1-4
+Wrong effect type!
+Load Preset to current effect slot?
+Sorry, Preset is empty!
+CustomBootState.scn
+CustomBootState_NoPopUp.scn
+from USB ?
+Load custom boot state
+Loading V1 scene # 
+Loading showfile
+Loading scene # 
+.%03d.scn
+Loading snippet # 
+.%03d.snp
+(scene 0 ignores all safes)
+Load scene 0?
+Wrong scene header!
+Wrong snippet header!
+Preset name has no position
+Preset name has wrong number in name
+Wrong preset header!
+Saving showfile, scene and snippet files...
+Saving scene: 
+Saving snippet: 
+Saving snippet:  
+A User In block is used in %s outputs.
+Continue ?
+config/routing
+AES50
+CARD
+config/userrout
+Load Preset to current routing?
+and set INPUT routing to User In ?
+Overwrite current User In assignments
+INPUT
+AES A
+AES B
+config/dp48/
+assign
+grpname
+Load Preset to current monitor setup?
+eqreset
+eq4band
+eq6band
+cheqnull
+cheqgain
+%+5.2f
+Custm
+IN/LC
+<-EQ
+EQ->
+Fx5L
+Fx5R
+Fx6L
+Fx6R
+Fx7L
+Fx7R
+Fx8L
+Fx8R
+Ch01
+Ch02
+Ch03
+Ch04
+Ch05
+Ch06
+Ch07
+Ch08
+Ch09
+Ch10
+Ch11
+Ch12
+Ch13
+Ch14
+Ch15
+Ch16
+Ch17
+Ch18
+Ch19
+Ch20
+Ch21
+Ch22
+Ch23
+Ch24
+Ch25
+Ch26
+Ch27
+Ch28
+Ch29
+Ch30
+Ch31
+Ch32
+Self
+Aux7
+Aux8
+GDo you want to overwrite?
+Insert position already in use!
+Send levels will be updated if necessary!
+Reconfigure mixbus pair (all channel sends)?
+ and 
+Do you want to LINK 
+Custom
+Pre EQ
+Post EQ
+Pre Fader
+Post Fader
+Sub Group
+Bus 01
+Bus 02
+Bus 03
+Bus 04
+Bus 05
+Bus 06
+Bus 07
+Bus 08
+Bus 09
+prefs/eq4band.init
+Cannot load eq init file
+app/gui/channels/chaneq.cpp
+Reset all bands and lose current settings?
+Fx Rtn 1L
+Fx Rtn 1R
+Fx Rtn 2L
+Fx Rtn 2R
+Fx Rtn 3L
+Fx Rtn 3R
+Fx Rtn 4L
+Fx Rtn 4R
+app/gui/channels/chansends.cpp
+iqgroup
+recplaysel
+userinout
+Talkback Ext
+Talkback Int
+Monitor R
+Monitor L
+Local In 
+AES-50 A 
+AES-50 B 
+Card 
+Aux In 
+%d of %d
+DL251
+DL251HA
+S16B
+DL16
+DL16B
+SD16
+SD16B
+SD8B
+DL15X
+DL15XHA
+DL231
+S32B
+DL32
+DL32B
+WING
+DP48
+HUB4
+DL8B
+User In 1-2
+User In 1-4
+User In 1-6
+[Card 1-2]
+[Card 1-4]
+[Card 1-6]
+[Aux Ins]
+[Local 1-2]
+[Local 1-4]
+[Local 1-6]
+Aux Ins
+Local 1-2
+Local 1-4
+Local 1-6
+AES50 A1-2
+AES50 A1-4
+AES50 A1-6
+AES50 B1-2
+AES50 B1-4
+AES50 B1-6
+Card 1-2
+Card 1-4
+Card 1-6
+User Out 1-4
+User Out 9-12
+User Out 17-20
+User Out 25-28
+User Out 33-36
+User Out 41-44
+User In 9-12
+User In 17-20
+User In 25-28
+User Out 5-8
+User Out 13-16
+User Out 21-24
+User Out 29-32
+User Out 37-40
+User Out 45-48
+User In 5-8
+User In 13-16
+User In 21-24
+User In 29-32
+Local 9-12
+[Local 17-20]
+[Local 25-28]
+Local 5-8
+Local 13-16
+[Local 21-24]
+[Local 29-32]
+[Local 9-12]
+[Local 5-8]
+[Local 13-16]
+[Card 9-12]
+[Card 17-20]
+[Card 25-28]
+[Card 5-8]
+[Card 13-16]
+[Card 21-24]
+[Card 29-32]
+Local 17-20
+Local 25-28
+AES50 A9-12
+AES50 A17-20
+AES50 A25-28
+AES50 A33-36
+AES50 A41-44
+AES50 B9-12
+AES50 B17-20
+AES50 B25-28
+AES50 B33-36
+AES50 B41-44
+Card 9-12
+Card 17-20
+Card 25-28
+Output 1-4
+Output 9-12
+P16 1-4
+P16 9-12
+Aux 1-4
+AuxIn 1-4
+Local 21-24
+Local 29-32
+AES50 A5-8
+AES50 A13-16
+AES50 A21-24
+AES50 A29-32
+AES50 A37-40
+AES50 A45-48
+AES50 B5-8
+AES50 B13-16
+AES50 B21-24
+AES50 B29-32
+AES50 B37-40
+AES50 B45-48
+Card 5-8
+Card 13-16
+Card 21-24
+Card 29-32
+Output 5-8
+Output 13-16
+P16 5-8
+P16 13-16
+Aux 5-6/Mon
+AuxIn 5-6/TB
+User In 1-8
+User In 9-16
+User In 17-24
+User In 25-32
+Local 1-8
+Local 9-16
+[Local 17-24]
+[Local 25-32]
+[Local 1-8]
+[Local 9-16]
+[Card 1-8]
+[Card 9-16]
+[Card 17-24]
+[Card 25-32]
+Local 17-24
+Local 25-32
+AES50 A1-8
+AES50 A9-16
+AES50 A17-24
+AES50 A25-32
+AES50 A33-40
+AES50 A41-48
+AES50 B1-8
+AES50 B9-16
+AES50 B17-24
+AES50 B25-32
+AES50 B33-40
+AES50 B41-48
+Card 1-8
+Card 9-16
+Card 17-24
+Card 25-32
+Output 1-8
+Output 9-16
+P16 1-8
+P16 9-16
+Aux 1-6/Mon
+AuxIn 1-6/TB
+User Out 1-8
+User Out 9-16
+User Out 17-24
+User Out 25-32
+User Out 33-40
+User Out 41-48
+Insert
+TB Internal
+%02d %c %s
+UPJunior
+NuQ8-DP
+iQ10
+F10+
+UPJ-1P
+PS10-R2
+NuQ10-DP
+iQ12
+JF29NT
+ELX112P
+PRX612M
+F12+
+UPA-1P
+NuQ12-DP
+iQ15
+JF59NT
+ELX115P
+PRX615M
+F15+
+UPQ-1P
+PS15-R2
+NuQ15-DP
+iQ15B
+E15X
+S15+
+B-15DP
+iQ18B
+ELX18P
+PRX618S
+S18+
+B-18DP
+None
+Live
+User
+Left
+Right
+IN/LC +M
+PreEQ +M
+PostEQ +M
+PreFdr
+PreFdr +M
+Local In 1
+Local In 2
+Local In 3
+Local In 4
+Local In 5
+Local In 6
+Local In 7
+Local In 8
+Local In 9
+Local In 10
+Local In 11
+Local In 12
+Local In 13
+Local In 14
+Local In 15
+Local In 16
+Local In 17
+Local In 18
+Local In 19
+Local In 20
+Local In 21
+Local In 22
+Local In 23
+Local In 24
+Local In 25
+Local In 26
+Local In 27
+Local In 28
+Local In 29
+Local In 30
+Local In 31
+Local In 32
+AES50 A 1
+AES50 A 2
+AES50 A 3
+AES50 A 4
+AES50 A 5
+AES50 A 6
+AES50 A 7
+AES50 A 8
+AES50 A 9
+AES50 A 10
+AES50 A 11
+AES50 A 12
+AES50 A 13
+AES50 A 14
+AES50 A 15
+AES50 A 16
+AES50 A 17
+AES50 A 18
+AES50 A 19
+AES50 A 20
+AES50 A 21
+AES50 A 22
+AES50 A 23
+AES50 A 24
+AES50 A 25
+AES50 A 26
+AES50 A 27
+AES50 A 28
+AES50 A 29
+AES50 A 30
+AES50 A 31
+AES50 A 32
+AES50 A 33
+AES50 A 34
+AES50 A 35
+AES50 A 36
+AES50 A 37
+AES50 A 38
+AES50 A 39
+AES50 A 40
+AES50 A 41
+AES50 A 42
+AES50 A 43
+AES50 A 44
+AES50 A 45
+AES50 A 46
+AES50 A 47
+AES50 A 48
+AES50 B 1
+AES50 B 2
+AES50 B 3
+AES50 B 4
+AES50 B 5
+AES50 B 6
+AES50 B 7
+AES50 B 8
+AES50 B 9
+AES50 B 10
+AES50 B 11
+AES50 B 12
+AES50 B 13
+AES50 B 14
+AES50 B 15
+AES50 B 16
+AES50 B 17
+AES50 B 18
+AES50 B 19
+AES50 B 20
+AES50 B 21
+AES50 B 22
+AES50 B 23
+AES50 B 24
+AES50 B 25
+AES50 B 26
+AES50 B 27
+AES50 B 28
+AES50 B 29
+AES50 B 30
+AES50 B 31
+AES50 B 32
+AES50 B 33
+AES50 B 34
+AES50 B 35
+AES50 B 36
+AES50 B 37
+AES50 B 38
+AES50 B 39
+AES50 B 40
+AES50 B 41
+AES50 B 42
+AES50 B 43
+AES50 B 44
+AES50 B 45
+AES50 B 46
+AES50 B 47
+AES50 B 48
+Card In 1
+Card In 2
+Card In 3
+Card In 4
+Card In 5
+Card In 6
+Card In 7
+Card In 8
+Card In 9
+Card In 10
+Card In 11
+Card In 12
+Card In 13
+Card In 14
+Card In 15
+Card In 16
+Card In 17
+Card In 18
+Card In 19
+Card In 20
+Card In 21
+Card In 22
+Card In 23
+Card In 24
+Card In 25
+Card In 26
+Card In 27
+Card In 28
+Card In 29
+Card In 30
+Card In 31
+Card In 32
+Aux In 1
+Aux In 2
+Aux In 3
+Aux In 4
+Aux In 5
+Aux In 6
+[TB Internal]
+TB External
+Output 1
+Output 2
+Output 3
+Output 4
+Output 5
+Output 6
+Output 7
+Output 8
+Output 9
+Output 10
+Output 11
+Output 12
+Output 13
+Output 14
+Output 15
+Output 16
+P16 Out 1
+P16 Out 2
+P16 Out 3
+P16 Out 4
+P16 Out 5
+P16 Out 6
+P16 Out 7
+P16 Out 8
+P16 Out 9
+P16 Out 10
+P16 Out 11
+P16 Out 12
+P16 Out 13
+P16 Out 14
+P16 Out 15
+P16 Out 16
+AUX Out 1
+AUX Out 2
+AUX Out 3
+AUX Out 4
+AUX Out 5
+AUX Out 6
+OUTPUT
+Local In
+AES-50 A In
+AES-50 B In
+Card In
+Aux In
+Talkback
+P16 Out
+Aux Out
+Main L
+Main R
+Main M/C
+MixBus 1
+MixBus 2
+MixBus 3
+MixBus 4
+MixBus 5
+MixBus 6
+MixBus 7
+MixBus 8
+MixBus 9
+MixBus 10
+MixBus 11
+MixBus 12
+MixBus 13
+MixBus 14
+MixBus 15
+MixBus 16
+DirOut Ch 1
+DirOut Ch 2
+DirOut Ch 3
+DirOut Ch 4
+DirOut Ch 5
+DirOut Ch 6
+DirOut Ch 7
+DirOut Ch 8
+DirOut Ch 9
+DirOut Ch 10
+DirOut Ch 11
+DirOut Ch 12
+DirOut Ch 13
+DirOut Ch 14
+DirOut Ch 15
+DirOut Ch 16
+DirOut Ch 17
+DirOut Ch 18
+DirOut Ch 19
+DirOut Ch 20
+DirOut Ch 21
+DirOut Ch 22
+DirOut Ch 23
+DirOut Ch 24
+DirOut Ch 25
+DirOut Ch 26
+DirOut Ch 27
+DirOut Ch 28
+DirOut Ch 29
+DirOut Ch 30
+DirOut Ch 31
+DirOut Ch 32
+DirOut Aux 1
+DirOut Aux 2
+DirOut Aux 3
+DirOut Aux 4
+DirOut Aux 5
+DirOut Aux 6
+DirOut Aux 7
+DirOut Aux 8
+DirOut Fx 1L
+DirOut Fx 1R
+DirOut Fx 2L
+DirOut Fx 2R
+DirOut Fx 3L
+DirOut Fx 3R
+DirOut Fx 4L
+DirOut Fx 4R
+Main (LRC)
+Mix Bus
+Direct Out
+Monitor/TB
+* AUX Out 1
+* AUX Out 2
+* AUX Out 3
+* AUX Out 4
+* AUX Out 5
+* AUX Out 6
+* AES/EBU L
+* AES/EBU R
+* Output 1
+* Output 2
+* Output 3
+* Output 4
+* Output 5
+* Output 6
+* Output 7
+* Output 8
+* Output 9
+* Output 10
+* Output 11
+* Output 12
+* Output 13
+* Output 14
+* Output 15
+* Output 16
+meter
+Mtx1
+Mtx2
+Mtx3
+Mtx4
+Mtx5
+Mtx6
+Main
+Talk
+GQ1A
+GQ1B
+GQ2A
+GQ2B
+GQ3A
+GQ3B
+GQ4A
+GQ4B
+GQ5A
+GQ5B
+GQ6A
+GQ6B
+GQ7A
+GQ7B
+GQ8A
+GQ8B
+GEQ1
+GEQ3
+GEQ4
+GEQ5
+GEQ6
+GEQ7
+GEQ8
+Selected Ch
+Chan 01
+Chan 02
+Chan 03
+Chan 04
+Chan 05
+Chan 06
+Chan 07
+Chan 08
+Chan 09
+Chan 10
+Chan 11
+Chan 12
+Chan 13
+Chan 14
+Chan 15
+Chan 16
+Chan 17
+Chan 18
+Chan 19
+Chan 20
+Chan 21
+Chan 22
+Chan 23
+Chan 24
+Chan 25
+Chan 26
+Chan 27
+Chan 28
+Chan 29
+Chan 30
+Chan 31
+Chan 32
+Matrix 01
+Matrix 02
+Matrix 03
+Matrix 04
+Matrix 05
+Matrix 06
+fxalgo
+effects
+fxpage
+fxsel
+fxedit
+geqpos
+fxbtn
+fxcombisel
+lomid
+himid
+high
+Insrt
+FX 1
+FX 2
+FX 3
+FX 4
+FX 5
+FX 6
+FX 7
+FX 8
+Ch 01
+Ch 02
+Ch 03
+Ch 04
+Ch 05
+Ch 06
+Ch 07
+Ch 08
+Ch 09
+You can now safely reassign that FX source
+Preventing FX return from sending back to itself
+You just made a feedback loop
+from A to B ?
+from B to A ?
+Do you want to copy settings
+Reset GEQ and lose current settings?
+@33s@
+?fff?333?
+from S to M ?
+from M to S ?
+ kHz
+oscitype
+Sine
+Pink
+LR Bus
+LR+M/C
+LR PFL
+LR AFL
+Aux 5/6
+Aux 7/8
+MixBus 01
+MixBus 02
+MixBus 03
+MixBus 04
+MixBus 05
+MixBus 06
+MixBus 07
+MixBus 08
+MixBus 09
+Main LR
+Load empty Cue?
+#%d.%01d.%01d: 
+Load Cue (scene and snippet)?
+#%02d: 
+Load Scene?
+Load Snippet?
+sceneV1
+skip
+notes
+%%%09b
+savebits
+eventtyp
+channels
+auxbuses
+maingrps
+scenesafes
+parasafes
+chansafes
+cuecontrol
+numb
+scenecontrol
+load
+bitcontrol
+pos2
+midicontrol
+par1
+par2
+scenes
+pastebut
+setnameflag
+miditype
+midichan
+midipara1
+midipara2
+hasdata
+inputs
+mxsends
+mxbuses
+console
+chan16
+chan32
+return
+buses
+lrmtxdca
+version
+cuecopy
+copy-paste-buffer
+scncopy
+bitcopy
+conf
+auxin
+fxrtn
+talk
+solo
+dp48
+userrout
+-stat
+selidx
+chfaderbank
+grpfaderbank
+bussendbank
+eqband
+userbank
+Prog
+Cntr
+Rout
+Conf
+- none -
+%02d: 
+Skip
+   %d.%d.%d
+  %d.%d
+Please choose other or delete cue...
+Index not available!
+%d.%01d
+..%01d.%01d
+%d.%01d.%01d
+#%d.%01d.%01d: %s
+Overwrite or rename cue
+Sorry, cue is empty!
+Please delete unused entries...
+Sorry, cue list is full!
+%d.%d.%d: 
+%d.%d: 
+%d: 
+Delete cue
+Sorry, scene is empty!
+Delete selected scenes?
+Delete scene
+Copy scene #
+to scene #
+Sorry, snippet is empty!
+Please check filter settings...
+Sorry, snippet has no data!
+Delete selected snippets?
+Delete snippet
+Copy snippet #
+to snippet #
+Program Change
+Control Change
+Please stop recorder first...
+SD-Card in use!
+on all connected stageboxes ?
+Do you want to disable preamp controls
+Channels will access Trim only
+Do you want to split Gains and Trims?
+Gains can be changed only from this screen
+Local preamp settings will be overwritten!
+Enable HA to be controlled over AES50 A?
+Enable HA to be controlled over AES50 B?
+globals
+fader
+(This will temporarily mute all audio)
+Do you want to reboot the console now?
+configuration
+samplerate
+remotectl
+midipref
+madimode
+madisrc
+adatwc
+urecpbconf
+urecchrout
+urecsdsel
+urecsdchans
+network
+addr
+rtaopt
+preampopt
+tape
+stop
+urec
+slot
+sessions
+markers
+percent
+sdsize1
+sdsize2
+sdtime1
+sdtime2
+mktime
+sessionpos
+markerpos
+setup
+invert
+layer
+preampgain
+%+.1f
+Lock
+Splt
+AESA
+AESB
+GEQr
+GEQp
+GEQs
+SPrio
+Mask
+Gtwy
+32Ch
+16Ch
+8 Ch
+SD-1
+SD-2
+Auto
+SD-R
+coax
+MIDI
+Card
+RxPC
+TxPC
+RxFd
+TxFd
+RxMu
+TxMu
+RxPa
+TxPa
+OSCx
+XMid
+XEth
+48.0
+44.1
+Mute
+LR+M
+Fdrs
+Ovwr
+Load
+Retn
+Bank
+ASel
+Next
+Hard
+LIVE
+4 Ch
+2 Ch
+1-32
+9-40
+17..
+25..
+33..
+IN 1
+IN 2
+IN 3
+IN 4
+32/32
+16/16
+32/8
+8/32
+DCA1
+DCA2
+DCA3
+DCA4
+DCA5
+DCA6
+DCA7
+DCA8
+L1-8
+L9...
+L17..
+L25..
+A1-8
+A9...
+A17..
+A25..
+A33..
+A41..
+B1-8
+B9...
+B17..
+B25..
+B33..
+B41..
+CREATE
+Overwrite existing file ?
+Cannot export console state.
+Successfully created CustomBootState.scn
+created in USB drive root folder
+Processing, please wait...
+Please wait...
+VERSION 
+Do you really want to reboot the console?
+Checking file integrity
+File I/O error!
+ - designed by Thomas Zint - 
+Please try downloading again.
+File integrity check failed!
+Updating firmware
+Do not switch off!
+Please try again.
+Firmware update failed!            
+Firmware update failed!
+Please try updating again.
+Firmware integrity check failed!
+Checking firmware integrity
+Do not switch off !
+Update completed, rebooting...
+%s_20%02d-%02d-%02d_%02dh%02d
+Cannot backup libraries.
+console.bak
+Cannot backup console state.
+Show_Scenes_Snippets
+Cannot backup show file.
+/%s_20%02d-%02d-%02d_%02dh%02d
+Console Backup point successfully created in
+(UNDO will restore current settings)
+Do you really want to initialize ALL settings?
+Do you really want to initialize ALL scenes?
+(this will completely overwrite your library)
+Do you want to restore all factory presets?
+(this will erase all user data)
+Do you want to do a factory reset?
+on console boot ?
+Show PopUp to confirm loading
+Restoring console show file ...
+/Show_Scenes_Snippets
+/console.bak
+20%02d
+EXPORT
+RESTORE
+CONSOLE
+SHOW DATA
+LIBRARIES
+FACTORY RST
+SHUTDOWN
+REBOOT
+UPDATE FW
+All send levels will be set to -oo!
+Initialize & reconfigure ALL bus sends?
+Current
+16 + 0 + 0   
+   0 + 0 + 16
+8 + 0 + 8
+10 + 0 + 6   
+8 + 4 + 4
+6 + 6 + 4
+4 + 8 + 4
+OSC subscription analyzer: METERS[green], BATCHES[white], SINGLES[red]
+%02d: size: %04d prio: %02d id: %s
+MAC: %02x:%02x:%02x:%02x:%02x:%02x
+CLMBIHJKa
+Deleting Session...
+Do you want to STOP recording?
+Session dropout occurred!
+SD 1 -> SD 2
+SD 2 -> SD 1
+Recorded Session continued on other SD-Card!
+Insert SD Card.
+... mounting SD Card.
+SD Card is protected!
+Format SD Card!
+SD Card is too slow!
+SD Card is full!
+Erasing SD Card..
+SD Card Error!
+Unknown SD Card state!
+%s - %s
+Finalise Session...
+Prepare new Session...
+Erasing SD-Card! Please wait...
+match console sample rate...
+Session sample rate does not
+NO CARD
+PROTECTED
+ERASE
+48 kHz  |  %2d Channels
+44.1 kHz  |  %2d Channels
+48 kHz  |  %2d Channels  |  
+44.1 kHz  |  %2d Channels  |  
+Erase SD-Card in active Slot?
+Format SD-Card in active Slot?
+SD-Card Error:
+All data will be deleted!
+Please stop recorder first.
+Can't format SD-Card!
+Delete %s?
+Please select Session first.
+No Session selected!
+Delete selected Marker?
+Please select Marker first.
+No Marker selected!
+10 min left on this SD card
+1 min left on this SD card
+SD-Card Error
+SD Recording
+Ch 1-32
+Ch 9-40
+Ch 17-48
+Ch 25-56
+Ch 33-64
+Word Clock
+Adat In 1
+Adat In 2
+Adat In 3
+Adat In 4
+ 32in / 32out
+ 16in / 16out
+32in / 8out  
+   8in / 32out
+8in / 8out
+2in / 2out
+32in / 32out
+16in / 16out
+32in / 8out
+8in / 32out
+Firewire
+No error!
+Card not ready!
+System error: 2
+System error: 3
+No Session open. Select session.
+System error: 5
+System error: 6
+Please re-insert the SD card.
+System error: 8
+System error: 9
+Max capacity of SD card reached.
+Maximum session length 24 hours.
+Drop outs detected, SD card slow
+WAV unsupported or inconsistent.
+System error: 14
+SD card may be damaged.
+System error: 16
+System error: 17
+File in session folder missing.
+Session not found
+System error: 20
+SD card full.
+System error: 22
+System error: 23
+System error: 24
+System error: 25
+System error: 26
+System error: 27
+System error: 28
+System error: 29
+System error: 30
+System error: 31
+System error: 32
+System error: 33
+SD card not supported.
+10min remaining on this SD card
+1min remaining on this SD card
+ERROR_MAX
+%s | %s
+%02d:%02d:%02d:%02d
+Ch01Ch02Ch03Ch04Ch05Ch06Ch07Ch08Ch09Ch10Ch11Ch12Ch13Ch14Ch15Ch16Ch17Ch18Ch19Ch20Ch21Ch22Ch23Ch24Ch25Ch26Ch27Ch28Ch29Ch30Ch31Ch32Aux1Aux2Aux3Aux4Aux5Aux6Aux7Aux8Fx1LFx1RFx2LFx2RFx3LFx3RFx4LFx4RBus1Bus2Bus3Bus4Bus5Bus6Bus7Bus8Bus9Bs10Bs11Bs12Bs13Bs14Bs15Bs16Mtx1Mtx2Mtx3Mtx4Mtx5Mtx6LR  M/C DCA1DCA2DCA3DCA4DCA5DCA6DCA7DCA8Grp1Grp2Grp3Grp4Grp5Grp6
+%4s: Fdr
+%4s: Pan
+%4s->%4s
+Fx%d: %s
+Note %d:%03d
+Pgm %d
+Rmt %s
+%s/%s L%d
+%s/%s
+%4s/%s
+%4s: Mute
+%4s: Insert
+Pgm %d:%03d
+Rmt: %s
+Scn: %s
+Snp: %s
+Cue: %s
+Show: %s
+Session %02d
+Marker %02d
+AutoGroup %c
+Group Y
+Group X
+SendsOnFdr
+- Param %d -
+F%02d
+P%02d
+S%02d%02d
+X%d%02d
+M%c%02d%03d
+R%03d
+U%1d
+P%02d0S
+P%02d%d%d
+O%02d
+I%02d
+S%03d
+U%02d
+L%03d
+CcNnPP
+PREV
+NEXT
+UNDO
+Markerposition
+Marker List
+Session List
+SD Stop
+SD Play
+SD Record
+SD Pause
+SD Play/Stop
+SD Play/Pause
+Add Marker
+Prev Marker
+Next Marker
+Play Marker
+Select Marker
+Select Session
+USB Playback
+Chn. Routing
+USB Stop
+USB Play
+USB Record
+USB Pause
+USB PlayStop
+USB PlayPause
+USB RecStop
+USB RecPause
+Prev Track
+Next Track
+SAVE
+< BANK
+> BANK
+< CHN
+> CHN
+LEFT
+RIGHT
+PLAY
+MRK/RTZ
+CYCLE
+SCRUB
+NDG/SHUT
+DROP/IN
+REP/OUT
+CLI/OFF
+READ
+WRITE
+TOUCH
+TRIM
+LATCH
+Ctrl Chg
+Pgm Chg
+FX 1 Params
+FX 2 Params
+FX 3 Params
+FX 4 Params
+FX 5 Params
+FX 6 Params
+FX 7 Params
+FX 8 Params
+Gate thr
+Gate range
+Gate attack
+Gate hold
+Gate release
+Dyn. thr
+Dyn. ratio
+Dyn. knee
+Dyn. mgain
+Dyn. attack
+Dyn. hold
+Dyn. release
+Send 01
+Send 02
+Send 03
+Send 04
+Send 05
+Send 06
+Send 07
+Send 08
+Send 09
+Send 10
+Send 11
+Send 12
+Send 13
+Send 14
+Send 15
+Send 16
+Fx Return 1L
+Fx Return 1R
+Fx Return 2L
+Fx Return 2R
+Fx Return 3L
+Fx Return 3R
+Fx Return 4L
+Fx Return 4R
+MuteGrp 1
+MuteGrp 2
+MuteGrp 3
+MuteGrp 4
+MuteGrp 5
+MuteGrp 6
+Not assigned
+Jump to Page
+Mutes
+Inserts
+Effect Button
+Midi Push
+Midi Toggle
+Remote
+Show Control
+Cue Recall
+Scene Recall
+Snippet Recall
+USB Recorder
+SD Recorder
+SD Session
+SD Marker
+Automix
+Panorama
+Sends
+FX Params
+Midi
+[Encoder 1]
+[Encoder 2]
+[Encoder 3]
+[Encoder 4]
+Button 1
+Button 2
+Button 3
+Button 4
+Button 5
+Button 6
+Button 7
+Button 8
+Encoder 1
+Encoder 2
+Encoder 3
+Encoder 4
+Button 9
+Button 10
+Button 11
+Button 12
+actfx
+flags
+%%%016b
+scopesel
+monset
+devicePage
+chanscope
+%%%06b
+routscope
+%%%08b
+monscope
+%%%02b
+chpaste
+fxpaste
+temp
+Restoring console libraries ...
+Saving libraries in progress...
+Channel presets
+Channel/
+Effect presets
+Effects/
+Routing presets
+Routing/
+Monitor presets
+Monitor/
+Channel
+Routing
+Name
+Colr
+Gate
+Send
+Delete selected Presets?
+Recall Scope has nothing selected...
+Please select elements to send
+The scope is empty
+(activate REMOTE on devices)
+Broadcast to connected DP48?
+Audio file sample rate does not
+OSC_ERROR: missing argument
+/meters/
+%d.%d.%d.%d
+/xinfo
+3.07
+/info
+V2.07
+osc-server
+/status
+active
+copy
+rename
+delete
+node
+xinfo
+xremotefb
+xremote
+info
+status
+subscribe
+showdump
+preference
+batchsubscribe
+formatsubscribe
+renew
+unsubscribe
+meters
+OSC: subscription count overflow!
+error_id_strlen_overflow
+OSC: out of buffer memory
+message while message is in progress
+OSC_ERROR: opening or closing bundle or 
+message is not in progress
+OSC_ERROR: call to EndMessage when
+#bundle
+OSC_ERROR: wrong argument type
+OSC_ERROR: zero length messages not permitted
+must be multiple of four
+OSC_ERROR: message size 
+OSC_ERROR: type tags not present
+OSC_ERROR: arguments exceed message size
+OSC_ERROR: unknown type tag
+OSC_ERROR: unterminated string argument
+terminated before end of message
+OSC_ERROR: type tags were not 
+OSC_ERROR: unterminated address pattern
+app/pfactory/nodes.cpp
+Unknown specical parameter format
+app/pfactory/params.cpp
+  0.0
+%+5.1f
+  -oo
+/dyn
+/main/st
+/main/m
+time
+trim
+hpon
+hpslope
+filter
+%k1f
+range
+attack
+%4.2f
+release
+%4.0f
+keysrc
+ratio
+knee
+mgain
+insert
+%3.1f
+level
+panFollow
+mono
+mlevel
+icon
+color
+automix
+group
+weight
+sourcetrim
+chmode
+busmode
+dcamode
+exclusive
+followsel
+followsolo
+dimatt
+delaytime
+masterctrl
+dimpfl
+latch
+destmap
+%%%018b
+fsel
+dest
+gainL
+gainR
+autoplay
+%%%04b
+broadcast
+aesAB
+chlink
+auxlink
+fxlink
+buslink
+mtxlink
+linkcfg
+hadly
+fdrmute
+routswitch
+app/pfactory/config.cpp
+userctrl
+amixenable
+UFifc
+UFmode
+USBmode
+ADATwc
+ADATsync
+MADImode
+MADIin
+MADIout
+MADIsrc
+URECtracks
+URECplayb
+URECrout
+URECsdsel
+visibility
+autogain
+options
+decay
+peakhold
+colouredBars
+specspeed
+layout
+style
+bright
+lcdcont
+ledbright
+lamp
+lampon
+clockrate
+clocksource
+confirm_general
+confirm_overwrite
+confirm_sceneload
+viewrtn
+selfollowsbank
+scene_advance
+safe_masterlevels
+haflags
+autosel
+show_control
+clockmode
+hardmute
+dcamute
+invertmutes
+rec_control
+fastFaders
+versionString
+dhcp
+remote
+protocol
+port
+ioenable
+%%%014b
+etime
+rtime
+value
+sendsonfader
+keysolo
+autosave
+usbmounted
+rtamodeeq
+rtamodegeq
+rtaeqpre
+rtageqpost
+rtasource
+xcardtype
+xcardsync
+geqonfdr
+mutegrp
+utils
+page
+aes50
+solosw
+userpar
+dcaspill
+speaker
+model
+3210
+1032
+1302
+phantom
+-show
+prepos
+current
+-libs
+-action
+setip
+setclock
+initall
+initlib
+initshow
+savestate
+goscene
+gosnippet
+gocue
+undopt
+doundo
+playtrack
+recselect
+newscreen
+clearsolo
+setprebus
+setsrate
+setrtasrc
+selsession
+selmarker
+delsession
+delmarker
+savemarker
+addmarker
+setposition
+clearalert
+formatcard
+index
+-insert
+-undo
+-usb
+path
+title
+dirpos
+maxpos
+-urec
+sessionmax
+markermax
+sessionlen
+batterystate
+srate
+sessionspan
+sessionoffs
+sd1state
+sd2state
+sd1info
+sd2info
+errormessage
+errorcode
+session
+-setup
+NONE
+READY
+PROTECT
+GOOD
+fx1L
+fx1R
+fx2L
+fx2R
+fx3L
+fx3R
+fx4L
+fx4R
+fx5L
+fx5R
+fx6L
+fx6R
+fx7L
+fx7R
+fx8L
+fx8R
+aux1
+aux2
+aux3
+aux4
+aux5
+aux6
+IN/LC+M
+<-EQ+M
+EQ->+M
+PRE+M
+Linear
+none
+PPAUSE
+LOCK
+HOME
+SETA
+SETB
+SETC
+SCENES
+BITS
+PARSAFE
+CHNSAFE
+CONFIG
+MONITOR
+TALKA
+TALKB
+LAMP
+CHAN
+EFFECT
+ROUTE
+GLOB
+CONF
+REMOTE
+NETW
+NAMES
+PREAMPS
+AES50A
+AES50B
+CARDOUT
+XLROUT
+ANAOUT
+AUXOUT
+P16OUT
+USER
+CHANNEL
+MIXBUS
+AUX/FX
+IN/OUT
+AMIX
+MAIN
+METER
+SETUP
+SCENE
+ASSIGN
+SPEC
+RPAUSE
+XLIVE
+NORM
+CUES
+SNIPPETS
+mask
+gateway
+44K1
+AUTO
+COAX
+BOTH
+17-48
+25-56
+33-64
+ADAT1
+ADAT2
+ADAT3
+ADAT4
+AN5-8
+AN13-16
+AN21-24
+AN29-32
+A5-8
+A13-16
+A21-24
+A29-32
+A37-40
+A45-48
+B5-8
+B13-16
+B21-24
+B29-32
+B37-40
+B45-48
+CARD5-8
+CARD13-16
+CARD21-24
+CARD29-32
+P165-8
+P1613-16
+AUX/CR
+AUX/TB
+UOUT5-8
+UOUT13-16
+UOUT21-24
+UOUT29-32
+UOUT37-40
+UOUT45-48
+UIN5-8
+UIN13-16
+UIN21-24
+UIN29-32
+AN1-4
+AN9-12
+AN17-20
+AN25-28
+A1-4
+A9-12
+A17-20
+A25-28
+A33-36
+A41-44
+B1-4
+B9-12
+B17-20
+B25-28
+B33-36
+B41-44
+CARD1-4
+CARD9-12
+CARD17-20
+CARD25-28
+P161-4
+P169-12
+UOUT1-4
+UOUT9-12
+UOUT17-20
+UOUT25-28
+UOUT33-36
+UOUT41-44
+UIN1-4
+UIN9-12
+UIN17-20
+UIN25-28
+AN1-8
+AN9-16
+AN17-24
+AN25-32
+A9-16
+A17-24
+A25-32
+A33-40
+A41-48
+B9-16
+B17-24
+B25-32
+B33-40
+B41-48
+CARD1-8
+CARD9-16
+CARD17-24
+CARD25-32
+OUT1-8
+OUT9-16
+P161-8
+P169-16
+UOUT1-8
+UOUT9-16
+UOUT17-24
+UOUT25-32
+UOUT33-40
+UOUT41-48
+UIN1-8
+UIN9-16
+UIN17-24
+UIN25-32
+AUX1-4
+AN1-2
+AN1-6
+A1-2
+A1-6
+B1-2
+B1-6
+CARD1-2
+CARD1-6
+UIN1-2
+UIN1-6
+9-10
+11-12
+13-14
+15-16
+17-18
+19-20
+21-22
+23-24
+25-26
+27-28
+29-30
+31-32
+SINE
+PINK
+WHITE
+LR+C
+LRPFL
+LRAFL
+AUX56
+AUX78
+MIX1
+MIX2
+MIX3
+MIX4
+MIX5
+MIX6
+MIX7
+MIX8
+MIX9
+MIX10
+MIX11
+MIX12
+MIX13
+MIX14
+MIX15
+MIX16
+FX1L
+FX1R
+FX2L
+FX2R
+FX3L
+FX3R
+FX4L
+FX4R
+FX5L
+FX5R
+FX6L
+FX6R
+FX7L
+FX7R
+FX8L
+FX8R
+AUX1
+AUX2
+AUX3
+AUX4
+AUX5
+AUX6
+EXP2
+EXP3
+EXP4
+DUCK
+LC12
+HC12
+10.0
+OFFi
+N1234
+jfiefbeaiehdead 
+Setup
+Scene V1
+Scene
+Snippet
+Saving
+PLEASE
+WAIT
+Cancel
+DHCP
+Contrast
+ClkRate
+Sync
+Load Show
+Load Shw
+Exit
+Load Scene
+Export Show
+Export Backup
+Load Backup
+Scene %02d
+app/surface/m32core/surface_mcore.cpp
+%s %c%d.%d
+binary/
+.bin
+Cannot read uiboard image file
+updating %s:%c to %d.%d
+ - FAILED
+%s updated
+%s: NOT FOUND
+m32c
+LOCKED
+IP Address
+IP Mask
+IP Gateway
+app/surface/x32/surface_x32.cpp
+app/surface/x32/userctrl.cpp
+MidiCC %d:%03d
+Show %s
+Auto Group %c
+%4s -> %4s
+001233
+SOLO
+LR  
+cheditC
+faderC_l
+faderC_r
+cheditP
+faderP_l
+faderP_r
+chedit
+fader_l
+fader_m
+fader_r
+cheditR
+0235
+Gate Thr
+Gate Range
+Gate Attack
+Gate Hold
+Gate Release
+Dyn Thr
+Dyn Ratio
+Dyn Knee
+Dyn Mgain
+Dyn Attack
+Dyn Hold
+Dyn Release
+tuvwxyz{|}~
+ !"#&%$0123@A
+etuvwxyz{
+ctuvwxyz{
+ctuvwxyz{
+tuvwxyz{
+ !"#&%$@A
+Touch
+RtnZ
+ Rew
+  FF
+ Rec
+< Bnk
+> Bnk
+< Chn
+> Chn
+  Up
+Down
+RRdy
+6789:;<=LM./01`abc]^_\[TVeUWXYJKMLN
+)*+,-./0	
+_./01`abc
+app/surface/x32core/surface_core.cpp
+Ch01Ch02Ch03Ch04Ch05Ch06Ch07Ch08Ch09Ch10Ch11Ch12Ch13Ch14Ch15Ch16Ch17Ch18Ch19Ch20Ch21Ch22Ch23Ch24Ch25Ch26Ch27Ch28Ch29Ch30Ch31Ch32Aux1Aux2Aux3Aux4Aux5Aux6Aux7Aux8Fx1LFx1RFx2LFx2RFx3LFx3RFx4LFx4R01  02  03  04  05  06  07  08  09  10  11  12  13  14  15  16  Mtx1Mtx2Mtx3Mtx4Mtx5Mtx6LR  M/C 1   2   3   4   5   6   7   8   
+LEDs
+app/surface/x32core/userctrl_core.cpp
+core
+app/surface/x32rack/surface_rack.cpp
+rack
+o[?[
+[[[O[f[m[}[
+[oO?O
+w[wOwfwmw}w
+P[8[PO8OPf8fP
+7[7O7f7m7}8P79^
+^[^O^f^m^}^
+libs/fb/fb_core.cpp
+INTERNAL ERROR
+NO ERROR
+MEDIA FULL
+MEDIA ERROR
+NO MEDIA
+NO FILESYSTEM
+FILE/DIR NOT OPEN
+END OF FILE
+FILE/DIR READONLY
+FILE/DIR WRITEONLY
+PARTITION NOT EXISTING
+FILE IO DRIVER ERROR
+FILE IO SYSTEM ERROR
+FILE CORRUPTED
+FILE/DIR EXISTS ALREADY
+FILE/DIR NOT EMPTY
+FILE IO ERROR
+WRONG FILE VERSION
+PATH TOO LONG
+FILE/DIR NOT FOUND
+INTERNAL_DEVELOPMENT_VERSION_DO_NOT_DISTRIBUTE
+DCP bootloader
+Generic FAT Drive
+"*:<>?|
++,;=[]
+%04d-%02d-%02d %02d:%02d
+p!q!r!s!t!u!v!w!x!y!z!{!|!}!~!
+`!a!b!c!d!e!f!g!h!i!j!k!l!m!n!o!!
+%$%a%b%V%U%c%Q%W%]%\%[%
+%4%,%
+%<%^%_%Z%T%i%f%`%P%l%g%h%d%e%Y%X%R%S%k%j%
+)"a"
+e"d" #!#
+EEEIII
+OUUY
+AIOU
+not mounted
+remounting already mounted userfs
+libs/fios/fios_userfs.cpp
+%s [V%d] (%d MiB)
+libs/fios/fios_rawfs.cpp
+remounting already mounted rawfs
+rawfs (%d MiB)
+Out of memory loading resource file
+libs/gui/resources.cpp
+^Loading resource file.
+Error decompressing resources
+Invalid resource type
+Error reading resource file
+"IU)
+AcUIAAA
+IIIIII6
+				
+7IIII
+				
+				
+				
+IIII6
+				
+libs/gui/rotarycontrol.cpp
+libs/gui/buttoncontrol.cpp
+libs/gui/fadercontrol.cpp
+libs/gui/metercontrol.cpp
+libs/gui/dyngraph.cpp
+Cannot find dsp boot image
+libs/hw/hw_dsp.cpp
+Cannot read dsp image file
+bad_session_name
+ERROR txIOFifo ERROR !!!
+binary/fpga_image_48k_lattice
+binary/fpga_image_48k_xilinx
+Unknown FPGA Type
+libs/hw/hw_fpga.cpp
+Cannot find binary fpga image
+Cannot read fpga image file
+ FPGA boot failed
+libs/hw/hw_aes50cores.cpp
+CLMBIHJKa 
+<p i="2x" v="
+U   333000
+U   000000
+U   330000
+U   003000
+U   300000
+Pll SPI transfer length
+libs/hw/hw_clocking.cpp
+ 2301
+ 0123
+ 0213
+binary/mixdsp_image_48k_2
+binary/fxdsp_image_48k_2
+DSP boot failed
+R:W018B
+R:W0281C0:W0800:W0280
+libs/hw/hw_converters.cpp
+11110000000000
+00000000111111
+01230123012345
+E   333333
+D   000000
+T   000000
+V   333000
+%s - %c
+Talk Int
+Talk Ext
+AuxIn %d
+Local %d
+AES %c%d
+Card %d
+AES A%d
+AES B%d
+x-ufw 
+x-uf 
+x-usb 
+x-dante 
+x-adat 
+x-madi 
+dn32-usb 
+dn32-dante 
+dn32-adat 
+dn32-madi 
+x-urec 
+x-live 
+x-wsg 
+dn32-urec 
+dn32-live 
+dn32-wsg 
+Unknown clock source
+0123
+40123
+-OCB
+301245
+libs/hw/hw_p16.cpp
+-                 
+%dm, %2ds 
+%dh, %2dm, %2ds 
+Session 
+20yy/mm/dd | hh:mm:ss   
+20yy / mm / dd
+M100
+hh:mm:ss:ms
+%d GB
+%.2f GB left
+FAT32
+libs/hw/hw_core.cpp
+libs/utils/strings.cpp
+0123456789ABCDEF
+::CFG
+%04X
+Checkpoint: %s : %d
+B c0
+s2R"
+b$C4 
+S6r&
+>2.Q
+P%@Fpg`
+RwbVr
+ftGd$T
+Wfvv
+F4VL
+DXeH
+uJTZ7j
+ld\EL
+n6~UNt^
+ n;^
+Qkkbal
+i]Wb
+9a&g
+MGiI
+wn>Jj
+#.zf
++o*7
+-target.cpp
+Echo on 
+Echo off
+Error!
+Failed to save state
+Invalid or missing configuration
+LCD config missing
+Model type not set
+MAC address missing
+Cannot initialize SD card
+Cannot mount SD card
+Invalid SD card partition table
+MSDB
+Cannot mount corefs on SDC.1
+Cannot mount MSD
+Cannot open corefile on MSD
+Cannot mount corefs on MSD
+Cannot mount corefs on SDC.1
+Creating clean userfs on SDC.2
+DCP USERFS 3.0 2014-01-22
+Cannot create userfs on SDC.2
+Cannot mount userfs on SDC.2
+Upgrading userfs on SDC.2
+Cannot upgrade userfs on SDC.2
+Temp partition too small
+Cannot mount rawfs on temp partition
+4.13
+4.13-0-g2e3bea4e:release
+fb/fb.cpp
+MSD readblock (%d) error: %s
+MSD writeblock (%d) error: %s
+SDC readblock (%d) error: %s
+SDC writeblock (%d) error: %s
+DSP DMA scatter table too complex
+io/dspio.cpp
+io/fpgaio.cpp
+FPGA STAT: %02x%02x%02x%02x
+FPGA ID: %02x%02x%02x%02x
+io/midiio.cpp
+0023312333332231
+R_%04d%02d%02d-%02d%02d%02d%cm.wav
+R_%04d%02d%02d-%02d%02d%02d.wav
+RIFF
+WAVE
+fmt 
+data
+RIFF
+WAVEfmt 
+data
+ip/ip_port.cpp
+ip/ip_layer.cpp
+ip/ip_arp.cpp
+ip/ip_udp.cpp
+ip/ip_sys.cpp
+UDP socket(s) not available
+ip/ip.cpp
+mx25/cpu.cpp
+mx25/fec.cpp
+mx25/sd.cpp
+CARD TIMEOUT
+CARD CRC ERROR
+CARD TRANSFER ERROR
+CARD WRITE TIMEOUT
+CANNOT INITIALIZE CARD
+USBH: in_packet queue was busy
+USBH: out_packet queue was busy
+USBH: setup_packet queue was busy
+mx25/usbhost.cpp
+Active msd '%s', %d MiB
+Non-supported msd block size
+USBH: msc device configured
+USBH: device detected, trying to enumerate
+USBH: device removed
+USB MSD TIMEOUT
+USB BAD PARAMETERS
+USB TRANSFER ERROR
+USB MSD NOT AVAILABLE
+surface/surface.cpp
+v<y5
+=v<y5
+         (((((                  
+AAAAAA
+BBBBBB
+33s?
+333?$
+333?$
+Qx?T
+snippet.000
+scene.000
+1.0.0
+logo
+scene
+snippet
+libchan
+libfx
+librout
+libmon

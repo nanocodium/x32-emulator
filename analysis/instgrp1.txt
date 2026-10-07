@@ -1,0 +1,1147 @@
+3 COMPUTE & MOVE
+ Figure 3-0.
+ Table 3-0.
+ Listing 3-0.
+
+
+
+
+Group I Instructions
+ The compute and move instructions in the Group I set of instructions
+ specify a compute operation in parallel with one or two data moves or an
+ index register modify. The instructions in this group contain a COMPUTE
+ field that specifies a compute operation using the ALU, multiplier, or
+ shifter. Because there are a large number of options available for computa-
+ tions, these operations are described separately in the “Computations
+ Reference” on page 7-1. Note that data moves between the MR registers
+ and the register file are considered multiplier operations and are covered
+ in the “Computations Reference” on page 7-1. Group I instructions
+ include the following:
+    • “Type 1: Compute, Dreg«···»DM | Dreg«···»PM” on page 3-3
+        Parallel data memory and program memory transfers with register
+        file, optional compute operation
+    • “Type 2: Compute” on page 3-6
+        Compute operation, optional condition
+    • “Type 3: Compute, ureg«···»DM | PM, register modify” on
+      page 3-8
+        Transfer between data or program memory and universal register,
+        optional condition, optional compute operation
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference             3-1
+Group I Instructions
+
+
+
+
+      • “Type 4: Compute, dreg«···»DM | PM, data modify” on page 3-13
+         PC-relative transfer between data or program memory and register
+         file, optional condition, optional compute operation
+      • “Type 5: Compute, ureg«···»ureg | Xdreg<->Ydreg” on page 3-18
+         Transfer between two universal registers, optional condition,
+         optional compute operation
+      • “Type 6: Immediate Shift, dreg«···»DM | PM” on page 3-22
+         Immediate shift operation, optional condition, optional transfer
+         between data or program memory and register file
+      • “Type 7: Compute, modify” on page 3-27
+         Index register modify, optional condition, optional compute opera-
+         tion
+
+
+
+
+3-2     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                        Compute & Move
+
+
+
+
+Type 1: Compute, Dreg«···»DM | Dreg«···»PM
+  Parallel data memory and program memory transfers with register file,
+  option compute operation
+
+  Syntax
+
+  compute          , DM(Ia, Mb) = dreg1           , PM(Ic, Md) = dreg2    ;
+                   , dreg1 = DM(Ia, Mb)           , dreg2 = PM(Ic, Md)
+
+
+  Function (SISD)
+  In SISD mode, the Type 1 instruction provides parallel accesses to data
+  and program memory from the register file. The specified I registers
+  address data and program memory. The I values are post-modified and
+  updated by the specified M registers. Pre-modify offset addressing is not
+  supported. For more information on register restrictions, see the “Data
+  Address Generators” chapter of the ADSP-21160 SHARC DSP Hardware
+  Reference.
+
+  Function (SIMD)
+  In SIMD mode, the Type 1 instruction provides the same parallel accesses
+  to data and program memory from the register file as are available in SISD
+  mode, but provides these operations simultaneously for the X and Y pro-
+  cessing elements.
+  The X element uses the specified I registers to address data and program
+  memory, and the Y element adds one to the specified I registers to address
+  data and program memory. If the broadcast read bits—BDCST1 (for I1) or
+  BDCST9 (for I9)—are set, the Y element uses the specified I register with-
+  out adding one.
+  The I values are post-modified and updated by the specified M registers.
+  Pre-modify offset addressing is not supported. For more information on
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference               3-3
+Group I Instructions
+
+
+
+
+   register restrictions, see the “Data Address Generators” chapter of the
+   ADSP-21160 SHARC DSP Hardware Reference.
+   The X element uses the specified Dreg registers, and the Y element uses
+   the complementary registers (Cdreg) that correspond to the Dreg registers.
+   For a list of complementary registers, see Table 2-10 on page 2-31.
+   The following table uses pseudo code to compare the Type 1 instruction’s
+   explicit and implicit operations in SIMD mode.
+
+   SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+   compute             , DM(Ia, Mb) = dreg1                   , PM(Ic, Md) = dreg2     ;
+                       , dreg1 = DM(Ia, Mb)                   , dreg2 = PM(Ic, Md)
+
+
+
+   SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+   compute            , DM(Ia+1, 0) = cdreg1                  , PM(Ic+1, 0) = cdreg2   ;
+                      , cdreg1 = DM(Ia+1, 0)                  , cdreg2 = PM(Ic+1, 0)
+
+
+
+   ! Do not use the pseudo code above as instruction syntax
+   Examples
+       R7=BSET R6 BY R0, DM(I0,M3)=R5, PM(I11,M15)=R4;
+       R8=DM(I4,M1), PM(I12 M12)=R0;
+
+   When the ADSP-21160 is in SISD, the first instruction in this example
+   performs a computation along with two memory writes. DAG1 is used to
+   write to DM and DAG2 is used to write to PM. In the second instruction,
+   a read from data memory to register R8 and a write to program memory
+   from register R0 are performed.
+   When the ADSP-21160 is in SIMD, the first instruction in this example
+   performs the same computation and performs two writes in parallel on
+   both PEx and PEy. R7 on PEx and S7 on PEy both store the results of the
+   Bset computations. Also, simultaneous dual memory writes occur with
+
+
+
+3-4       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                             Compute & Move
+
+
+
+
+   DM and PM, writing in values from R5, S5 (DM) and R4, S4 (PM) respec-
+   tively. In the second instruction, values are simultaneously read from data
+   memory to registers R8 and S8 and written to program memory from regis-
+   ters R0 and S0.
+         R0=DM(I1,M1);
+
+   When the ADSP-21160 is in broadcast from the BDCST1 bit being set in
+   the MODE1 system register, the R0 (PEx) data register in this example is
+   loaded with the value from data memory utilizing the I1 register from
+   DAG1, and S0 (PEy) is loaded with the same value.
+
+   Type 1 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+           D                           P
+   001     M    DMI         DMM        M     DM DREG               PMI           PMM           PM DREG
+           D                           D
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10              9      8   7    6    5   4    3    2   1    0
+
+
+                                      COMPUTE
+
+
+
+Bits            Description
+
+DMD, PMD        Select the access types (read or write).
+
+DM DREG,        Specify register file locations.
+PM DREG
+
+DMI, PMI        Specify I registers for data and program memory.
+
+DMM, PMM        Specify M registers used to update the I registers.
+
+COMPUTE         Defines a compute operation to be performed in parallel with the data accesses; if
+                omitted, this is a NOP
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference                                       3-5
+Group I Instructions
+
+
+
+
+Type 2: Compute
+   Compute operation, optional condition
+
+   Syntax
+
+   IF COND compute ;
+
+
+   Function (SISD)
+   In SISD mode, the Type 2 instruction provides a conditional compute
+   instruction. The instruction is executed if the specified condition tests
+   true.
+
+   Function (SIMD)
+   In SIMD mode, the Type 2 instruction provides the same conditional
+   compute instruction as is available in SISD mode, but provides the opera-
+   tion simultaneously for the X and Y processing elements. The instruction
+   is executed in a processing element if the specified condition tests true in
+   that element independent of the condition result for the other element.
+   The following table uses pseudo code to compare the Type 2 instruction’s
+   explicit and implicit operations in SIMD mode.
+
+   SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+   IF PEx COND compute ;
+
+
+
+   SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+   IF PEy COND compute ;
+
+
+
+   ! Do not use the pseudo code above as instruction syntax
+
+
+
+3-6       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                      Compute & Move
+
+
+
+
+   Examples
+         IF MV R6=SAT MRF (UI);
+
+   When the ADSP-21160 is in SISD, the condition is evaluated in the PEx
+   processing element. If the condition is true, the computation is performed
+   and the result is stored in register R6.
+   When the ADSP-21160 is in SIMD, the condition is evaluated on each
+   processing element, PEx and PEy, independently. The computation exe-
+   cutes on both PE’s, either one PE, or neither PE dependent on the
+   outcome of the condition. If the condition is true in PEx, the computa-
+   tion is performed and the result is stored in register R6. If the condition is
+   true in PEy, the computation is performed and the result is stored in regis-
+   ter S6.
+
+   Type 2 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+   000         00001                      COND
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10            9   8   7   6   5   4   3   2   1    0
+
+
+                                    COMPUTE
+
+
+
+Bits            Description
+
+COND            Selects whether the operation specified in the COMPUTE field is executed. If the
+                COND is true, the compute is executed. If no condition is specified, COND is
+                TRUE condition, and the compute is executed.
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                               3-7
+Group I Instructions
+
+
+
+
+Type 3: Compute, ureg«···»DM | PM, register modify
+   Transfer operation between data or program memory and universal regis-
+   ter, optional condition, optional compute operation
+
+   Syntax
+
+   IF COND compute                       , DM(Ia, Mb)   = ureg (LW);
+                                         , PM(Ic, Md)
+
+                                         , DM(Mb, Ia)   = ureg (LW);
+                                         , PM(Md, Ic)
+
+                              , ureg =                       DM(Ia, Mb) (LW);
+                                                             PM(Ic, Md) (LW);
+
+                              , ureg =                       DM(Mb, Ia) (LW);
+                                                             PM(Md, Ic) (LW);
+
+
+   Function (SISD)
+   In SISD mode, the Type 3 instruction provides access between data or
+   program memory and a universal register. The specified I register
+   addresses data or program memory. The I value is either pre-modified (M,
+   I order) or post-modified (I, M order) by the specified M register. If it is
+   post-modified, the I register is updated with the modified value. If a com-
+   pute operation is specified, it is performed in parallel with the data access.
+   The optional (LW) in this syntax lets you specify Long Word addressing,
+   overriding default addressing from the memory map. If a condition is
+   specified, it affects the entire instruction. Note that the Ureg may not be
+   from the same DAG (i.e. DAG1 or DAG2) as Ia/Mb or Ic/Md. For more
+   information on register restrictions, see the “Data Address Generators”
+   chapter of the ADSP-21160 SHARC DSP Hardware Reference.
+
+
+
+
+3-8      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                      Compute & Move
+
+
+
+
+Function (SIMD)
+In SIMD mode, the Type 3 instruction provides the same access between
+data or program memory and a universal register as is available in SISD
+mode, but provides this operation simultaneously for the X and Y process-
+ing elements.
+The X element uses the specified I register to address data or program
+memory. The I value is either pre-modified (M, I order) or post-modified
+(I, M order) by the specified M register. The Y element adds one to the
+specified I register (before pre-modify or post-modify) to address data or
+program memory. If the broadcast read bits—BDCST1 (for I1) or BDCST9
+(for I9)—are set, the Y element uses the specified I and M registers with-
+out adding one. If the I value post-modified, the I register is updated with
+the modified value from the specified M register. The optional (LW) in
+this syntax lets you specify Long Word addressing, overriding default
+addressing from the memory map.
+For the universal register, the X element uses the specified Ureg register,
+and the Y element uses the corresponding complementary register
+(Cureg). For a list of complementary registers, see Table 2-10 on
+page 2-31. Note that the Ureg may not be from the same DAG (DAG1 or
+DAG2) as Ia/Mb or Ic/Md.
+If a compute operation is specified, it is performed simultaneously on the
+X and Y processing elements in parallel with the data access. If a condi-
+tion is specified, it affects the entire instruction. The instruction is
+executed in a processing element if the specified condition tests true in
+that element independent of the condition result for the other element.
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference               3-9
+Group I Instructions
+
+
+
+
+   The following table uses pseudo code to compare the Type 3 instruction’s
+   explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+    IF PEx COND compute                       , DM(Ia, Mb)     = ureg (LW);
+                                               , PM(Ic, Md)
+
+                                              , DM(Mb, Ia)     = ureg (LW);
+                                              , PM(Md, Ic)
+
+                                  , ureg =                          DM(Ia, Mb) (LW);
+                                                                    PM(Ic, Md) (LW);
+
+                                  , ureg =                          DM(Mb, Ia) (LW);
+                                                                    PM(Md, Ic) (LW);
+
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+    IF PEy COND compute                      , DM(Ia+1, 0)     = cureg (LW);
+                                             , PM(Ic+1, 0)
+
+                                         , DM(Mb+1, Ia)        = cureg (LW);
+                                         , PM(Md+1, Ic)
+
+                                  , cureg =                         DM(Ia+1, 0) (LW);
+                                                                    PM(Ic+, 0) (LW);
+
+                                  , cureg =                        DM(Mb+1, Ia) (LW);
+                                                                   PM(Md+1, Ic) (LW);
+
+
+
+    ! Do not use the pseudo code above as instruction syntax
+
+
+
+
+3 - 10      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                        Compute & Move
+
+
+
+
+Examples
+   R6=R3-R11, DM(I0,M1)=ASTATx;
+   IF NOT SV F8=CLIP F2 BY F14, F7=PM(I12,M12);
+
+When the ADSP-21160 is in SISD, the computation and a data memory
+write in the first instruction are performed in PEx. The second instruction
+stores the result of the computation in F8, and the result of the program
+memory read into F7 if the condition’s outcome is true.
+When the ADSP-21160 is in SIMD, the result of the computation in PEx
+in the first instruction is stored in R6, and the result of the parallel compu-
+tation in PEy is stored in S6. In addition, there is a simultaneous data
+memory write of the values stored in ASTATx and ASTATy. The condition is
+evaluated on each processing element, PEx and PEy, independently. The
+computation executes on both PE’s, either one PE, or neither PE, depen-
+dent on the outcome of the condition. If the condition is true in PEx, the
+computation is performed, the result is stored in register F8 and the result
+of the program memory read is stored in F7. If the condition is true in
+PEy, the computation is performed, the result is stored in register SF8, and
+the result of the program memory read is stored in SF7.
+   IF NOT SV F8=CLIP F2 BY F14, F7=PM(I9,M12);
+
+When the ADSP-21160 is in broadcast from the BDCST9 bit being set in
+the MODE1 system register and the condition tests true, the computation is
+performed and the result is stored in register F8. Also, the result of the
+program memory read via the I9 register from DAG2 is stored in F7. SF7
+is also loaded with the same value from program memory as F7.
+
+
+
+
+         ADSP-21160 SHARC DSP Instruction Set Reference                3 - 11
+Group I Instructions
+
+
+
+
+     Type 3 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+     010   U    I            M              COND              G D     L               UREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10             9      8   7   6   5   4   3   2    1     0
+
+
+                                     COMPUTE
+
+
+
+Bits           Description
+
+ COND          Specifies the test condition; if omitted, COND is TRUE
+
+ D             Selects the access Type (read or write).
+
+ G             Selects data memory or program memory.
+
+ L             Forces a long word (LW) access when address is in normal word address range
+
+ UREG          Specifies the universal register.
+
+ I             Specifies the I register.
+
+ M             Specifies the M register.
+
+ U             Selects either update (post-modify) or no update (pre-modify)
+
+ COMPUTE       Defines a compute operation to be performed in parallel with the data access; if
+               omitted, this is a NOP
+
+
+
+
+3 - 12     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                           Compute & Move
+
+
+
+
+Type 4: Compute, dreg«···»DM | PM, data modify
+  PC-relative transfer between data or program memory and register file,
+  optional condition, optional compute operation
+
+  Syntax
+
+  IF COND compute                  , DM(Ia, <data6>)    = dreg ;
+                                   , PM(Ic, <data6>)
+
+                                   , DM(<data6>, Ia)   = dreg ;
+                                   , PM(<data6>, Ic)
+
+                             , dreg =                        DM(Ia, <data6>) ;
+                                                             PM(Ic, <data6>) ;
+
+                             , dreg =                        DM(<data6>, Ia) ;
+                                                             PM(<data6>, Ic) ;
+
+
+  Function (SISD)
+  In SISD mode, the Type 4 instruction provides access between data or
+  program memory and the register file. The specified I register addresses
+  data or program memory. The I value is either pre-modified (data order, I)
+  or post-modified (I, data order) by the specified immediate data. If it is
+  post-modified, the I register is updated with the modified value. If a com-
+  pute operation is specified, it is performed in parallel with the data access.
+  If a condition is specified, it affects the entire instruction. For more infor-
+  mation on register restrictions, see the “Data Address Generators” chapter
+  of the ADSP-21160 SHARC DSP Hardware Reference.
+
+  Function (SIMD)
+  In SIMD mode, the Type 4 instruction provides the same access between
+  data or program memory and the register file as is available in SISD mode,
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                   3 - 13
+Group I Instructions
+
+
+
+
+   but provides the operation simultaneously for the X and Y processing
+   elements.
+   The X element uses the specified I register to address data or program
+   memory. The I value is either pre-modified (data, I order) or post-modi-
+   fied (I, data order) by the specified immediate data. The Y element adds
+   one to the specified I register (before pre-modify or post-modify) to
+   address data or program memory. If the broadcast read bits—BDCST1 (for
+   I1) or BDCST9 (for I9)—are set, the Y element uses the specified I and M
+   registers without adding one. If the I value post-modified, the I register is
+   updated with the modified value from the specified M register. The
+   optional (LW) in this syntax lets you specify Long Word addressing, over-
+   riding default addressing from the memory map.
+   For the data register, the X element uses the specified Dreg register, and
+   the Y element uses the corresponding complementary register (Cdreg). For
+   a list of complementary registers, see Table 2-10 on page 2-31.
+   If a compute operation is specified, it is performed simultaneously on the
+   X and Y processing elements in parallel with the data access. If a condi-
+   tion is specified, it affects the entire instruction, not just the
+   computation. The instruction is executed in a processing element if the
+   specified condition tests true in that element independent of the condi-
+   tion result for the other element.
+
+
+
+
+3 - 14     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                               Compute & Move
+
+
+
+
+The following table uses pseudo code to compare the Type 4 instruction’s
+explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+IF PEx COND compute                 , DM(Ia, <data6>)      = dreg ;
+                                    , PM(Ic, <data6>)
+
+                                    , DM(<data6>, Ia)      = dreg ;
+                                    , PM(<data6>, Ic)
+
+                              , dreg =                           DM(Ia, <data6>) ;
+                                                                 PM(Ic, <data6>) ;
+
+                              , dreg =                           DM(<data6>, Ia) ;
+                                                                 PM(<data6>, Ic) ;
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+IF PEy COND compute                      , DM(Ia+1, 0)     = cdreg ;
+                                         , PM(Ic+1, 0)
+
+                                   , DM(<data6>+1, Ia)     = cdreg ;
+                                   , PM(<data6>+1, Ic)
+
+                              , cdreg =                               DM(Ia+1, 0) ;
+                                                                      PM(Ic+1, 0) ;
+
+                              , cdreg =                         DM(<data6>+1, Ia) ;
+                                                                PM(<data6>+1, Ic) ;
+
+
+
+! Do not use the pseudo code above as instruction syntax
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                          3 - 15
+Group I Instructions
+
+
+
+
+   Examples
+         IF FLAG0_IN F1=F5*F12, F11=PM(I10,6);
+         R12=R3 AND R1, DM(6,I1)=R6;
+
+   When the ADSP-21160 is in SISD, the computation and program mem-
+   ory read in the first instruction are performed in PEx if the condition’s
+   outcome is true. The second instruction stores the result of the logical
+   AND in R12 and writes the value within R6 into data memory.
+   When the ADSP-21160 is in SIMD, the condition is evaluated on each
+   processing element, PEx and PEy, independently. The computation and
+   program memory read execute on both PE’s, either one PE, or neither PE
+   dependent on the outcome of the condition. If the condition is true in
+   PEx, the computation is performed, and the result is stored in register F1,
+   and the program memory value is read into register F11. If the condition is
+   true in PEy, the computation is performed, the result is stored in register
+   SF1, and the program memory value is read into register SF11.
+
+         If FLAG0_IN F1=F5*F12, F11=PM(I9,3);
+
+   When the ADSP-21160 is in broadcast from the BDCST9 bit is set in the
+   MODE1 system register and the condition tests true, the computation is per-
+   formed, the result is stored in register F1, and the program memory value
+   is read into register F11 via the I9 register from DAG2. SF11 is also loaded
+   with the same value from program memory as F11.
+
+
+
+
+3 - 16      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                              Compute & Move
+
+
+
+
+       Type 4 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+    011     0      I        G D U              COND                       DATA                DREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10                    9   8   7   6   5   4   3   2   1   0
+
+
+                                        COMPUTE
+
+
+
+Bits              Description
+
+COND              Specifies the test condition; if omitted, COND is TRUE
+
+D                 Selects the access Type (read or write).
+
+G                 Selects data memory or program memory.
+
+DREG              Specifies the register file location.
+
+I                 Specifies the I register.
+
+DATA              Specifies a 6-bit, twos-complement modify value.
+
+U                 Selects either pre-modify without update or post-modify with update.
+
+COMPUTE           Defines a compute operation to be performed in parallel with the data access; if
+                  omitted, this is a NOP
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                                    3 - 17
+Group I Instructions
+
+
+
+
+Type 5: Compute, ureg«···»ureg | Xdreg<->Ydreg
+   Transfer between two universal registers or swap between a data register in
+   each processing element, optional condition, optional compute operation
+
+   Syntax
+
+    IF COND compute,                 ureg1 = ureg2       ;
+
+                                    X dreg <-> Y dreg
+
+
+   Function (SISD)
+   In SISD mode, the Type 5 instruction provides transfer (=) from one uni-
+   versal register to another or provides a swap (<->) between a data register
+   in the X processing element and a data register in the Y processing ele-
+   ment. If a compute operation is specified, it is performed in parallel with
+   the data access. If a condition is specified, it affects the entire instruction.
+
+   Function (SIMD)
+   In SIMD mode, the Type 5 instruction provides the same transfer (=)
+   from one register to another as is available in SISD mode, but provides
+   this operation simultaneously for the X and Y processing elements. The
+   swap (<->) operation does the same operation in SISD and SIMD modes;
+   no extra swap operation occurs in SIMD mode.
+   In the transfer (=), the X element transfers between the universal registers
+   Ureg1 and Ureg2, and the Y element transfers between the complemen-
+   tary universal registers Cureg1 and Cureg2. For a list of complementary
+   registers, see Table 2-10 on page 2-31.
+   If a compute operation is specified, it is performed simultaneously on the
+   X and Y processing elements in parallel with the transfer. If a condition is
+   specified, it affects the entire instruction. The instruction is executed in a
+
+
+
+
+3 - 18      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                Compute & Move
+
+
+
+
+processing element if the specified condition tests true in that element
+independent of the condition result for the other element.
+The following table uses pseudo code to compare the Type 5 instruction’s
+explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+IF PEx COND compute,                  ureg1 = ureg2         ;
+
+                                     X dreg <-> Y dreg
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+IF PEy COND compute,                 cureg1 = cureg2        ;
+
+                                  {no implicit operation}
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    IF TF MRF=R2*R6(SSFR), M4=R0;
+    LCNTR=L7;
+    R0 <-> S1;
+
+When the ADSP-21160 is in SISD, the condition in the first instruction is
+evaluated in the PEx processing element. If the condition is true, MRF is
+loaded with the result of the computation and a register transfer occurs
+between R0 and M4. The second instruction initializes the loop counter
+independent of the outcome of the first instruction’s condition. The third
+instruction swaps the register contents between R0 and S1.
+When the ADSP-21160 is in SIMD, the condition is evaluated on each
+processing element, PEx and PEy, independently. The computation exe-
+cutes on both PE’s, either one PE, or neither PE dependent on the
+outcome of the condition. For the register transfer to complete, the condi-
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                   3 - 19
+Group I Instructions
+
+
+
+
+   tion must be satisfied in both PEx and PEy. The second instruction
+   initializes the loop counter independent of the outcome of the first
+   instruction’s condition. The third instruction swaps the register contents
+   between R0 and S1—the SISD and SIMD swap operation is the same.
+
+   Type 5 Opcode (Ureg = Ureg transfer)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+   011    1   0   SRC UREG          COND         SU                  DEST UREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3    2   1    0
+
+
+                               COMPUTE
+
+
+
+   Type 5 Opcode (X Dreg <-> Y Dreg swap)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+   011    1   1      Y DREG         COND                                      X DREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3    2   1    0
+
+
+                               COMPUTE
+
+
+
+
+3 - 20    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                        Compute & Move
+
+
+
+
+Bits          Description
+
+COND          Specifies the test condition; if omitted, COND is TRUE
+
+SRC UREG      Identifies the universal register source. (highest 5 bits of register code)
+
+SU            Identifies the universal register source. (lowest 2 bits of register code)
+
+DEST UREG     Identifies the universal register destination.
+
+Y DREG        Identifies the PEy data registers for swap (must appear to right of swap operator).
+
+X DREG        Identifies the PEx data register for swap (must appear to left of swap operator).
+
+COMPUTE       Defines a compute operation to be performed in parallel with the data transfer; if
+              omitted, this is a NOP
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                                  3 - 21
+Group I Instructions
+
+
+
+
+Type 6: Immediate Shift, dreg«···»DM | PM
+   Immediate shift operation, optional condition, optional transfer between
+   data or program memory and register file
+
+   Syntax
+
+    IF COND shiftimm         , DM(Ia, Mb)              = dreg ;
+                             , PM(Ic, Md)
+
+                             , dreg =                 DM(Ia, Mb) ;
+                                                      PM(Ic, Md) ;
+
+
+   Function (SISD)
+   In SISD mode, the Type 6 instruction provides an immediate shift, which
+   is a shifter operation that takes immediate data as its Y-operand. The
+   immediate data is one 8-bit value or two 6-bit values, depending on the
+   operation. The X-operand and the result are register file locations. For
+   more information on shifter operations, see “Shifter Operations” on
+   page 7-64. For more information on register restrictions, see the “Data
+   Address Generators” chapter of the ADSP-21160 SHARC DSP Hardware
+   Reference.
+   If an access to data or program memory from the register file is specified,
+   it is performed in parallel with the shifter operation. The I register
+   addresses data or program memory. The I value is post-modified by the
+   specified M register and updated with the modified value. If a condition
+   is specified, it affects the entire instruction.
+
+   Function (SIMD)
+   In SIMD mode, the Type 6 instruction provides the same immediate shift
+   operation as is available in SISD mode, but provides this operation simul-
+   taneously for the X and Y processing elements.
+
+
+
+
+3 - 22      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Compute & Move
+
+
+
+
+If an access to data or program memory from the register file is specified,
+it is performed simultaneously on the X and Y processing elements in par-
+allel with the shifter operation.
+The X element uses the specified I register to address data or program
+memory. The I value is post-modified by the specified M register and
+updated with the modified value.The Y element adds one to the specified I
+register to address data or program memory. If the broadcast read bits—
+BDCST1 (for I1) or BDCST9 (for I9)—are set, the Y element uses the speci-
+fied I and M registers without adding one.
+If a condition is specified, it affects the entire instruction. The instruction
+is executed in a processing element if the specified condition tests true in
+that element independent of the condition result for the other element.
+The following table uses pseudo code to compare the Type 6 instruction’s
+explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+IF PEx COND shiftimm          , DM(Ia, Mb)                 = dreg ;
+                              , PM(Ic, Md)
+
+                              , dreg =                     DM(Ia, Mb) ;
+                                                           PM(Ic, Md) ;
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+IF PEy COND shiftimm          , DM(Ia+1, 0)                = cdreg ;
+                              , PM(Ic+1, 0)
+
+                              , cdreg =                    DM(Ia+1, 0) ;
+                                                           PM(Ic+1, 0) ;
+
+
+
+! Do not use the pseudo code above as instruction syntax
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                   3 - 23
+Group I Instructions
+
+
+
+
+   Examples
+         IF GT R2 = LSHIFT R6 BY 0x4, DM(I4,M4)=R0;
+         IF NOT SZ R3 = FEXT R1 BY 8:4;
+
+   When the ADSP-21160 is in SISD, the computation and data memory
+   write in the first instruction are performed in PEx if the condition’s out-
+   come is true. In the second instruction, register R3 is loaded with the result
+   of the computation if the outcome of the condition is true.
+   When the ADSP-21160 is in SIMD, the condition is evaluated on each
+   processing element, PEx and PEy, independently. The computation and
+   data memory write executes on both PE’s, either one PE, or neither PE
+   dependent on the outcome of the condition. If the condition is true in
+   PEx, the computation is performed, the result is stored in register R2, and
+   the data memory value is written from register R0. If the condition is true
+   in PEy, the computation is performed, the result is stored in register S2,
+   and the value within S0 is written into data memory. The second instruc-
+   tion’s condition is also evaluated on each processing element, PEx and
+   PEy, independently. If the outcome of the condition is true, register R3 is
+   loaded with the result of the computation on PEx, and register S3 is
+   loaded with the result of the computation on PEy.
+         R2 = LSHIFT R6 BY 0x4, F3=DM(I1,M3);
+
+   When the ADSP-21160 is in broadcast from the BDCST1 bit being set in
+   the MODE1 system register, the computation is performed, the result is
+   stored in R2, and the data memory value is read into register F3 via the I1
+   register from DAG1. SF3 is also loaded with the same value from data
+   memory as F3.
+
+
+
+
+3 - 24      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Compute & Move
+
+
+
+
+    Type 6 Opcode (with data access)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+    100    0        I     M        COND           G D         DATAEX           DREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10    9   8   7   6   5    4   3   2   1   0
+
+
+0         SHIFTOP              DATA                   RN               RX
+
+
+
+    Type 6 Opcode (without data access)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+    000         00010              COND                       DATAEX
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10    9   8   7   6   5    4   3   2   1   0
+
+
+0         SHIFTOP              DATA                   RN               RX
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference                      3 - 25
+Group I Instructions
+
+
+
+
+Bits          Description
+
+ COND         Specifies the test condition; if omitted, COND is TRUE
+
+ SHIFTOP      Specifies the shifter operation. For more information, see “Shifter Operations” on
+              page 7-64.
+
+ DATA         Specifies an 8-bit immediate shift value. For shifter operations requiring two 6-bit
+              values (a shift value and a length value), the DATAEX field adds 4 MSBs to the
+              DATA field, creating a 12-bit immediate value. The six LSBs are the shift value,
+              and the six MSBs are the length value.
+
+ D            Selects the access Type (read or write) if a memory access is specified.
+
+ G            Selects data memory or program memory.
+
+ DREG         Specifies the register file location.
+
+ I            Specifies the I register, which is post-modified and updated by the M register.
+
+ M            Identifies the M register for post-modify.
+
+
+
+
+3 - 26     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                           Compute & Move
+
+
+
+
+Type 7: Compute, modify
+  Index register modify, optional condition, optional compute operation
+
+  Syntax
+
+  IF COND compute            , MODIFY                           (Ia, Mb) ;
+                                                                (Ic, Md) ;
+
+
+  Function (SISD)
+  In SISD mode, the Type 7 instruction provides an update of the specified
+  I register by the specified M register. If a compute operation is specified, it
+  is performed in parallel with the data access. If a condition is specified, it
+  affects the entire instruction. For more information on register restric-
+  tions, see the “Data Address Generators” chapter of the ADSP-21160
+  SHARC DSP Hardware Reference.
+
+  !        If the DAG’s Lx and Bx registers that correspond to Ia or Ic are set
+           up for circular bufferring, the Modify operation always executes cir-
+           cular buffer wrap around, independent of the state of the CBUFEN bit.
+
+  Function (SIMD)
+  In SIMD mode, the Type 7 instruction provides the same update of the
+  specified I register by the specified M register as is available in SISD
+  mode, but provides additional features for the optional compute operation.
+  If a compute operation is specified, it is performed simultaneously on the
+  X and Y processing elements in parallel with the transfer. If a condition is
+  specified, it affects the entire instruction. The instruction is executed in a
+  processing element if the specified condition tests true in that element
+  independent of the condition result for the other element.
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                   3 - 27
+Group I Instructions
+
+
+
+
+   The following table uses pseudo code to compare the Type 7 instruction’s
+   explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+    IF PEx COND compute           , MODIFY                              (Ia, Mb) ;
+                                                                        (Ic, Md) ;
+
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+    IF PEy COND compute                         {no implied MODIFY operation}
+
+
+
+    ! Do not use the pseudo code above as instruction syntax
+   Examples
+         IF NOT FLAG2_IN R4=R6*R12(SUF), MODIFY(I10,M8);
+         IF NOT LCE MODIFY(I3,M1);
+
+   When the ADSP-21160 is in SISD, the computation and index register
+   modify in the first instruction are performed in PEx if the condition’s out-
+   come is true. In the second instruction, an index register modification
+   occurs if the outcome of the condition is true.
+   When the ADSP-21160 is in SIMD, the condition in the first instruction
+   is evaluated on each processing element, PEx and PEy, independently.
+   The computation executes on both PE’s, either PE, or neither PE depen-
+   dent on the outcome of the condition. If the condition is true in PEx, the
+   computation is performed, and the result is stored in R4. If the condition
+   is true in PEy, the computation is performed, and the result is stored in
+   S4. The index register modify operation occurs based on the logical
+   OR’ing of the outcome of the conditions tested on both PE’s. In the sec-
+   ond instruction, the index register modify also occurs based on the logical
+   OR’ing of the outcomes of the conditions tested on both PE’s. Because
+   both threads of a SIMD sequence may be dependent on a single DAG
+   index value, either thread needs to be able to cause a modify of the index.
+
+
+
+
+3 - 28      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                     Compute & Move
+
+
+
+
+    Type 7 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+    000      00100               G        COND               I           M
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10          9   8   7    6   5   4   3   2   1    0
+
+
+                                     COMPUTE
+
+
+
+Bits          Description
+
+COND          Specifies the test condition; if omitted, COND is TRUE
+
+G             Selects DAG1 or DAG2.
+
+I             Specifies the I register.
+
+M             Specifies the M register.
+
+COMPUTE       Defines a compute operation to be performed in parallel with the data access; if
+              omitted, this is a NOP
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                 3 - 29
+Group I Instructions
+
+
+
+
+3 - 30   ADSP-21160 SHARC DSP Instruction Set Reference
+

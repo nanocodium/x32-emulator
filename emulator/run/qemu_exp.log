@@ -1,0 +1,26 @@
+sdhci_capareg ADMA2: 0
+sdhci_capareg ADMA1: 0
+sdhci_capareg 64-bit system bus (v3): 0
+sdhci_capareg Timeout (KHz): 0
+sdhci_capareg Base (KHz): 0
+sdhci_capareg max block length: 2048
+sdhci_capareg high speed: 1
+sdhci_capareg SDMA: 1
+sdhci_capareg suspend/resume: 1
+sdhci_capareg 3.3v: 1
+sdhci_capareg 3.0v: 1
+sdhci_capareg 1.8v: 1
+sdhci_capareg ADMA2: 0
+sdhci_capareg ADMA1: 0
+sdhci_capareg 64-bit system bus (v3): 0
+sdhci_capareg Timeout (KHz): 0
+sdhci_capareg Base (KHz): 0
+sdhci_capareg max block length: 2048
+sdhci_capareg high speed: 1
+sdhci_capareg SDMA: 1
+sdhci_capareg suspend/resume: 1
+sdhci_capareg 3.3v: 1
+sdhci_capareg 3.0v: 1
+sdhci_capareg 1.8v: 1
+sdhci_set_inserted card state changed: eject
+sdhci_set_inserted card state changed: insert

@@ -1,0 +1,508 @@
+5 IMMEDIATE MOVE
+  Figure 5-0.
+  Table 5-0.
+  Listing 5-0.
+
+
+
+
+Group III Instructions
+  The immediate move instructions in the Group III set of instructions
+  specify a register-to-memory data moves. Group III instructions include
+  the following:
+     • “Type 14: Ureg«···»DM | PM (direct addressing)” on page 5-2
+         Transfer between data or program memory and universal register,
+         direct addressing, immediate address
+     • “Type 15: Ureg«···»DM | PM (indirect addressing)” on page 5-5
+         Transfer between data or program memory and universal register,
+         indirect addressing, immediate modifier
+     • “Type 16: Immediate data···»DM | PM” on page 5-9
+         Immediate data write to data or program memory
+     • “Type 17: Immediate data···»Ureg” on page 5-12
+         Immediate data write to universal register
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference           5-1
+Group III Instructions
+
+
+
+
+Type 14: Ureg«···»DM | PM (direct addressing)
+   Transfer between data or program memory and universal register, direct
+   addressing, immediate address
+
+   Syntax
+
+            DM(<addr32>)     = ureg (LW);
+            PM(<addr32>)
+
+   ureg =                            DM(<addr32>) (LW);
+                                     PM(<addr32>) (LW);
+
+
+   Function (SISD)
+   In SISD mode, the Type 14 instruction sets up an access between data or
+   program memory and a universal register, with direct addressing. The
+   entire data or program memory address is specified in the instruction.
+   Addresses are 32 bits wide (0 to 2 32–1). The optional (LW) in this syntax
+   lets you specify Long Word addressing, overriding default addressing
+   from the memory map.
+
+   Function (SIMD)
+   In SIMD mode, the Type 14 instruction provides the same access between
+   data or program memory and a universal register, with direct addressing,
+   as is available in SISD mode, except that addressing differs slightly, and
+   the transfer occurs in parallel for the X and Y processing elements.
+   For the memory access in SIMD mode, the X processing element uses the
+   specified 32-bit address to address memory. The Y element adds one to
+   the specified 32-bit address to address memory.
+   For the universal register, the X element uses the specified Ureg, and the Y
+   element uses the complementary register (Cureg) that corresponds to the
+   Ureg register specified in the instruction. For a list of complementary reg-
+
+
+
+5-2         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Immediate Move
+
+
+
+
+isters, see Table 2-10 on page 2-31. Note that only the Cureg subset
+registers which have complimentary registers are effected by SIMD mode.
+The following table uses pseudo code to compare the Type 14 instruc-
+tion’s explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+         DM(<addr32>)         = ureg (LW);
+          PM(<addr32>)
+
+ureg =                                 DM(<addr32>) (LW);
+                                       PM(<addr32>) (LW);
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+      DM(<addr32>+1)          = cureg (LW);
+      PM(<addr32>+1)
+
+cureg =                               DM(<addr32>+1) (LW);
+                                      PM(<addr32>+1) (LW);
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    DM(temp)=MODE1;    {temp is a program label}
+    WAIT=PM(0x489060);
+
+When the ADSP-21160 is in SISD, the first instruction performs a direct
+memory write of the value in the MODE1 register into data memory with the
+data memory destination address specified by the program label, temp.
+The second instruction initializes the WAIT register with the value found in
+the specified address in program memory. Because of the register selec-
+tions in this example, these two instructions operate the same in SIMD
+and SISD mode. The MODE1 (SYSCON) and WAIT (IOP) registers are not
+included Cureg subset, so they do not operate differently in SIMD mode.
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                5-3
+Group III Instructions
+
+
+
+
+     Type 14 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+     000     100        G D      L             UREG                              ADDR
+                                                                              (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10                     9   8   7   6   5   4   3   2    1   0
+
+
+                                             ADDR
+                                         (lower 24-bits)
+
+
+Bits               Description
+
+ D                 Selects the access Type (read or write).
+
+ G                 Selects the memory Type (data or program).
+
+ L                 Forces a long word (LW) access when address is in normal word address range
+
+ UREG              Specifies the number of a universal register.
+
+ ADDR              Contains the immediate address value.
+
+
+
+
+5-4        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Immediate Move
+
+
+
+
+Type 15: Ureg«···»DM | PM (indirect addressing)
+  Transfer between data or program memory and universal register, indirect
+  addressing, immediate modifier
+
+  Syntax
+
+           DM(<data32>, Ia)   = ureg                          (LW);
+           PM(<data32>, Ic)
+
+  ureg =                               DM(<data32>, Ia)       (LW);
+                                       PM(<data32>, Ic)
+
+
+  Function (SISD)
+  In SISD mode, the Type 15 instruction sets up an access between data or
+  program memory and a universal register, with indirect addressing using I
+  registers. The I register is pre-modified with an immediate value specified
+  in the instruction. The I register is not updated. Address modifiers are 32
+  bits wide (0 to 232–1). The Ureg may not be from the same DAG (i.e.
+  DAG1 or DAG2) as Ia/Mb or Ic/Md. For more information on register
+  restrictions, see the “Data Address Generators” chapter of the
+  ADSP-21160 SHARC DSP Hardware Reference. The optional (LW) in this
+  syntax lets you specify Long Word addressing, overriding default address-
+  ing from the memory map.
+
+  Function (SIMD)
+  In SIMD mode, the Type 15 instruction provides the same access between
+  data or program memory and a universal register, with indirect addressing
+  using I registers, as is available in SISD mode, except that addressing dif-
+  fers slightly, and the transfer occurs in parallel for the X and Y processing
+  elements.
+  The X processing element uses the specified I register—pre-modified with
+  an immediate value—to address memory. The Y processing element adds
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference             5-5
+Group III Instructions
+
+
+
+
+   one to the pre-modified I value to address memory. The I register is not
+   updated.
+   The Ureg specified in the instruction is used for the X processing element
+   transfer and may not be from the same DAG (i.e. DAG1 or DAG2) as
+   Ia/Mb or Ic/Md. The Y element uses the complementary register (Cureg)
+   that correspond to the Ureg register specified in the instruction. For a list
+   of complementary registers, see Table 2-10 on page 2-31. Note that only
+   the Cureg subset registers which have complimentary registers are effected
+   by SIMD mode. For more information on register restrictions, see the
+   “Data Address Generators” chapter of the ADSP-21160 SHARC DSP
+   Hardware Reference.
+   The following table uses pseudo code to compare the Type 15 instruc-
+   tion’s explicit and implicit operations in SIMD mode.
+
+   SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+            DM(<data32>, Ia)       = ureg                           (LW);
+            PM(<data32>, Ic)
+
+   ureg =                                     DM(<data32>, Ia)      (LW);
+                                              PM(<data32>, Ic)
+
+
+   SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+         DM(<data32>+1, Ia)        = cureg                          (LW);
+         PM(<data32>+1, Ic)
+
+   cureg =                                   DM(<data32>+1, Ia)     (LW);
+                                             PM(<data32>+1, Ic)
+
+
+
+   ! Do not use the pseudo code above as instruction syntax
+
+
+
+
+5-6         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                        Immediate Move
+
+
+
+
+Examples
+   DM(24,I5)=TCOUNT;
+   USTAT1=PM(offs,I13);        {"offs" is a user-defined constant}
+
+When the ADSP-21160 is in SISD, the first instruction performs a data
+memory write, using indirect addressing and the Ureg timer register,
+TCOUNT. The DAG1 register I5 is pre-modified with the immediate value
+of 24. The I5 register is not updated after the memory access occurs. The
+second instruction performs a program memory read, using indirect
+addressing and the system register, USTAT1. The DAG2 register I13 is
+pre-modified with the immediate value of the defined constant, offs. I13
+is not updated after the memory access occurs.
+Because of the register selections in this example, the first instruction in
+this example operates the same in SIMD and SISD mode. The TCOUNT
+(timer) register is not included in the Cureg subset, and therefore the first
+instruction operates the same in SIMD and SISD mode.
+The second instruction operates differently in SIMD. The USTAT1 (sys-
+tem) register is included in the Cureg subset, so a program memory
+read—using indirect addressing and the system register, USTAT1 and its
+complimentary register USTAT2—are performed in parallel on PEx and
+PEy respectively. The DAG2 register I13 is pre-modified with the imme-
+diate value of the defined constant, offs, to address memory on PEx. This
+same pre-modified value in I13 is skewed by 1 to address memory on PEy.
+I13 is not updated after the memory access occurs in SIMD mode.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference               5-7
+Group III Instructions
+
+
+
+
+     Type 15 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+     101   G     I       D    L             UREG                              DATA
+                                                                           (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10                  9   8   7   6   5   4   3   2    1   0
+
+
+                                          DATA
+                                      (lower 24-bits)
+
+
+Bits           Description
+
+ D              Selects the access Type (read or write).
+
+ G              Selects the memory Type (data or program).
+
+ L              Forces a long word (LW) access when address is in normal word address range
+
+ UREG           Specifies the number of a universal register.
+
+ DATA           Specifies the immediate modify value for the I register.
+
+
+
+
+5-8        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                         Immediate Move
+
+
+
+
+Type 16: Immediate data···»DM | PM
+  Immediate data write to data or program memory
+
+  Syntax
+
+           DM(Ia, Mb)       = <data32> ;
+           PM(Ic, Md)
+
+
+  Function (SISD)
+  In SISD mode, the Type 16 instruction sets up a write of 32-bit immedi-
+  ate data to data or program memory, with indirect addressing. The data is
+  placed in the most significant 32 bits of the 40-bit memory word. The
+  least significant 8 bits are loaded with 0s. The I register is post-modified
+  and updated by the specified M register.
+
+  Function (SIMD)
+  In SIMD mode, the Type 16 instruction provides the same write of 32-bit
+  immediate data to data or program memory, with indirect addressing, as is
+  available in SISD mode, except that addressing differs slightly, and the
+  transfer occurs in parallel for the X and Y processing elements.
+  The X processing element uses the specified I register to address memory.
+  The Y processing element adds one to the I register to address memory.
+  The I register is post-modified and updated by the specified M register.
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference              5-9
+Group III Instructions
+
+
+
+
+   The following table uses pseudo code to compare the Type 16 instruc-
+   tion’s explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+             DM(Ia, Mb)           = <data32> ;
+             PM(Ic, Md)
+
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+            DM(Ia+1, 0)           = <data32> ;
+             PM(Ic+1, 0)
+
+
+
+    ! Do not use the pseudo code above as instruction syntax
+   Examples
+         DM(I4,M0)=19304;
+         PM(I14,M11)=count;          {count is user-defined constant}
+
+   When the ADSP-21160 is in SISD, the two immediate memory writes are
+   performed on PEx. The first instruction writes to data memory and the
+   second instruction writes to program memory. DAG1 and DAG2 are used
+   to indirectly address the locations in memory to which values are written.
+   I4 and I14 are post-modified and updated by M0 and M11 respectively.
+
+   When the ADSP-21160 is in SIMD, the two immediate memory writes
+   are performed in parallel on PEx and PEy. The first instruction writes to
+   data memory and the second instruction writes to program memory.
+   DAG1 and DAG2 are used to indirectly address the locations in memory
+   to which values are written. I4 and I14 are post-modified and updated by
+   M0 and M11 respectively.
+
+
+
+
+5 - 10      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                            Immediate Move
+
+
+
+
+    Type 16 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+    100   1      I            M           G                                    DATA
+                                                                            (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10                   9   8   7   6   5   4   3   2    1    0
+
+
+                                              DATA
+                                          (lower 24-bits)
+
+
+Bits            Description
+
+I               Selects the I register.
+
+M               Selects the M register.
+
+G               Selects the memory (data or program).
+
+DATA            Specifies the 32-bit immediate data.
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                                     5 - 11
+Group III Instructions
+
+
+
+
+Type 17: Immediate data···»Ureg
+   Immediate data write to universal register
+
+   Syntax
+
+    ureg = <data32> ;
+
+
+   Function (SISD)
+   In SISD mode, the Type 17 instruction writes 32-bit immediate data to a
+   universal register. If the register is 40 bits wide, the data is placed in the
+   most significant 32 bits, and the least significant 8 bits are loaded with 0s.
+
+   Function (SIMD)
+   In SIMD mode, the Type 17 instruction provides the same write of 32-bit
+   immediate data to universal register as is available in SISD mode, but pro-
+   vides parallel writes for the X and Y processing elements.
+   The X element uses the specified Ureg, and the Y element uses the com-
+   plementary Cureg. Note that only the Cureg subset registers which have
+   complimentary registers are effected by SIMD mode. For a list of comple-
+   mentary registers, see Table 2-10 on page 2-31.
+   The following table uses pseudo code to compare the Type 17 instruc-
+   tion’s explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+    ureg = <data32> ;
+
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+    cureg = <data32> ;
+
+
+
+    ! Do not use the pseudo code above as instruction syntax
+
+5 - 12      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                           Immediate Move
+
+
+
+
+   Examples
+         ASTATx=0x0;
+         M15=mod1;   {mod1 is user-defined constant}
+
+   When the ADSP-21160 is in SISD, the two instructions load immediate
+   values into the specified registers.
+   Because of the register selections in this example, the second instruction in
+   this example operates the same in SIMD and SISD mode. The ASTATx
+   (system) register is included in the Cureg subset. In the first instruction,
+   the immediate data write to the system register ASTATx and its complimen-
+   tary register ASTATy are performed in parallel on PEx and PEy respectively.
+   In the second instruction, the M15 register is not included in the Cureg
+   subset. So, the second instruction operates the same in SIMD and SISD
+   mode.
+
+   Type 17 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000         01111          0             UREG                              DATA
+                                                                           (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10               9   8   7   6      5   4   3   2    1    0
+
+
+                                          DATA
+                                      (lower 24-bits)
+
+
+Bits            Description
+
+UREG            Specifies the number of a universal register.
+
+DATA            Specifies the immediate modify value for the I register.
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                                     5 - 13
+Group III Instructions
+
+
+
+
+5 - 14   ADSP-21160 SHARC DSP Instruction Set Reference
+

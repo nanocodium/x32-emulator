@@ -1,0 +1,5 @@
+ldr at 80037ac8 -> [80037ae0] = 80171918
+ldr at 80037ad0 -> [80037ae4] = 801718f0
+== direct BL callers of 80037ac4 ==
+  BL 800087e4
+== data refs to 80037ac4 (first 20) ==

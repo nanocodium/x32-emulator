@@ -1,0 +1,4 @@
+size 934576 blocks 1825
+rev 'X18/XR18:X18/XR18:'
+nfiles 0 pack 0
+ver ok 0

@@ -1,0 +1,66 @@
+== words 8014bae0-8014bb60 ==
+  8014bae0: 000002c7
+  8014bae4: 000003fd
+  8014bae8: 00000533
+  8014baec: 00000669
+  8014baf0: 0000079f
+  8014baf4: 000008d5
+  8014baf8: 00000000
+  8014bafc: 00000000
+  8014bb00: 80015dc8  <-- code ptr?
+  8014bb04: 80030b14  <-- code ptr?
+  8014bb08: 80015dcc  <-- code ptr?
+  8014bb0c: 80015dd0  <-- code ptr?
+  8014bb10: 00000000
+  8014bb14: 00000000
+  8014bb18: 80015dd4  <-- code ptr?
+  8014bb1c: 80030b2c  <-- code ptr?
+  8014bb20: 80037614  <-- code ptr?
+  8014bb24: 80015ea8  <-- code ptr?
+  8014bb28: 00000000
+  8014bb2c: 00000000
+  8014bb30: 80015dd8  <-- code ptr?
+  8014bb34: 80030b44  <-- code ptr?
+  8014bb38: 80036edc  <-- code ptr?
+  8014bb3c: 80015e6c  <-- code ptr?
+  8014bb40: 3889421f
+  8014bb44: 38956593
+  8014bb48: 3809421f
+  8014bb4c: 3889421f
+  8014bb50: 38956593
+  8014bb54: 3809421f
+  8014bb58: 3889421f
+  8014bb5c: 38956593
+==== 80037a80-80037b00 ====
+80037a80: str      r2, [r0, #4]
+80037a84: bx       lr
+80037a88: andshi   fp, r4, r0, lsl #22
+80037a8c: push     {r4, lr}
+80037a90: mov      r4, r0
+80037a94: bl       #0x80037a74
+80037a98: ldr      r3, [pc, #0xc]
+80037a9c: str      r3, [r4]
+80037aa0: mov      r0, r4
+80037aa4: pop      {r4, lr}
+80037aa8: bx       lr
+80037aac: andshi   fp, r4, r8, lsl fp
+80037ab0: ldr      r3, [r0, #4]
+80037ab4: cmp      r3, #0
+80037ab8: ldrne    r0, [r3, r1, lsl #2]
+80037abc: moveq    r0, #0
+80037ac0: bx       lr
+80037ac4: push     {r4, lr}
+80037ac8: ldr      r0, [pc, #0x10]
+80037acc: bl       #0x80036edc
+80037ad0: ldr      r0, [pc, #0xc]
+80037ad4: bl       #0x80037614
+80037ad8: pop      {r4, lr}
+80037adc: bx       lr
+80037ae0: andshi   r1, r7, r8, lsl sb
+80037ae4: ldrshhi  r1, [r7], -r0
+80037ae8: push     {r4, lr}
+80037aec: ldr      r4, [pc, #0x1c]
+80037af0: mov      r0, r4
+80037af4: bl       #0x80037a74
+80037af8: ldr      r3, [pc, #0x14]
+80037afc: str      r3, [r4]

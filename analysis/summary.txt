@@ -1,0 +1,1818 @@
+2 INSTRUCTION SUMMARY
+ Figure 2-0.
+ Table 2-0.
+ Listing 2-0.
+
+
+
+
+Overview
+ This instruction set summary provides a syntax summary for each instruc-
+ tion and includes a cross reference to each instruction’s reference page.
+ The following summary topics appear in this chapter:
+    • “Compute and Move/Modify Summary” on page 2-2
+    • “Program Flow Control Summary” on page 2-4
+    • “Immediate Move Summary” on page 2-6
+    • “Miscellaneous Operations Summary” on page 2-7
+    • “Register Types Summary” on page 2-9
+    • “Memory Addressing Summary” on page 2-17
+    • “Instruction Set Notation Summary” on page 2-18
+    • “Universal Register Codes” on page 2-28
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference           2-1
+Compute and Move/Modify Summary
+
+
+
+
+Compute and Move/Modify Summary
+   Compute and move/modify instructions are classed as Group I instruc-
+   tions, and they provide math, conditional, memory/register access
+   services. The series of tables that follow summarize the Group I instruc-
+   tions. For a complete description of these instructions, see the noted
+   pages.
+
+“Type 1: Compute, Dreg«···»DM | Dreg«···»PM” on page 3-3
+
+    compute           , DM(Ia, Mb) = dreg1                , PM(Ic, Md) = dreg2       ;
+                      , dreg1 = DM(Ia, Mb)                , dreg2 = PM(Ic, Md)
+
+
+“Type 2: Compute” on page 3-6
+
+    IF COND compute ;
+
+
+“Type 3: Compute, ureg«···»DM | PM, register modify” on page 3-8
+
+    IF COND compute                        , DM(Ia, Mb)              = ureg (LW);
+                                           , PM(Ic, Md)
+
+                                           , DM(Mb, Ia)              = ureg (LW);
+                                           , PM(Md, Ic)
+
+                                , ureg =                          DM(Ia, Mb) (LW);
+                                                                  PM(Ic, Md) (LW);
+
+                                , ureg =                          DM(Mb, Ia) (LW);
+                                                                  PM(Md, Ic) (LW);
+
+
+
+
+2-2       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                     Instruction Summary
+
+
+
+
+“Type 4: Compute, dreg«···»DM | PM, data modify” on page 3-13
+
+    IF COND compute             , DM(Ia, <data6>)    = dreg ;
+                                , PM(Ic, <data6>)
+
+                                , DM(<data6>, Ia)    = dreg ;
+                                , PM(<data6>, Ic)
+
+                          , dreg =                         DM(Ia, <data6>) ;
+                                                           PM(Ic, <data6>) ;
+
+                          , dreg =                         DM(<data6>, Ia) ;
+                                                           PM(<data6>, Ic) ;
+
+
+“Type 5: Compute, ureg«···»ureg | Xdreg<->Ydreg” on page 3-18
+
+    IF COND compute,                 ureg1 = ureg2   ;
+
+                                X dreg <-> Y dreg
+
+
+“Type 6: Immediate Shift, dreg«···»DM | PM” on page 3-22
+
+    IF COND shiftimm                 , DM(Ia, Mb)    = dreg ;
+                                     , PM(Ic, Md)
+
+                          , dreg =                              DM(Ia, Mb) ;
+                                                                PM(Ic, Md) ;
+
+
+“Type 7: Compute, modify” on page 3-27
+
+    IF COND compute       , MODIFY                               (Ia, Mb) ;
+                                                                 (Ic, Md) ;
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                    2-3
+Program Flow Control Summary
+
+
+
+
+ Program Flow Control Summary
+   Program flow control instructions are classed as Group II instructions,
+   and they let you control program execution flow. The series of tables that
+   follow summarize the Group II instructions. For a complete description of
+   these instructions, see the noted pages.
+
+“Type 8: Direct Jump | Call” on page 4-3
+
+    IF COND JUMP                     <addr24>                             (DB)       ;
+                                 (PC, <reladdr24>)                        (LA)
+                                                                          (CI)
+                                                                        (DB, LA)
+                                                                        (DB, CI)
+
+    IF COND CALL                     <addr24>                         (DB) ;
+                                 (PC, <reladdr24>)
+
+
+“Type 9: Indirect Jump | Call, Compute” on page 4-8
+
+    IF COND JUMP           (Md, Ic)                 (DB)                 , compute         ;
+                       (PC, <reladdr6>)             (LA)              , ELSE compute
+                                                     (CI)
+                                                  (DB, LA)
+                                                  (DB, CI)
+
+    IF COND CALL           (Md, Ic)                  (DB)                 , compute        ;
+                       (PC, <reladdr6>)                                , ELSE compute
+
+
+“Type 10: Indirect Jump | Compute, dreg«···»DM” on page 4-14
+
+    IF COND Jump           (Md, Ic)       ,Else             compute, DM(Ia, Mb) = dreg ;
+                       (PC, <reladdr6>)                     compute, dreg = DM(Ia, Mb) ;
+
+
+
+
+2-4      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                            Instruction Summary
+
+
+
+
+“Type 11: Return From Subroutine | Interrupt, Compute” on page 4-19
+
+    IF COND RTS                       (DB)                        , compute        ;
+                                      (LR)                     , ELSE compute
+                                    (DB, LR)
+
+    IF COND RTI                      (DB)                         , compute        ;
+                                                               , ELSE compute
+
+
+“Type 12: Do Until Counter Expired” on page 4-24
+
+    LCNTR =       <data16>   , DO                  <addr24>           UNTIL LCE;
+                    ureg                       (PC, <reladdr24>)
+
+
+“Type 13: Do Until” on page 4-26
+
+    DO                             <addr24>             UNTIL termination ;
+                               (PC, <reladdr24>)
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                    2-5
+Immediate Move Summary
+
+
+
+
+Immediate Move Summary
+   Immediate move instructions are classed as Group III instructions, and
+   they provide memory/register access services. The series of tables that fol-
+   low summarize the Group III instructions. For a complete description of
+   these instructions, see the noted pages.
+
+“Type 14: Ureg«···»DM | PM (direct addressing)” on page 5-2
+
+             DM(<addr32>)       = ureg (LW);
+             PM(<addr32>)
+
+    ureg =                                DM(<addr32>) (LW);
+                                          PM(<addr32>) (LW);
+
+
+“Type 15: Ureg«···»DM | PM (indirect addressing)” on page 5-5
+
+             DM(<data32>, Ia)    = ureg                        (LW);
+             PM(<data32>, Ic)
+
+    ureg =                                 DM(<data32>, Ia)    (LW);
+                                           PM(<data32>, Ic)
+
+
+“Type 16: Immediate data···»DM | PM” on page 5-9
+
+              DM(Ia, Mb)        = <data32> ;
+              PM(Ic, Md)
+
+
+“Type 17: Immediate data···»Ureg” on page 5-12
+
+    ureg = <data32> ;
+
+
+
+
+2-6          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Instruction Summary
+
+
+
+
+Miscellaneous Operations Summary
+   Miscellaneous instructions are classed as Group IV instructions, and they
+   provide system register, bit manipulation, and low power services. The
+   series of tables that follow summarize the Group IV instructions. For a
+   complete description of these instructions, see the noted pages.
+
+“Type 18: System Register Bit Manipulation” on page 6-2
+
+    BIT                          SET                sreg <data32> ;
+                                 CLR
+                                 TGL
+                                 TST
+                                 XOR
+
+
+“Type 19: I Register Modify | Bit-reverse” on page 6-5
+
+    MODIFY                        (Ia, <data32>)           ;
+                                  (Ic, <data32>)
+
+    BITREV                        (Ia, <data32>)           ;
+                                  (Ic, <data32>)
+
+
+“Type 20: Push, Pop Stacks, Flush Cache” on page 6-7
+
+      PUSH   LOOP ,      PUSH    STS ,             PUSH    PCSTK , FLUSH CACHE ;
+       POP                POP                       POP
+
+
+“Type 21: Nop” on page 6-9
+
+    NOP ;
+
+
+“Type 22: Idle” on page 6-10
+
+    IDLE ;
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                2-7
+Miscellaneous Operations Summary
+
+
+
+
+“Type 25: Cjump/Rframe” on page 6-11
+
+   CJUMP                         function        (DB) ;
+                             (PC, <reladdr24>)
+
+   RFRAME ;
+
+
+
+
+2-8     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                               Instruction Summary
+
+
+
+
+Register Types Summary
+   Table 2-1 and Table 2-2 list ADSP-21160 DSP registers. The registers in
+   Table 2-1 are in the core processor portion of the DSP. The registers in
+   Table 2-2 are in the integrated I/O processor and external port sections of
+   the DSP.
+
+   Table 2-1. Universal Registers (Ureg)
+
+Register Type       Register(s)                           Function
+
+Register File       R0, R1, R2, R3, R4, R5, R6, R7,       Processing element X register file
+(ureg & dreg)       R8, R9, R10, R11, R12, R13, R14,      locations, fixed-point
+                    R15
+
+                    F0, F1, F2, F3, F4, F5, F6, F7, F8,   Processing element X register file
+                    F9, F10, F11, F12, F13, F14, F15      locations, floating-point
+
+                    S0, S1, S2, S3, S4, S5, S6, S7, S8,   Processing element Y register file
+                    S9, S10, S11, S12, S13, S14, S15      locations, fixed-point
+
+                    SF0, SF1, SF2, SF3, SF4, SF5, SF6,    Processing element Y register file
+                    SF7, SF8, SF9, SF10, SF11, SF12,      locations, floating-point
+                    SF13, SF14, SF15
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                            2-9
+Register Types Summary
+
+
+
+
+   Table 2-1. Universal Registers (Ureg) (Cont’d)
+
+Register Type         Register(s)               Function
+
+ Program Sequencer     PC                       Program counter (read-only)
+
+                       PCSTK                    Top of PC stack
+
+                       PCSTKP                   PC stack pointer
+
+                       FADDR                    Fetch address (read-only)
+
+                       DADDR                    Decode address (read-only)
+
+                       LADDR                    Loop termination address, code; top
+                                                of loop address stack
+
+                       CURLCNTR                 Current loop counter; top of loop
+                                                count stack
+
+                       LCNTR                    Loop count for next nested
+                                                counter-controlled loop
+
+
+
+
+2 - 10          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                  Instruction Summary
+
+
+
+
+   Table 2-1. Universal Registers (Ureg) (Cont’d)
+
+Register Type        Register(s)                             Function
+
+Data Address          I0, I1, I2, I3, I4, I5, I6, I7         DAG1 index registers
+Generators
+                      M0, M1, M2, M3, M4, M5, M6,            DAG1 modify registers
+                      M7
+
+                      L0, L1, L2, L3, L4, L5, L6, L7         DAG1 length registers
+
+                      B0, B1, B2, B3, B4, B5, B6, B7         DAG1 base registers
+
+                      I8, I9, I10, I11, I12, I13, I14, I15   DAG2 index registers
+
+                      M8, M9, M10, M11, M12, M13,            DAG2 modify registers
+                      M14, M15
+
+                      L8, L9, L10, L11, L12, L13, L14,       DAG2 length registers
+                      L15
+
+                      B8, B9, B10, B11, B12, B13, B14,       DAG2 base registers
+                      B15
+
+Bus Exchange          PX1                                    PMD-DMD bus exchange 1 (32
+                                                             bits)
+
+                      PX2                                    PMD-DMD bus exchange 2 (32
+                                                             bits)
+
+                      PX                                     64-bit combination of PX1 and PX2
+
+Timer                 TPERIOD                                Timer period
+
+                      TCOUNT                                 Timer counter
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                         2 - 11
+Register Types Summary
+
+
+
+
+    Table 2-1. Universal Registers (Ureg) (Cont’d)
+
+Register Type         Register(s)                Function
+
+ System Registers      MODE1                     Mode control & status
+ (sreg & ureg)
+                       MODE2                     Mode control & status
+
+                       IRPTL                     Interrupt latch
+
+                       IMASK                     Interrupt mask
+
+                       IMASKP                    Interrupt mask pointer (for nesting)
+
+                       MMASK                     Mode mask
+
+                       FLAGS                     Flag pins input/output state
+
+                       LIRPTL                    Link Port interrupt latch, mask, and
+                                                 pointer
+
+                       ASTATx                    Element x arithmetic status flags, bit
+                                                 test flag, etc.
+
+                       ASTATy                    Element y arithmetic status flags, bit
+                                                 test flag, etc.
+
+                       STKYx                     Element x sticky arithmetic status
+                                                 flags, stack status flags, etc.
+
+                       STKYy                     Element y sticky arithmetic status
+                                                 flags, stack status flags, etc.
+
+                       USTAT1                    User status register 1
+
+                       USTAT2                    User status register 2
+
+                       USTAT3                    User status register 3
+
+                       USTAT4                    User status register 4
+
+
+
+
+2 - 12          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                      Instruction Summary
+
+
+
+
+   Table 2-1 and Table 2-2 list ADSP-21160 DSP registers. The registers in
+   Table 2-1 are in the core processor portion of the DSP. The registers in
+   Table 2-2 are in the integrated I/O processor and external port sections of
+   the DSP.
+
+   Table 2-2. I/O and Multiplier Registers
+
+Register Type        Register(s)                 Function
+
+IOP registers         SYSCON                     System control
+(system control)
+                      SYSTAT                     System status
+
+                      WAIT                       Memory wait states
+
+                      VIRPT                      Multiprocessor IRQ
+
+IOP registers         MSGR0, MSGR1, MSGR2,       Message registers
+                      MSGR3, MSGR4, MSGR5,
+(system control)
+                      MSGR6, MSGR7
+
+                      BMAX                       Bus timeout max
+
+                      BCNT                       Bus timeout count
+
+                      ELAST                      External address last
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference           2 - 13
+Register Types Summary
+
+
+
+
+    Table 2-2. I/O and Multiplier Registers (Cont’d)
+
+Register Type          Register(s)                         Function
+
+ IOP registers          EPB0, EPB1, EPB2, EPB3             External port FIFO buffers
+ (DMA)
+                        DMAC10, DMAC11, DMAC12,            DMA controls (EPB0-3)
+                        DMAC13
+
+                        DMASTAT                            DMA status
+
+                        II0, IM0, C0, CP0, GP0, DB0, DA0   DMA 0 parameters (SPORT0 RX)
+
+                        II1, IM1, C1, CP1, GP1, DB1, DA1   DMA 1 parameters (SPORT1 RX)
+
+                        II2, IM2, C2, CP2, GP2, DB2, DA2   DMA 2 parameters (SPORT0 TX)
+
+                        II3, IM3, C3, CP3, GP3, DB3, DA3   DMA 3 parameters (SPORT1 TX)
+
+
+
+
+2 - 14           ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Instruction Summary
+
+
+
+
+   Table 2-2. I/O and Multiplier Registers (Cont’d)
+
+Register Type        Register(s)                         Function
+
+IOP registers         II4, IM4, C4, CP4, GP4, DB4, DA4   DMA 4 parameters (LBUF0)
+(DMA)
+                      II5, IM5, C5, CP5, GP5, DB5, DA5   DMA 5 parameters (LBUF1)
+
+                      II6, IM6, C6, CP6, GP6, DB6, DA6   DMA 6 parameters (LBUF2)
+
+                      II7, IM7, C7, CP7, GP7, DB7, DA7   DMA 7 parameters (LBUF3)
+
+                      II8, IM8, C8, CP8, GP8, DB8, DA8   DMA 8 parameters (LBUF4)
+
+                      II9, IM9, C9, CP9, GP9, DB9, DA9   DMA 9 parameters (LBUF5)
+
+                      II10, IM10, C10, CP10, GP10,       DMA 10 parameters (EPB0)
+                      EI10, EM10, EC10
+
+                      II11, IM11, C11, CP11, GP11,       DMA 11 parameters (EPB1)
+                      EI11, EM11, EC11
+
+                      II12, IM12, C12, CP12, GP12,       DMA 12 parameters (EPB2)
+                      EI12, EM12, EC12
+
+                      II13, IM13, C13, CP13, GP13,       DMA 7 parameters (EPB3)
+                      EI13, EM13, EC13
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 15
+Register Types Summary
+
+
+
+
+    Table 2-2. I/O and Multiplier Registers (Cont’d)
+
+Register Type           Register(s)                   Function
+
+ IOP registers          LBUF0, LBUF1, LBUF2, LBUF3,   Link port buffers
+                        LBUF4, LBUF5
+ (Link ports)
+                        LCTL0, LCTL1                  Link buffer control
+
+                        LCOM                          Link common control
+
+                        LAR                           Link assignment
+
+                        LSRQ                          Link service request
+
+                        LPATH1, LPATH2, LPATH3        Link path (mesh)
+
+                        LPCNT                         Link path count (mesh)
+
+                        CNST1, CNST2                  Link constant (mesh)
+
+ IOP registers          STCTL0, SRCTL0, TX0, RX0,     SPORT 0 registers
+                        TDIV0, RDIV0, MTCS0, MRCS0,
+ (SPORTs)
+                        MTCCS0, MRCCS0, SPATH0,
+                        KEYWD0, KEYMASK0
+
+                        STCTL1, SRCTL1, TX1, RX1,     SPORT 1 registers
+                        TDIV1, RDIV1, MTCS, MRCS1,
+                        MTCCS1, MRCCS1, SPATH1,
+                        KEYWD1, KEYMASK1
+
+ Multiplier registers   MR, MR0, MR1, MR2,            Multiplier results
+
+                        MRF, MR0F, MR1F, MR2F         Multiplier results,
+                                                      foreground
+
+                        MRB, MR0B, MR1B, MR2B         Multiplier results, background
+
+
+
+
+2 - 16           ADSP-21160 SHARC DSP Instruction Set Reference
+                                                 Instruction Summary
+
+
+
+
+Memory Addressing Summary
+ ADSP-21160 DSPs support the following types of addressing:
+ Direct Addressing
+       Absolute address (Instruction Types 8, 12, 13, 14)
+       dm(0x000015F0) = astat;
+       if ne jump label2;           {'label2' is an address label}
+
+       PC-relative address (Instruction Types 8, 9, 10, 12, 13)
+       call(pc,10), r0=r6+r3;
+       do(pc,length) until sz;      {'length' is a variable}
+
+ Indirect Addressing (using DAG registers):
+       Post-modify with M register, update I register (Instruction Types
+       1, 3, 6, 16)
+       f5=pm(i9,m12);
+       dm(i0,m3)=r3, r1=pm(i15,m10);
+
+       Pre-modify with M register, no update (Instruction Types 3, 9, 10)
+       r1=pm(m10,i15);
+       jump(m13,i11);
+
+       Post-modify with immediate value, update I register (Instruction
+       Type 4)
+       f15=dm(i0,6);
+       if av r1=pm(i15,0x11);
+
+       Pre-modify with immediate value, no update (Instruction Types 4,
+       15)
+       if av r1=pm(0x11,i15);
+       dm(127,i5)=laddr;
+
+
+
+
+         ADSP-21160 SHARC DSP Instruction Set Reference           2 - 17
+Instruction Set Notation Summary
+
+
+
+
+Instruction Set Notation Summary
+     The conventions for ADSP-210xx instruction syntax descriptions appear
+     in Table 2-3. Other parts of the instruction syntax and opcode informa-
+     tion also appear in this section.
+
+     Table 2-3. Instruction Set Notation
+
+Notation                Meaning
+
+ UPPERCASE               Explicit syntax—assembler keyword (notation only; assembler is
+                         case-insensitive and lowercase is the preferred programming conven-
+                         tion)
+
+ ;                       Semicolon (instruction terminator)
+
+ ,                       Comma (separates parallel operations in an instruction)
+
+ italics                 Optional part of instruction
+
+ | option1 |             List of options between vertical bars (choose one)
+ | option2 |
+
+ compute                 ALU, multiplier, shifter or multifunction operation (see “Computations
+                         Reference” on page 7-1)
+
+ shiftimm                Shifter immediate operation (see “Computations Reference” on page
+                         7-1)
+
+ cond                    Status condition (see condition codes in Table 2-4)
+
+ termination             Loop termination condition (see condition codes in Table 2-4)
+
+ ureg                    Universal register
+
+ cureg                   Complementary universal register (see Table 2-10 on page 2-31)
+
+ sreg                    System register
+
+ csreg                   Complementary system register (see Table 2-10 on page 2-31)
+
+
+
+
+2 - 18         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                Instruction Summary
+
+
+
+
+     Table 2-3. Instruction Set Notation (Cont’d)
+
+Notation                Meaning
+
+dreg                    Data register (register file): R15-R0 or F15-F0
+
+cdreg                   Complementary data register (register file): R15-R0 or F15-F0 (see
+                        Table 2-10 on page 2-31)
+
+creg                    One of 32 cache entries, an entry consisting of a CH, CL, & CA
+
+Ia                      I7-I0 (DAG1 index register)
+
+Mb                      M7-M0 (DAG1 modify register)
+
+Ic                      I15-I8 (DAG2 index register)
+
+Md                      M15-M8 (DAG2 modify register)
+
+<datan>                 n-bit immediate data value
+
+<addrn>                 n-bit immediate address value
+
+<reladdrn>              n-bit immediate PC-relative address value
+
++1                      the incremented data, address or register value
+
+(DB)                    Delayed branch
+
+(LA)                    Loop abort (pop loop and PC stacks on branch)
+
+(CI)                    Clear interrupt
+
+(LR)                    Loop re-entry
+
+(LW)                    Long Word (forces Long word access in Normal word range)
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                           2 - 19
+Conditional Execution Codes Summary
+
+
+
+
+Conditional Execution Codes Summary
+   In a conditional instruction, execution of the entire instruction depends
+   on the specified condition (cond or terminate). Table 2-4 lists the codes
+   that you can use in conditionals.
+
+   Table 2-4. Condition & Termination Codes (IF & DO UNTIL)
+
+Condition             Description
+
+ COND_EQ              ALU equal zero
+
+ COND_LT              ALU less than zero
+
+ COND_LE              ALU less than or equal zero
+
+ COND_AC              ALU carry
+
+ COND_AV              ALU overflow
+
+ COND_MV              Multiplier overflow
+
+ COND_MS              Multiplier sign
+
+ COND_SV              Shifter overflow
+
+ COND_SZ              Shifter zero
+
+ COND_FLAG0_IN        Flag 0 input
+
+ COND_FLAG1_IN        Flag 1 input
+
+ COND_FLAG2_IN        Flag 2 input
+
+ COND_FLAG3_IN        Flag 3 input
+
+ COND_TF              Bit test flag
+
+ COND_BM              Bus master
+
+
+
+
+2 - 20      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                       Instruction Summary
+
+
+
+
+   Table 2-4. Condition & Termination Codes (IF & DO UNTIL) (Cont’d)
+
+Condition           Description
+
+COND_LCE             Loop counter expired (DO UNTIL)
+
+NOT COND_LCE         Loop counter not expired (IF)
+
+COND_NE              ALU not equal to zero
+
+COND_GE              ALU greater than or equal zero
+
+COND_GT              ALU greater than zero
+
+NOT COND_AC          Not ALU carry
+
+NOT COND_AV          Not ALU overflow
+
+NOT COND_MV          Not multiplier overflow
+
+NOT COND_MS          Not multiplier sign
+
+NOT COND_SV          Not shifter overflow
+
+NOT COND_SZ          Not shifter zero
+
+NOT COND_FLAG0_IN    Not Flag 0 input
+
+NOT COND_FLAG1_IN    Not Flag 1 input
+
+NOT COND_FLAG2_IN    Not Flag 2 input
+
+NOT COND_FLAG3_IN    Not Flag 3 input
+
+NOT COND_TF          Not bit test flag
+
+COND_NBM             Not bus master
+
+COND_FOREVER         Always false (DO UNTIL)
+
+COND_TRUE            Always true (IF)
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference          2 - 21
+SISD/SIMD Conditional Testing Summary
+
+
+
+
+SISD/SIMD Conditional Testing Summary
+    The DSP handles conditional execution differently in SISD versus SIMD
+    mode. There are three ways that conditionals differ in SIMD mode:
+             • In conditional computation (If ... Compute) instructions, each pro-
+               cessing element executes the computation based on evaluating the
+               condition in that processing element.
+             • In conditional program control (If ... Jump/Call) instructions, the
+               program sequencer executes the Jump/Call based on a logical AND
+               of the conditions in both processing elements.
+             • In conditional computation instructions with an Else clause, each
+               processing element executes the Else computation based on evaluat-
+               ing the inverse of the condition (Not Cond) in that processing ele-
+               ment.
+    Table 2-5 and Table 2-6 compare SISD and SIMD If-Else conditional
+    execution, which are available in the Type 9, 10, and 11 instructions.
+
+    Table 2-5. SISD Mode Conditional Execution
+
+Conditional test                ELSE modifier            Results for Type 11 (RTS)
+
+ 0 (false)                      0 (without else)          rts nops, compute nops
+
+ 0 (false)                      1 (else)                  rts nops, compute executes
+
+ 1 (true )                      0 (without else)          rts executes, compute executes
+
+ 1 (true )                      1 (else)                  rts executes, compute nops
+
+
+
+
+2 - 22          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Instruction Summary
+
+
+
+
+    Table 2-6. SIMD Mode Conditional Execution
+
+Conditional test        Else       Results for Type 11 (RTS)
+                        modifier
+PEx            PEy
+
+0              0         0          rts nops, pex compute nops, pey compute nops
+
+0              1         0          rts nops, pex compute nops, pey compute executes
+
+1              0         0          rts nops, pex compute exe., pey compute nops
+
+1              1         0          rts exe., pex compute exe., pey compute exe.
+
+0              0         1          rts nops, pex compute exe., pey compute exe.
+
+0              1         1          rts nops, pex compute exe., pey compute nops
+
+1              0         1          rts nops, pex compute nops, pey compute exe.
+
+1              1         1          rts exe., pex compute nops, pey compute nops
+
+
+    For more information and examples, see the following instruction refer-
+    ence pages:
+        • “Type 9: Indirect Jump | Call, Compute” on page 4-8
+        • “Type 10: Indirect Jump | Compute, dreg«···»DM” on page 4-14
+        • “Type 11: Return From Subroutine | Interrupt, Compute” on page
+          4-19
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 23
+Instruction Opcode Acronym Summary
+
+
+
+
+Instruction Opcode Acronym Summary
+      In ADSP-21160 opcodes, some bits are explicitly defined to be zeros or
+      ones. The values of other bits or fields set various parameters for the
+      instruction. The terms in Table 2-7 define these opcode bits and fields.
+      Unspecified bits are ignored when the processor decodes the instruction,
+      but are reserved for future use.
+
+      Table 2-7. Opcode Acronyms
+
+Bit/Field            Description                  States
+
+ A                   Loop abort code               0       Do not pop loop, PC
+                                                           stacks on branch
+                                                   1       Pop loop, PC stacks on
+                                                           branch
+
+ ADDR                Immediate address field
+
+ AI                  Computation unit register     0000    MR0F
+                                                   0001    MR1F
+                                                   0010    MR2F
+                                                   0100    MR0B
+                                                   0101    MR1B
+                                                   0110    MR2B
+
+ B                   Branch type                   0       Jump
+                                                   1       Call
+
+ BOP                 Bit Operation select codes    000     Set
+                                                   001     Clear
+                                                   010     Toggle
+                                                   100     Test
+                                                   101     XOR
+
+
+
+
+2 - 24       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                     Instruction Summary
+
+
+
+
+     Table 2-7. Opcode Acronyms (Cont’d)
+
+Bit/Field          Description                              States
+
+COMPUTE            Compute operation field (see “Com-
+                   putations Reference” on page 7-1)
+
+COND               Status Condition codes                   0 - 31
+
+CI                 Clear interrupt code                     0          Do not clear current inter-
+                                                                       rupt
+                                                            1          Clear current interrupt
+
+CREG               Instruction cache entry                  0 - 31
+
+CS                 Instruction cache register select code   00         lower half of instruction
+                                                                       RAM entry
+                                                            01         upper half of instruction
+                                                                       RAM entry
+                                                            11         Address CAM entry
+
+CU                 Computation unit select codes            00         ALU
+                                                            01         Multiplier
+                                                            10         Shifter
+
+DATA               Immediate data field
+
+DEC                Counter decrement code                   0          No counter decrement
+                                                            1          Counter decrement
+
+DMD                Memory access direction                  0          Read
+                                                            1          Write
+
+DMI                Index (I) register numbers, DAG1         0-7
+
+DMM                Modify (M) register numbers,             0-7
+                   DAG1
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                                2 - 25
+Instruction Opcode Acronym Summary
+
+
+
+
+      Table 2-7. Opcode Acronyms (Cont’d)
+
+Bit/Field           Description                States
+
+ DREG               Register file locations    0 - 15
+
+ E                  ELSE clause code           0        No ELSE clause
+                                               1        ELSE clause
+
+ FC                 Flush cache code           0        No cache flush
+                                               1        Cache flush
+
+ G                  DAG/Memory select          0        DAG1 or Data Memory
+                                               1        DAG2 or Program Mem-
+                                                        ory
+
+ INC                Counter increment code     0        No counter increment
+                                               1        Counter increment
+
+ J                  Jump Type                  0        Non-delayed
+                                               1        Delayed
+
+ L                  Long Word memory address   0        Access size based on mem-
+                                                        ory map
+                                               1        Long word (64-bit) access
+                                                        size
+
+ LPO                Loop stack pop code        0        No stack pop
+                                               1        Stack pop
+
+ LPU                Loop stack push code       0        No stack push
+                                               1        Stack push
+
+ LR                 Loop reentry code          0        No loop reentry
+                                               1        Loop reentry
+
+ NUM                Interrupt vector           0-7
+
+
+
+
+2 - 26      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Instruction Summary
+
+
+
+
+    Table 2-7. Opcode Acronyms (Cont’d)
+
+Bit/Field         Description                        States
+
+PMD               Memory access direction            0          Read
+                                                     1          Write
+
+PMI               Index (I) register numbers, DAG2   8 - 15
+
+PMM               Modify (M) register numbers,       8 - 15
+                  DAG2
+
+PPO               PC stack pop code                  0          No stack pop
+                                                     1          Stack pop
+
+PPU               PC stack push code                 0          No stack push
+                                                     1          Stack push
+
+RELADDR           PC-relative address field
+
+S                 UREG transfer/instruction cache    0          instruction cache read-load
+                  read-load select
+                                                     1          ureg transfer
+
+SPO               Status stack pop code              0          No stack pop
+                                                     1          Stack pop
+
+SPU               Status stack push code             0          No stack push
+                                                     1          Stack push
+
+SREG              System Register code               0 - 15 (see “Universal Register
+                                                               Codes” on page 2-28)
+
+TERM              Termination Condition codes        0 - 31
+
+U                 Update, index (I) register         0          Pre-modify, no update
+                                                     1          Post-modify with update
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                         2 - 27
+Universal Register Codes
+
+
+
+
+      Table 2-7. Opcode Acronyms (Cont’d)
+
+Bit/Field            Description                             States
+
+ UREG                 Universal Register code                0 - 256 (see “Universal Register
+                                                                       Codes” on page 2-28)
+
+ RA, RM, RN, RS,      Register file locations for compute    0 - 15
+ RX, RY               operands and results
+
+ RXA                  ALU x-operand register file location   8 - 11
+                      for multifunction operations
+
+ RXM                  Multiplier x-operand register file     0-3
+                      location for multifunction opera-
+                      tions
+
+ RYA                  ALU y-operand register file location   12 - 15
+                      for multifunction operations
+
+ RYM                  Multiplier y-operand register file     4-7
+                      location for multifunction opera-
+                      tions
+
+
+
+Universal Register Codes
+      Table 2-8, Table 2-9, Table 2-10, and Table 2-11 in this section list the
+      bit codes for register that appear within opcode fields.
+
+      Table 2-8. Universal Registers:
+
+Register                  Description
+
+ PC                        program counter
+
+ PCSTK                     top of PC stack
+
+ PCSTKP                    PC stack pointer
+
+
+
+
+2 - 28       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                            Instruction Summary
+
+
+
+
+     Table 2-8. Universal Registers: (Cont’d)
+
+Register                Description
+
+FADDR                   fetch address
+
+DADDR                   decode address
+
+LADDR                   loop termination address
+
+CURLCNTR                current loop counter
+
+LCNTR                   loop counter
+
+R15 - R0                X element register file locations
+
+S15 - S0                Y element register file locations
+
+I15 - I0                DAG1 and DAG2 index registers
+
+M15 - M0                DAG1 and DAG2 modify registers
+
+L15 - L0                DAG1 and DAG2 length registers
+
+B15 - B0                DAG1 and DAG2 base registers
+
+PX                      48-bit PX1 and PX2 combination
+
+PX1                     bus exchange 1 (16 bits)
+
+PX2                     bus exchange 2 (32 bits)
+
+TPERIOD                 timer period
+
+TCOUNT                  timer counter
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference             2 - 29
+Universal Register Codes
+
+
+
+
+   Table 2-9. Universal and System Registers:
+
+Register              Description
+
+ MODE1                mode control 1
+
+ MODE2                mode control 2
+
+ IRPTL                interrupt latch
+
+ IMASK                interrupt mask
+
+ IMASKP               interrupt mask pointer
+
+ MMASK                Mode mask
+
+ FLAGS                Flag pins input/output state
+
+ ASTATx               X element arithmetic status
+
+ STKYx                X element sticky status
+
+ ASTATy               Y element arithmetic status
+
+ STKYy                Y element sticky status
+
+ USTAT1               user status reg 1
+
+ USTAT2               user status reg 2
+
+ USTAT3               user status reg 3
+
+ USTAT4               user status reg 4
+
+
+
+
+2 - 30     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Instruction Summary
+
+
+
+
+   Table 2-10. Complementary Registers (Ureg—Cureg)
+
+Register Type                   SIMD Mode Complementary Registers
+
+Data register (dreg & ureg)     R0—S0
+                                R1—S1
+                                R2—S2
+                                R3—S3
+                                R4—S4
+                                R5—S5
+                                R6—S6
+                                R7—S7
+                                R8—S8
+                                R9—S9
+                                R10—S10
+                                R11—S11
+                                R12—S12
+                                R13—S13
+                                R14—S14
+                                R15—S15
+
+System register (sreg & ureg)   USTAT1—USTAT2
+                                USTAT3—USTAT4
+                                ASTATx—ASTATy
+                                STKYx—STKYy
+
+Bus exchange register (ureg)    PX1—PX2
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference            2 - 31
+Universal Register Codes
+
+
+
+
+    Table 2-11 shows how Ureg register codes appear to PEx.
+
+    Table 2-11. Processing Element X Universal Register Codes (SISD/SIMD)
+
+Bits:    Bits:
+3210     7654
+!        0000    0001   0010    0011    0100   0101    0110      0111
+
+ 0000    R0      I0      M0     L0      B0      S0     FADDR     USTAT1
+
+ 0001    R1      I1      M1     L1      B1      S1     DADDR     USTAT2
+
+ 0010    R2      I2      M2     L2      B2      S2               MODE1
+
+ 0011    R3      I3      M3     L3      B3      S3     PC        MMASK
+
+ 0100    R4      I4      M4     L4      B4      S4     PCSTK     MODE2
+
+ 0101    R5      I5      M5     L5      B5      S5     PCSTKP    FLAGS
+
+ 0110    R6      I6      M6     L6      B6      S6     LADDR     ASTATx
+
+ 0111    R7      I7      M7     L7      B7      S7     CURL-     ASTATy
+                                                       CNTR
+
+ 1000    R8      I8      M8     L8      B8      S8     LCNTR     STKYx
+
+ 1001    R9      I9      M9     L9      B9      S9     EMUCLK    STKYy
+
+ 1010    R10     I10     M10    L10     B10     S10    EMUCLK2   IRPTL
+
+ 1011    R11     I11     M11    L11     B11     S11    PX        IMASK
+
+ 1100    R12     I12     M12    L12     B12     S12    PX1       IMASKP
+
+ 1101    R13     I13     M13    L13     B13     S13    PX2       LRPTL
+
+ 1110    R14     I14     M14    L14     B14     S14    TPERIOD   USTAT3
+
+ 1111    R15     I15     M15    L15     B15     S15    TCOUNT    USTAT4
+
+
+
+
+2 - 32     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                      Instruction Summary
+
+
+
+
+    Table 2-12 shows how Ureg register codes appear to PEy.
+
+    Table 2-12. Processing Element Y Universal Register Codes (SIMD)
+
+Bits:    Bits:
+3210     7654
+!        0000      0001   0010   0011   0100   0101      0110      0111
+
+0000     S0        I0     M0     L0     B0      R0       FADDR     USTAT2
+
+0001     S1        I1     M1     L1     B1      R1       DADDR     USTAT1
+
+0010     S2        I2     M2     L2     B2      R2                 MODE1
+
+0011     S3        I3     M3     L3     B3      R3       PC        MMASK
+
+0100     S4        I4     M4     L4     B4      R4       PCSTK     MODE2
+
+0101     S5        I5     M5     L5     B5      R5       PCSTKP    FLAGS
+
+0110     S6        I6     M6     L6     B6      R6       LADDR     ASTATy
+
+0111     S7        I7     M7     L7     B7      R7       CURL-     ASTATx
+                                                         CNTR
+
+1000     S8        I8     M8     L8     B8      R8       LCNTR     STKYy
+
+1001     S9        I9     M9     L9     B9      R9       EMUCLK    STKYx
+
+1010     S10       I10    M10    L10    B10     R10      EMUCLK2   IRPTL
+
+1011     S11       I11    M11    L11    B11     R11      PX        IMASK
+
+1100     S12       I12    M12    L12    B12     R12      PX2       IMASKP
+
+1101     S13       I13    M13    L13    B13     R13      PX1       LRPTL
+
+1110     S14       I14    M14    L14    B14     R14      TPERIOD   USTAT4
+
+1111     S15       I15    M15    L15    B15     R15      TCOUNT    USTAT3
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference         2 - 33
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+ADSP-21160 Instruction Opcode Map
+    Table 2-14a. ADSP-21160 Opcodes (bits 47 through 27)
+Instruction Type          47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+Type 1: Compute,                   D                        P
+Dreg«···»DM |               001    M       DMI       DMM    M   DM DREG    PMI          PMM
+Dreg«···»PM                        D                        D
+
+
+Type 2: Compute
+                            000            00001                COND
+
+
+
+Type 3: Compute,
+ureg«···»DM | PM, reg-      010    U         I         M        COND      G D    L    UREG>
+ister modify
+
+
+Type 4: Compute,
+dreg«···»DM | PM, data      011    0         I      G D U       COND             DATA
+modify
+
+
+(a) Type 5: Compute,                                                                  DEST
+ureg«···»ureg |             011    1   0         SRC UREG       COND      SU          UREG>
+Xdreg<->Ydreg
+
+
+(b) Type 5: Compute,
+ureg«···»ureg |             011    1   1           Y DREG       COND
+Xdreg<->Ydreg
+
+
+(a) Type 6: Immediate
+Shift, dreg«···»DM | PM     100    0         I         M        COND      G D        DATAEX
+
+
+
+(b) Type 6: Immediate
+Shift, dreg«···»DM | PM     000            00010                COND                 DATAEX
+
+Instruction Type          47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+
+
+
+
+2 - 34         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Instruction Summary
+
+
+
+
+Table 2-14b. ADSP-21160 Opcodes (bits 26 through 0)
+ 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+   PM DREG                                COMPUTE
+
+
+
+
+                                          COMPUTE
+
+
+
+
+    <UREG                                 COMPUTE
+
+
+
+
+    DREG                                  COMPUTE
+
+
+
+
+    <DEST                                 COMPUTE
+    UREG
+
+
+
+   X DREG                                 COMPUTE
+
+
+
+
+    DREG     0      SHIFTOP                DATA                   RN              RX
+
+
+
+
+             0      SHIFTOP                DATA                   RN              RX
+
+ 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+
+
+                  ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 35
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+    Table 2-14a. ADSP-21160 Opcodes (bits 47 through 27) (Cont’d)
+Instruction Type           47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+Type 7: Compute, mod-
+ify                          000        00100          G     COND          I        M
+
+
+
+(a) Type 8: Direct Jump
+| Call                       000        00110      B   A     COND
+
+
+
+(b) Type 8: Direct Jump
+| Call                       000        00111      B   A     COND
+
+
+
+(a) Type 9: Indirect
+Jump | Call, Compute         000        01000      B   A     COND         PMI      PMM
+
+
+
+(b) Type 9: Indirect
+Jump | Call, Compute         000        01001      B   A     COND           RELADDR
+
+
+
+(a) Type 10: Indirect
+Jump | Compute,              110    D    DMI     DMM         COND         PMI      PMM
+dreg«···»DM
+
+
+(b) Type 10: Indirect
+Jump | Compute,              111    D    DMI     DMM         COND           RELADDR
+dreg«···»DM
+
+
+(a) Type 11: Return
+From Subroutine | Inter-     000        01010                COND
+rupt, Compute
+Instruction Type           47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+
+
+
+
+2 - 36         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Instruction Summary
+
+
+
+
+            Table 2-14b. ADSP-21160 Opcodes (bits 26 through 0) (Cont’d)
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+                                         COMPUTE
+
+
+
+
+J       C                                 ADDR
+        I
+
+
+
+J       C                               RELADDR
+        I
+
+
+
+J   E   C                                COMPUTE
+        I
+
+
+
+J   E   C                                COMPUTE
+        I
+
+
+
+    DREG                                 COMPUTE
+
+
+
+
+    DREG                                 COMPUTE
+
+
+
+
+J   E   L                                COMPUTE
+        R
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+
+
+                 ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 37
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+    Table 2-14a. ADSP-21160 Opcodes (bits 47 through 27) (Cont’d)
+Instruction Type           47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+(b) Type 11: Return
+From Subroutine | Inter-     000          01011                 COND
+rupt, Compute
+
+
+(a) Type 12: Do Until
+Counter Expired              000          01100                        DATA>
+
+
+
+(b) Type 12: Do Until
+Counter Expired              000          01101         0       UREG
+
+
+
+Type 13: Do Until
+                             000          01110                 TERM
+
+
+
+Type 14: Ureg«···»DM |
+PM (direct addressing)       000        100       G D   L       UREG              ADDR
+                                                                               (upper 5-bits)
+
+
+Type 15: Ureg«···»DM |
+PM (indirect addressing)     101    G         I     D   L       UREG              DATA
+                                                                               (upper 5-bits)
+
+
+Type 16: Immediate
+data···»DM | PM              100    1         I         M   G                     DATA
+                                                                               (upper 5-bits)
+
+
+Type 17: Immediate
+data···»Ureg                 000          01111         0       UREG              DATA
+                                                                               (upper 5-bits)
+Instruction Type           47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+
+
+
+
+2 - 38         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Instruction Summary
+
+
+
+
+            Table 2-14b. ADSP-21160 Opcodes (bits 26 through 0) (Cont’d)
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+J   E                                      COMPUTE
+
+
+
+
+ <DATA                                   RELADDR
+
+
+
+
+                                         RELADDR
+
+
+
+
+                                         RELADDR
+
+
+
+
+                                      ADDR
+                                  (lower 27-bits)
+
+
+
+                                      DATA
+                                  (lower 27-bits)
+
+
+
+                                      DATA
+                                  (lower 27-bits)
+
+
+
+                                      DATA
+                                  (lower 27-bits)
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+
+
+                 ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 39
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+    Table 2-14a. ADSP-21160 Opcodes (bits 47 through 27) (Cont’d)
+Instruction Type         47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+Type 18: System Regis-
+ter Bit Manipulation       000        10100             BOP          SREG          DATA
+                                                                                (upper 5-bits)
+
+
+Type 19: I Register
+Modify | Bit-reverse       000        10110         0   G                   I      DATA
+(a)                                                                             (upper 5-bits)
+
+
+Type 19: I Register
+Modify | Bit-reverse       000        10110         1   G                   I      DATA
+(b)                                                                             (upper 5-bits)
+
+
+Type 20: Push, Pop                                  L L S S P P F
+Stacks, Flush Cache        000        10111         P P P P P P C
+                                                    U O U O U O
+
+
+Type 21: Nop
+                           000        00000         0
+
+
+
+Type 22: Idle
+                           000        00000         1
+
+
+
+Type 23: Idle16
+                                              Not supported on ADSP-21160
+
+
+
+Type 24: creg«···»ureg
+                                              Not documented on ADSP-21160
+
+Instruction Type         47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+
+
+
+
+2 - 40          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Instruction Summary
+
+
+
+
+            Table 2-14b. ADSP-21160 Opcodes (bits 26 through 0) (Cont’d)
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+                                      DATA
+                                  (lower 27-bits)
+
+
+
+                                      DATA
+                                  (lower 27-bits)
+
+
+
+                                      DATA
+                                  (lower 27-bits)
+
+
+
+
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+
+
+                 ADSP-21160 SHARC DSP Instruction Set Reference                      2 - 41
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+    Table 2-14a. ADSP-21160 Opcodes (bits 47 through 27) (Cont’d)
+Instruction Type       47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27
+(a) Type 25:
+Cjump/Rframe              0001        1000        0000        0100        0000     0
+
+
+
+(b) Type 25:
+Cjump/Rframe              0001        1000        0100        0100        0000     0
+
+
+
+(c) Type 25:
+Cjump/Rframe              0001        1001        0000        0000        0000     0
+
+
+
+
+2 - 42         ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Instruction Summary
+
+
+
+
+            Table 2-14b. ADSP-21160 Opcodes (bits 26 through 0) (Cont’d)
+26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2    1   0
+
+
+  000                                      ADDR
+
+
+
+
+  000                                   RELADDR
+
+
+
+
+  000       0000         0000       0000          0000           0000            0000
+
+
+
+
+                   ADSP-21160 SHARC DSP Instruction Set Reference                    2 - 43
+ADSP-21160 Instruction Opcode Map
+
+
+
+
+2 - 44   ADSP-21160 SHARC DSP Instruction Set Reference
+

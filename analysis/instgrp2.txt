@@ -1,0 +1,1078 @@
+4 PROGRAM FLOW CONTROL
+  Figure 4-0.
+  Table 4-0.
+  Listing 4-0.
+
+
+
+
+Group II Instructions
+  The program control instructions in the Group II set of instructions spec-
+  ify a program flow operation in parallel with a compute. The instructions
+  in this group contain a COMPUTE field that specifies a compute operation
+  using the ALU, multiplier, or shifter. Because there are a large number of
+  options available for computations, these operations are described sepa-
+  rately in the “Computations Reference” on page 7-1. Note that data
+  moves between the MR registers and the register file are considered multi-
+  plier operations and are covered in the “Computations Reference” on page
+  7-1. Group II instructions include the following:
+     • “Type 8: Direct Jump | Call” on page 4-3
+         Direct (or PC-relative) jump/call, optional condition
+     • “Type 9: Indirect Jump | Call, Compute” on page 4-8
+         Indirect (or PC-relative) jump/call, optional condition, optional
+         compute operation
+     • “Type 10: Indirect Jump | Compute, dreg«···»DM” on page 4-14
+         Indirect (or PC-relative) jump or optional compute operation with
+         transfer between data memory and register file
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference             4-1
+Group II Instructions
+
+
+
+
+      • “Type 11: Return From Subroutine | Interrupt, Compute” on page
+        4-19
+         Return from subroutine or interrupt, optional condition, optional
+         compute operation
+      • “Type 12: Do Until Counter Expired” on page 4-24
+         Load loop counter, do loop until loop counter expired
+      • “Type 13: Do Until” on page 4-26
+         Do until termination
+
+
+
+
+4-2     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                      Program Flow Control
+
+
+
+
+Type 8: Direct Jump | Call
+  Direct (or PC-relative) jump/call, optional condition
+
+  Syntax
+
+  IF COND JUMP                      <addr24>                     (DB)     ;
+                                (PC, <reladdr24>)                (LA)
+                                                                 (CI)
+                                                               (DB, LA)
+                                                               (DB, CI)
+
+  IF COND CALL                      <addr24>                 (DB) ;
+                                (PC, <reladdr24>)
+
+
+  Function (SISD)
+  In SISD mode, the Type 8 instruction provides a jump or call to the spec-
+  ified address or PC-relative address. The PC-relative address is a 24-bit,
+  twos-complement value. The Type 8 instruction supports the following
+  modifiers:
+     •     (DB) —delayed branch— starts a delayed branch
+
+     •     (LA) —loop abort— causes the loop stacks and PC stack to be
+           popped when the jump is executed. Use the (LA) modifier if the
+           jump transfers program execution outside of a loop. Do not use
+           (LA) if there is no loop or if the jump address is within the loop.
+
+     •     (CI) —clear interrupt— lets you reuse an interrupt while it is being
+           serviced
+  Normally, the ADSP-21160 ignores and does not latch an interrupt that
+  reoccurs while its service routine is already executing. Jump (CI) clears the
+  status of the current interrupt without leaving the interrupt service rou-
+  tine, reducing the interrupt routine to a normal subroutine—this allows
+  the interrupt to occur again, as a result of a different event or task in the
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference               4-3
+Group II Instructions
+
+
+
+
+   ADSP-21160 system. The Jump (CI) instruction should be located within
+   the interrupt service routine. For more information on interrupts, see the
+   “Program Sequencer” chapter of the ADSP-21160 SHARC DSP Hardware
+   Reference.
+   To reduce the interrupt service routine to a normal subroutine, the Jump
+   (CI) instruction clears the appropriate bit in the interrupt latch register
+   (IRPTL) and interrupt mask pointer (IMASKP). The ADSP-21160 then
+   allows the interrupt to occur again.
+   When returning from a reduced subroutine, you must use the (LR) modi-
+   fier of the RTS if the interrupt occurs during the last two instructions of a
+   loop. For related information, see “Type 11: Return From Subroutine |
+   Interrupt, Compute” on page 4-19.
+
+   Function (SIMD)
+   In SIMD mode, the Type 8 instruction provides the same Jump or Call
+   operation as in SISD mode, but provides additional features for handling
+   the optional condition.
+   If a condition is specified, the Jump or Call is executed if the specified
+   condition tests true in both the X and Y processing elements.
+
+
+
+
+4-4      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Program Flow Control
+
+
+
+
+The following table uses pseudo code to compare the Type 8 instruction’s
+explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (Program Sequencer Operation Stated in the Instruction Syntax
+IF (PEx AND PEy                       <addr24>                         (DB)     ;
+COND) JUMP                        (PC, <reladdr24>)                    (LA)
+                                                                       (CI)
+                                                                     (DB, LA)
+                                                                     (DB, CI)
+
+IF (PEx AND PEy                       <addr24>                     (DB) ;
+COND) CALL                        (PC, <reladdr24>)
+
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+                                {No explicit PEx operation}
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+                                {No implicit PEy operation}
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    IF AV JUMP(PC,0x00A4) (LA);
+    CALL init (DB);   {init is a program label}
+    JUMP (PC,2) (DB,CI);   {clear current int. for reuse}
+
+When the ADSP-21160 is in SISD, the first instruction performs a jump
+to the PC-relative address depending on the outcome of the condition
+tested in PEx. In the second instruction, a jump to the program label init
+occurs. A PC-relative jump takes place in the third instruction.
+When the ADSP-21160 is in SIMD, the first instruction performs a jump
+to the PC-relative address depending on the logical AND’ing of the out-
+comes of the conditions tested in both PE’s. In SIMD mode, the second
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                      4-5
+Group II Instructions
+
+
+
+
+   and third instructions operate the same as in SISD mode. In the second
+   instruction, a jump to the program label init occurs. A PC-relative jump
+   takes place in the third instruction.
+
+   Type 8 Opcode (with direct branch)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+  000        00110      B   A     COND                                  J       C
+                                                                                I
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2   1   0
+
+
+                                 ADDR
+
+
+
+   Type 8 Opcode (with PC-relative branch)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+  000        00111      B   A     COND                                  J       C
+                                                                                I
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2   1   0
+
+
+                                RELADDR
+
+
+
+
+4-6      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                            Program Flow Control
+
+
+
+
+Bits       Description
+
+COND       Specifies the test condition; if omitted, COND is TRUE
+
+B          Selects the branch type, jump or call. For calls, A and CI are ignored.
+
+J          Determines whether the branch is delayed or non-delayed.
+
+ADDR       Specifies a 24-bit program memory address.
+
+A          Activates loop abort.
+
+CI         Activates clear interrupt.
+
+RELADDR    Holds a 24-bit, twos-complement value that is added to the current PC value to
+           generate the branch address.
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                             4-7
+Group II Instructions
+
+
+
+
+Type 9: Indirect Jump | Call, Compute
+   Indirect (or PC-relative) jump/call, optional condition, optional compute
+   operation
+
+   Syntax
+
+   IF COND JUMP               (Md, Ic)           (DB)            , compute        ;
+                          (PC, <reladdr6>)       (LA)         , ELSE compute
+                                                  (CI)
+                                               (DB, LA)
+                                               (DB, CI)
+
+   IF COND CALL               (Md, Ic)           (DB)            , compute        ;
+                          (PC, <reladdr6>)                    , ELSE compute
+
+
+   Function (SISD)
+   In SISD mode, the Type 9 instruction provides a Jump or Call to the
+   specified PC-relative address or pre-modified I register value. The PC-rel-
+   ative address is a 6-bit, twos-complement value. If an I register is specified,
+   it is modified by the specified M register to generate the branch address.
+   The I register is not affected by the modify operation. The Type 9 instruc-
+   tion supports the following modifiers:
+      •     (DB) —delayed branch— starts a delayed branch
+
+      •     (LA) —loop abort— causes the loop stacks and PC stack to be
+            popped when the jump is executed. Use the (LA) modifier if the
+            jump transfers program execution outside of a loop. Do not use
+            (LA) if there is no loop or if the jump address is within the loop.
+
+      •     (CI) —clear interrupt— lets you reuse an interrupt while it is being
+            serviced
+   Normally, the ADSP-21160 ignores and does not latch an interrupt that
+   reoccurs while its service routine is already executing. Jump (CI) clears the
+
+
+
+4-8       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                   Program Flow Control
+
+
+
+
+status of the current interrupt without leaving the interrupt service rou-
+tine, reducing the interrupt routine to a normal subroutine—this allows
+the interrupt to occur again, as a result of a different event or task in the
+ADSP-21160 system. The Jump (CI) instruction should be located within
+the interrupt service routine. For more information on interrupts, see the
+“Program Sequencer” chapter of the ADSP-21160 SHARC DSP Hardware
+Reference.
+To reduce an interrupt service routine to a normal subroutine, the Jump
+(CI) instruction clears the appropriate bit in the interrupt latch register
+(IRPTL) and interrupt mask pointer (IMASKP). The ADSP-21160 then
+allows the interrupt to occur again.
+When returning from a reduced subroutine, you must use the (LR) modi-
+fier of the RTS instruction if the interrupt occurs during the last two
+instructions of a loop. For related information, see “Type 11: Return
+From Subroutine | Interrupt, Compute” on page 4-19.
+The Jump or Call is executed if the optional specified condition is true or
+if no condition is specified. If a compute operation is specified without the
+ELSE, it is performed in parallel with the Jump or Call. If a compute opera-
+tion is specified with the Else, it is performed only if the condition
+specified is false. Note that a condition must be specified if an Else com-
+pute clause is specified.
+
+
+Function (SIMD)
+In SIMD mode, the Type 9 instruction provides the same Jump or Call
+operation as is available in SISD mode, but provides additional features
+for the optional condition.
+If a condition is specified, the Jump or Call is executed if the specified
+condition tests true in both the X and Y processing elements. If a compute
+operation is specified without the Else, it is performed by the processing
+element(s) in which the condition test true in parallel with the Jump or
+Call. If a compute operation is specified with the Else, it is performed in an
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                 4-9
+Group II Instructions
+
+
+
+
+   element when the condition tests false in that element. Note that a con-
+   dition must be specified if an Else compute clause is specified.
+
+   Note that for the compute, the X element uses the specified registers and
+   the Y element uses the complementary registers. For a list of complemen-
+   tary registers, see Table 2-10 on page 2-31.
+   The following table uses pseudo code to compare the Type 9 instruction’s
+   explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+    IF (PEx AND PEy             (Md, Ic)               (DB)         , (if PEx COND)     ;
+    COND) JUMP                                                            compute
+                            (PC, <reladdr6>)            (LA)     , ELSE (if NOT PEx)
+                                                                          compute
+                                                       (CI)
+                                                     (DB, LA)
+                                                     (DB, CI)
+
+    IF (PEx AND PEy             (Md, Ic)               (DB)          , (if PEx COND)    ;
+    COND) CALL                                                             compute
+                            (PC, <reladdr6>)                      , ELSE (if NOT PEx)
+                                                                           compute
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+    IF (PEx AND PEy             (Md, Ic)               (DB)          , (if PEy COND)    ;
+    COND) JUMP                                                             compute
+                            (PC, <reladdr6>)            (LA)      , ELSE (if NOT PEy)
+                                                                           compute
+                                                       (CI)
+                                                     (DB, LA)
+                                                     (DB, CI)
+
+    IF (PEx AND PEy             (Md, Ic)               (DB)          , (if PEy COND)    ;
+    COND) CALL                                                             compute
+                            (PC, <reladdr6>)                      , ELSE (if NOT PEy)
+                                                                           compute
+
+    ! Do not use the pseudo code above as instruction syntax
+
+4 - 10      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                   Program Flow Control
+
+
+
+
+Examples
+   JUMP(M8,I12), R6=R6-1;
+   IF EQ CALL(PC,17)(DB), ELSE R6=R6-1;
+
+When the ADSP-21160 is in SISD, the indirect jump and compute in the
+first instruction are performed in parallel. In the second instruction, a call
+occurs if the condition is true, otherwise the computation is performed.
+When the ADSP-21160 is in SIMD, the indirect jump in the first instruc-
+tion occurs in parallel with both processing elements executing
+computations. In PEx, R6 stores the result, and S6 stores the result in PEy.
+In the second instruction, the condition is evaluated independently on
+each processing element, PEx and PEy. The Call executes based on the
+logical AND'ing of the PEx and PEy conditional tests. So, the Call exe-
+cutes if the condition tests true in both PEx and PEy. Because the Else
+inverts the conditional test, the computation is performed independently
+on either PEx or PEy based on the negative evaluation of the condition
+code seen by that processing element. If the computation is executed, R6
+stores the result of the computation in PEx, and S6 stores the result of the
+computation in PEy.
+
+   !       For a summary of SISD/SIMD conditional testing, see
+           “SISD/SIMD Conditional Testing Summary” on page 2-22
+
+
+
+
+         ADSP-21160 SHARC DSP Instruction Set Reference                4 - 11
+Group II Instructions
+
+
+
+
+   Type 9 Opcode (with indirect branch)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+   000       01000      B   A      COND               PMI           PMM       J   E   C
+                                                                                      I
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10    9   8   7    6    5   4    3    2   1   0
+
+
+                                COMPUTE
+
+
+
+   Type 9 Opcode (with PC-relative branch)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+   000       01001      B   A      COND                RELADDR                J   E   C
+                                                                                      I
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10    9   8   7    6    5   4    3    2   1   0
+
+
+                                COMPUTE
+
+
+
+
+4 - 12    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                               Program Flow Control
+
+
+
+
+Bits        Description
+
+COND        Specifies the test condition; if omitted, COND is true
+
+ E           Specifies whether or not an ELSE clause is used.
+
+B           Selects the branch type, jump or call. For calls, A and CI are ignored.
+
+J           Selects delayed or non-delayed branch
+
+A           Activates loop abort.
+
+CI          Activates clear interrupt.
+
+COMPUTE     Defines a compute operation to be performed in parallel with the data access; if
+            omitted, this is a NOP
+
+RELADDR     Holds a 6-bit, twos-complement value that is added to the current PC value to
+            generate the branch address.
+
+PMI         Specifies the I register for indirect branches. The I register is pre-modified but not
+            updated by the M register.
+
+PMM          Specifies the M register for pre-modifies.
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                                  4 - 13
+Group II Instructions
+
+
+
+
+Type 10: Indirect Jump | Compute, dreg«···»DM
+   Indirect (or PC-relative) jump or optional compute operation with trans-
+   fer between data memory and register file
+
+   Syntax
+
+    IF COND Jump            (Md, Ic)       ,Else    compute, DM(Ia, Mb) = dreg ;
+                        (PC, <reladdr6>)            compute, dreg = DM(Ia, Mb) ;
+
+
+   Function (SISD)
+   In SISD mode, the Type 10 instruction provides a conditional Jump to
+   either specified PC-relative address or pre-modified I register value. In
+   parallel with the Jump, this instruction also provides a transfer between
+   data memory and a data register with optional parallel compute operation.
+   For this instruction, the If condition and Else keywords are not optional
+   and must be used. If the specified condition is true, the Jump is executed.
+   If the specified condition is false, the data memory transfer and optional
+   compute operation are performed in parallel. Only the compute operation
+   is optional in this instruction.
+   The PC-relative address for the Jump is a 6-bit, twos-complement value.
+   If an I register is specified (Ic), it is modified by the specified M register
+   (Md) to generate the branch address. The I register is not affected by the
+   modify operation. For this Jump, you may not use the delay branch (DB),
+   loop abort (LA), or clear interrupt (CI) modifiers.
+   For the data memory access, the I register (Ia) provides the address. The I
+   register value is post-modified by the specified M register (Mb) and is
+   updated with the modified value. Pre-modify addressing is not available
+   for this data memory access.
+
+
+
+
+4 - 14      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                  Program Flow Control
+
+
+
+
+Function (SIMD)
+In SIMD mode, the Type 10 instruction provides the same conditional
+Jump as is available in SISD mode, but the Jump is executed if the speci-
+fied condition tests true in both the X or Y processing elements.
+In parallel with the Jump, this instruction also provides a transfer between
+data memory and a data register in the X and Y processing elements. An
+optional parallel compute operation for the X and Y processing elements is
+also available.
+For this instruction, the If condition and Else keywords are not optional
+and must be used. If the specified condition is true in both processing ele-
+ments, the Jump is executed. The the data memory transfer and optional
+compute operation specified with the Else are performed in an element
+when the condition tests false in that element.
+Note that for the compute, the X element uses the specified Dreg register
+and the Y element uses the complementary Cdreg register. For a list of
+complementary registers, see Table 2-10 on page 2-31. Only the compute
+operation is optional in this instruction.
+The addressing for the Jump is the same in SISD and SIMD modes, but
+addressing for the data memory access differs slightly. For the data mem-
+ory access in SIMD mode, X processing element uses the specified I
+register (Ia) to address memory. The I register value is post-modified by
+the specified M register (Mb) and is updated with the modified value. The
+Y element adds one to the specified I register to address memory.
+Pre-modify addressing is not available for this data memory access.
+
+
+
+
+         ADSP-21160 SHARC DSP Instruction Set Reference              4 - 15
+Group II Instructions
+
+
+
+
+   The following table uses pseudo code to compare the Type 10 instruc-
+   tion’s explicit and implicit operations in SIMD mode.
+
+    SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+    IF (PEx AND PEy           (Md, Ic)       ,Else             compute, DM(Ia, Mb) = dreg ;
+    COND) Jump            (PC, <reladdr6>)   (if NOT PEx)      compute, dreg = DM(Ia, Mb) ;
+
+
+    SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+    IF (PEx AND PEy           (Md, Ic)       ,Else             compute, DM(Ia, Mb) = dreg ;
+    COND) Jump            (PC, <reladdr6>)   (if NOT PEy)      compute, dreg = DM(Ia, Mb) ;
+
+
+
+    ! Do not use the pseudo code above as instruction syntax
+   Examples
+         IF TF JUMP(M8, I8),
+            ELSE R6=DM(I6, M1);
+
+         IF NE JUMP(PC, 0x20),
+            ELSE F12=FLOAT R10 BY R3, R6=DM(I5, M0);
+
+   When the ADSP-21160 is in SISD, the indirect jump in the first instruc-
+   tion is performed if the condition tests true. Otherwise, R6 stores the value
+   of a data memory read. The second instruction is much like the first, how-
+   ever, it also includes an optional compute, which is performed in parallel
+   with the data memory read.
+   When the ADSP-21160 is in SIMD, the indirect Jump in the first instruc-
+   tion executes depending on the outcome of the conditional in both
+   processing element. The condition is evaluated independently on each
+   processing element, PEx and PEy. The indirect Jump executes based on
+   the logical AND'ing of the PEx and PEy conditional tests. So, the indirect
+   Jump executes if the condition tests true in both PEx and PEy. The data
+   memory read is performed independently on either PEx or PEy based on
+   the negative evaluation of the condition code seen by that PE. The second
+
+
+
+
+4 - 16      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Program Flow Control
+
+
+
+
+  instruction is much like the first instruction, however, it includes an
+  optional compute that is also performed in parallel with the data memory
+  read independently on either PEx or PEy based on the negative evaluation
+  of the condition code seen by that processing element.
+
+        !      For a summary of SISD/SIMD conditional testing, see
+               “SISD/SIMD Conditional Testing Summary” on page 2-22
+        IF TF JUMP(M8,I8), ELSE R6=DM(I1,M1);
+
+  When the ADSP-21160 is in broadcast from the BDCST1 bit being set in
+  the MODE1 system register, the instruction performs an indirect jump if the
+  condition tests true. Otherwise, R6 stores the value of a data memory read
+  via the I1 register from DAG1. S6 is also loaded with the same value from
+  data memory as R6.
+
+  Type 10 Opcode (with indirect jump)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+  110     D     DMI    DMM         COND              PMI           PMM           DREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7    6    5   4    3    2   1   0
+
+
+                              COMPUTE
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                         4 - 17
+Group II Instructions
+
+
+
+
+     Type 10 Opcode (with PC-relative jump)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+     111   D   DMI          DMM              COND                   RELADDR                 DREG
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10                  9   8   7   6   5   4   3   2   1   0
+
+
+                                      COMPUTE
+
+
+
+Bits           Description
+
+ COND           Specifies the condition to test; not optional
+
+ PMI            Specifies the I register for indirect branches. The I register is premodified, but not
+                updated by the M register.
+
+ PMM            Specifies the M register for pre-modifies.
+
+ D              Selects the data memory access Type (read or write).
+
+ DREG           Specifies the register file location.
+
+ DMI            Specifies the I register which is post modified and updated by the M register.
+
+ DMM            Identifies the M register for post modifies.
+
+ COMPUTE        Defines a compute operation to be performed in parallel with the data access; if
+                omitted, this is a NOP
+
+ RELADDR        Holds a 6-bit, twos-complement value that is added to the current PC value to
+                generate the branch address.
+
+
+
+
+4 - 18     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                     Program Flow Control
+
+
+
+
+Type 11: Return From Subroutine | Interrupt,
+Compute
+  Indirect (or PC-relative) jump or optional compute operation with trans-
+  fer between data memory and register file
+
+  Syntax
+
+  IF COND RTS                      (DB)                     , compute        ;
+                                   (LR)                  , ELSE compute
+                                 (DB, LR)
+
+  IF COND RTI                     (DB)                      , compute        ;
+                                                         , ELSE compute
+
+
+  Function (SISD)
+  In SISD mode, the Type 11 instruction provides a return from a subrou-
+  tine (RTS) or return from an interrupt service routine (RTI). A return
+  causes the processor to branch to the address stored at the top of the PC
+  stack. The difference between RTS and RTI is that the RTS instruction
+  only pops the return address off the PC stack, while the RTI does that
+  plus:
+     • Pops status stack if the ASTAT and MODE1 status registers have been
+       pushed—if the interrupt was IRQ2-0, the timer interrupt, or the
+       VIRPT vector interrupt
+
+     • Clears the appropriate bit in the interrupt latch register (IRPTL) and
+       the interrupt mask pointer (IMASKP)
+  The return executes when the optional If condition is true (or if no con-
+  dition is specified). If a compute operation is specified without the Else, it
+  is performed in parallel with the return. If a compute operation is specified
+  with the Else, it is performed only when the If condition is false. Note
+  that a condition must be specified if an Else compute clause is specified.
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                 4 - 19
+Group II Instructions
+
+
+
+
+   The RTS and RTI support two modifiers: (DB) and (LR). If the delayed
+   branch (DB) modifier is specified, the return is delayed; otherwise, it is
+   non-delayed.
+   If the return is not a delayed branch and occurs as one of the last three
+   instructions of a loop, you must use the loop reentry (LR) modifier with
+   the subroutine’s RTS instruction. The (LR) modifier assures proper reen-
+   try into the loop. For example, the DSP checks the termination condition
+   in counter-based loops by decrementing the current loop counter (CURL-
+   CNTR) during execution of the instruction two locations before the end of
+   the loop. In this case, the RTS (LR) instruction prevents the loop counter
+   from being decremented again, avoiding the error of decrementing twice
+   for the same loop iteration.
+   You must also use the (LR) modifier for RTS when returning from a sub-
+   routine that has been reduced from an interrupt service routine with a
+   Jump (CI) instruction. This case occurs when the interrupt occurs during
+   the last two instructions of a loop. For a description of the Jump (CI)
+   instruction, see “Type 8: Direct Jump | Call” on page 4-3 or “Type 9:
+   Indirect Jump | Call, Compute” on page 4-8.
+
+   Function (SIMD)
+   In SIMD mode, the Type 11 instruction provides the same return opera-
+   tions as are available in SISD mode, except that the return is executed if
+   the specified condition tests true in both the X and Y processing
+   elements.
+   In parallel with the return, this instruction also provides a parallel compute
+   or Else compute operation for the X and Y processing elements. If a condi-
+   tion is specified, the optional compute is executed in a processing element
+   if the specified condition tests true in that processing element. If a com-
+   pute operation is specified with the Else, it is performed in an element
+   when the condition tests false in that element.
+
+
+
+
+4 - 20     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                           Program Flow Control
+
+
+
+
+Note that for the compute, the X element uses the specified registers, and
+the Y element uses the complementary registers. For a list of complemen-
+tary registers, see Table 2-10 on page 2-31.
+The following table uses pseudo code to compare the Type 11 instruc-
+tion’s explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+IF (PEx AND PEy COND) RTS            (DB)              , (if PEx COND) compute      ;
+                                     (LR)            , ELSE (if NOT PEx) compute
+                                   (DB, LR)
+
+IF (PEx AND PEy COND) RTI            (DB)              , (if PEx COND) compute      ;
+                                                     , ELSE (if NOT PEx) compute
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+IF (PEx AND PEy COND) RTS            (DB)              , (if PEy COND) compute      ;
+                                     (LR)            , ELSE (if NOT PEy) compute
+                                   (DB, LR)
+
+IF (PEx AND PEy COND) RTI            (DB)              , (if PEy COND) compute      ;
+                                                     , ELSE (if NOT PEy) compute
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    RTI, R6=R5 XOR R1;
+    IF le RTS(DB);
+    IF sz RTS, ELSE R0=LSHIFT R1 BY R15;
+
+When the ADSP-21160 is in SISD, the first instruction performs a return
+from interrupt and a computation in parallel. The second instruction per-
+forms a return from subroutine only if the condition is true. In the third
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                       4 - 21
+Group II Instructions
+
+
+
+
+   instruction, a return from subroutine is executed if the condition is true.
+   Otherwise, the computation executes.
+   When the ADSP-21160 is in SIMD, the first instruction performs a
+   return from interrupt and both processing elements execute the computa-
+   tion in parallel. The result from PEx is placed in R6, and the result from
+   PEy is placed in S6. The second instruction performs a return from sub-
+   routine (RTS) if the condition tests true in both PEx or PEy. In the third
+   instruction, the condition is evaluated independently on each processing
+   element, PEx and PEy. The RTS executes based on the logical AND'ing of
+   the PEx and PEy conditional tests. So, the RTS executes if the condition
+   tests true in both PEx and PEy. Because the Else inverts the conditional
+   test, the computation is performed independently on either PEx or PEy
+   based on the negative evaluation of the condition code seen by that pro-
+   cessing element. R0 stores the result in PEx, and S0 stores the result in PEy
+   if the computations are executed.
+
+         !     For a summary of SISD/SIMD conditional testing, see
+               “SISD/SIMD Conditional Testing Summary” on page 2-22
+
+
+
+
+4 - 22       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                    Program Flow Control
+
+
+
+
+     Type 11 Opcode (return from subroutine)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+     000       01010                       COND                                        J   E    L
+                                                                                                R
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7    6    5   4   3     2   1   0
+
+
+                                    COMPUTE
+
+
+
+     Type 11 Opcode (return from interrupt)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23
+
+
+     000       01011                       COND                                        J   E
+
+
+
+22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7    6    5   4   3     2   1   0
+
+
+                                    COMPUTE
+
+
+
+Bits           Description
+
+COND            Specifies the test condition; if omitted, COND is true
+
+ J              Determines whether the return is delayed or non-delayed.
+
+E               Specifies whether or not an ELSE clause is used.
+
+COMPUTE         Defines the compute operation to be performed; if omitted, this is a NOP
+
+LR              Specifies whether or not the loop reentry modifier is specified.
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                                    4 - 23
+Group II Instructions
+
+
+
+
+Type 12: Do Until Counter Expired
+   Load loop counter, do loop until loop counter expired
+
+   Syntax
+
+    LCNTR =       <data16>   , DO             <addr24>         UNTIL LCE;
+                    ureg                  (PC, <reladdr24>)
+
+
+   Function (SISD & SIMD)
+   In SISD or SIMD modes, the Type 12 instruction sets up a counter-based
+   program loop. The loop counter LCNTR is loaded with 16-bit immediate
+   data or from a universal register. The loop start address is pushed on the
+   PC stack. The loop end address and the LCE termination condition are
+   pushed on the loop address stack. The end address can be either a label for
+   an absolute 24-bit program memory address, or a PC-relative 24-bit
+   twos-complement address. The LCNTR is pushed on the loop counter stack
+   and becomes the CURLCNTR value. The loop executes until the CURLCNTR
+   reaches zero.
+
+   Examples
+         LCNTR=100, DO fmax UNTIL LCE;    {fmax is a program label}
+         LCNTR=R12, DO (PC,16) UNTIL LCE;
+
+   The ADSP-21160 (in SISD or SIMD) executes the action at the indicated
+   address for the duration of the loop.
+
+
+
+
+4 - 24      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                 Program Flow Control
+
+
+
+
+   Type 12 Opcode (with immediate loop counter load)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000       01100                                       DATA
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10            9   8   7    6   5   4   3    2   1     0
+
+
+                                     RELADDR
+
+
+
+   Type 12 Opcode (with loop counter load from a Ureg)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000       01101          0             UREG
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10            9   8   7    6   5   4   3    2   1     0
+
+
+                                     RELADDR
+
+
+
+Bits          Description
+
+RELADDR       Specifies the end-of-loop address relative to the DO LOOP instruction address.
+              The Assembler also accepts an absolute address and converts the absolute address
+              to the equivalent relative address for coding.
+
+DATA          Specifies a 16-bit value to load into the loop counter (LCNTR) for an immediate
+              load.
+
+UREG          Specifies a register containing a 16-bit value to load into the loop counter
+              (LCNTR) for a load from an universal register.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                  4 - 25
+Group II Instructions
+
+
+
+
+Type 13: Do Until
+   Do until termination
+
+   Syntax
+
+    DO                            <addr24>        UNTIL termination ;
+                              (PC, <reladdr24>)
+
+
+   Function (SISD)
+   In SISD mode, the Type 13 instruction sets up a conditional program
+   loop. The loop start address is pushed on the PC stack. The loop end
+   address and the termination condition are pushed on the loop stack. The
+   end address can be either a label for an absolute 24-bit program memory
+   address or a PC-relative, 24-bit twos-complement address. The loop exe-
+   cutes until the termination condition tests true.
+
+   Function (SIMD)
+   In SIMD mode, the Type 13 instruction provides the same conditional
+   program loop as is available in SISD mode, except that in SIMD mode the
+   loop executes until the termination condition tests true in both the X and
+   Y processing elements.
+
+
+
+
+4 - 26      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Program Flow Control
+
+
+
+
+The following table uses pseudo code to compare the Type 13 instruc-
+tion’s explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (Program Sequencer Operation Stated in the Instruction Syntax
+DO                       <addr24>          UNTIL (PEx AND PEy) termination ;
+                     (PC, <reladdr24>)
+
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+                                {No explicit PEx operation}
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+                                {No implicit PEy operation}
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    DO end UNTIL FLAG1_IN;               {end is a program label}
+    DO (PC,7) UNTIL AC;
+
+When the ADSP-21160 is in SISD, the end program label in the first
+instruction specifies the start address for the loop, and the loop is executed
+until the instruction’s condition tests true. In the second instruction, the
+start address is given in the form of a PC-relative address. The loop exe-
+cutes until the instruction’s condition tests true.
+When the ADSP-21160 is in SIMD, the end program label in the first
+instruction specifies the start address for the loop, and the loop is executed
+until the instruction’s condition tests true in both PEx or PEy. In the sec-
+ond instruction, the start address is given in the form of a PC-relative
+address. The loop executes until the instruction’s condition tests true in
+both PEx or PEy.
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                       4 - 27
+Group II Instructions
+
+
+
+
+   Type 13 Opcode (relative addressing)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000        01110                       TERM
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7   6    5   4   3   2   1    0
+
+
+                                      RELADDR
+
+
+
+Bits          Description
+
+ RELADDR       Specifies the end-of-loop address relative to the Do Loop instruction address. The
+               Assembler accepts an absolute address as well and converts the absolute address to
+               the equivalent relative address for coding.
+
+ TERM          Specifies the termination condition.
+
+
+
+
+4 - 28     ADSP-21160 SHARC DSP Instruction Set Reference
+

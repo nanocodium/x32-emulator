@@ -1,0 +1,512 @@
+6 MISCELLANEOUS
+  OPERATIONS
+ Figure 6-0.
+ Table 6-0.
+ Listing 6-0.
+
+Group IV Instructions
+ The miscellaneous operation instructions in the Group IV set of instruc-
+ tions specify system operations. Group IV instructions include the
+ following:
+    • “Type 18: System Register Bit Manipulation” on page 6-2
+        System register bit manipulation
+    • “Type 19: I Register Modify | Bit-reverse” on page 6-5
+        Immediate I register modify, with or without bit-reverse
+    • “Type 20: Push, Pop Stacks, Flush Cache” on page 6-7
+        Push or Pop of loop and/or status stacks
+    • “Type 21: Nop” on page 6-9
+        No Operation (NOP)
+    • “Type 22: Idle” on page 6-10
+        Idle
+    • “Type 25: Cjump/Rframe” on page 6-11
+        CJUMP/RFRAME (Compiler-generated instruction)
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference            6-1
+Group IV Instructions
+
+
+
+
+Type 18: System Register Bit Manipulation
+   System register bit manipulation
+
+   Syntax
+
+   BIT                              SET             sreg <data32> ;
+                                    CLR
+                                    TGL
+                                    TST
+                                    XOR
+
+
+   Function (SISD)
+   In SISD mode, the Type 18 instruction provides a bit manipulation oper-
+   ation on a system register. This instruction can set, clear, toggle or test
+   specified bits, or compare (XOR) the system register with a specified data
+   value. In the first four operations, the immediate data value is a mask. The
+   set operation sets all the bits in the specified system register that are also
+   set in the specified data value. The clear operation clears all the bits that
+   are set in the data value. The toggle operation toggles all the bits that are
+   set in the data value. The test operation sets the bit test flag (BTF in
+   ASTATx/y) if all the bits that are set in the data value are also set in the sys-
+   tem register. The XOR operation sets the bit test flag (BTF in ASTATx/y) if
+   the system register value is the same as the data value. For more informa-
+   tion on shifter operations, see “Computations Reference” on page 7-1. For
+   more information on system registers, see the “Registers” appendix of the
+   ADSP-21160 SHARC DSP Hardware Reference.
+
+   Function (SIMD)
+   In SIMD mode, the Type 18 instruction provides the same bit manipula-
+   tion operations as are available in SISD mode, but provides them in
+   parallel for the X and Y processing elements. The X element operation
+   uses the specified Sreg, and the Y element operations uses the complemen-
+
+
+
+
+6-2      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                    Miscellaneous Operations
+
+
+
+
+tary Csreg. For a list of complementary registers, see Table 2-10 on
+page 2-31.
+The following table uses pseudo code to compare the Type 18 instruc-
+tion’s explicit and implicit operations in SIMD mode.
+
+SIMD Explicit Operation (PEx Operation Stated in the Instruction Syntax
+BIT                                  SET             sreg <data32> ;
+                                     CLR
+                                     TGL
+                                     TST
+                                     XOR
+
+
+SIMD Implicit Operation (PEy Operation Implied by the Instruction Syntax
+BIT                                  SET             csreg <data32> ;
+                                     CLR
+                                     TGL
+                                     TST
+                                     XOR
+
+
+
+! Do not use the pseudo code above as instruction syntax
+Examples
+    BIT SET MODE2 0x00000070;
+    BIT TST ASTATx 0x00002000;
+
+When the ADSP-21160 is in SISD, the first instruction sets all of the bits
+in the MODE2 register that are also set in the data value, bits 4, 5, and 6 in
+this case. The second instruction sets the bit test flag (BTF in ASTATx) if all
+the bits set in the data value, just bit 13 in this case, are also set in the sys-
+tem register.
+Because of the register selections in this example, the first instruction
+operates the same in SISD and SIMD, but the second instruction operates
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                  6-3
+Group IV Instructions
+
+
+
+
+   differently in SIMD. Only the Cureg subset registers which have compli-
+   mentary registers are affected in SIMD mode. The ASTATx (system)
+   register is included in the Cureg subset, so the bit test operations are per-
+   formed independently on each processing element in parallel using these
+   complimentary registers. The BTF is set on both PE’s (ASTATx and ASTATy),
+   either one PE (ASTATx or ASTATy), or neither PE dependent on the out-
+   come of the bit test operation.
+
+   Type 18 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000        10100            BOP                SREG                      DATA
+                                                                         (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10                9   8   7   6   5   4   3   2    1   0
+
+
+                                         DATA
+                                     (lower 24-bits)
+
+
+Bits           Description
+
+BOP            Selects one of the five bit operations.
+
+SREG           Specifies the system register.
+
+DATA           Specifies the data value.
+
+
+
+
+6-4      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                     Miscellaneous Operations
+
+
+
+
+Type 19: I Register Modify | Bit-reverse
+  Immediate I register modify, with or without bit-reverse
+
+  Syntax
+
+   MODIFY                           (Ia, <data32>)         ;
+                                    (Ic, <data32>)
+
+   BITREV                           (Ia, <data32>)         ;
+                                    (Ic, <data32>)
+
+
+  Function (SISD & SIMD)
+  In SISD and SIMD modes, the Type 19 instruction modifies and updates
+  the specified I register by an immediate 32-bit data value. If the address is
+  to be bit-reversed, you must specify a DAG1 Ia register (I0-I7) or DAG2
+  Ic register (I8-I15), and the modified value is bit-reversed before being
+  written back to the I register. No address is output in either case. For more
+  information on register restrictions, see the “Data Address Generators”
+  chapter of the ADSP-21160 SHARC DSP Hardware Reference.
+
+  !        If the DAG’s Lx and Bx registers that correspond to Ia or Ic are set
+           up for circular bufferring, the Modify operation always executes cir-
+           cular buffer wrap around, independent of the state of the CBUFEN bit.
+
+  Examples
+     MODIFY (I4,304);
+     BITREV (I7,space);         {space is a user-defined constant}
+
+  In SISD and SIMD, the first instruction modifies and updates the I4 reg-
+  ister by the immediate value of 304. The second instruction utilizes the
+  DAG1 register I7. The value originally stored in I7 is modified by the
+  defined constant, space, and is then bit-reversed before being written back
+  to the I7 register.
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference              6-5
+Group IV Instructions
+
+
+
+
+     Type 19 Opcode (without bit-reverse)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+     000       10110          0   G                     I                  DATA
+                                                                        (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10               9   8   7   6   5   4   3   2    1   0
+
+
+                                          DATA
+                                      (lower 24-bits)
+
+
+     Type 19 Opcode (with bit-reverse)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+     000       10110          1   G                     I                  DATA
+                                                                        (upper 8-bits)
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10               9   8   7   6   5   4   3   2    1   0
+
+
+                                          DATA
+                                      (lower 24-bits)
+
+
+Bits            Description
+
+G               Selects the data address generator:
+                G=0 for DAG1
+                G=1 for DAG2
+
+ I              Selects the I register:
+                I=0-7 for I0-I7 (for DAG1)
+                I=0-7 for I8-I15 (for DAG2)
+
+DATA            Specifies the immediate modifier.
+
+
+
+
+6-6        ADSP-21160 SHARC DSP Instruction Set Reference
+                                              Miscellaneous Operations
+
+
+
+
+Type 20: Push, Pop Stacks, Flush Cache
+  Push or Pop of loop and/or status stacks
+
+  Syntax
+
+    PUSH     LOOP ,     PUSH     STS ,       PUSH   PCSTK , FLUSH CACHE ;
+     POP                 POP                  POP
+
+
+  Function (SISD & SIMD)
+  In SISD and SIMD modes, the Type 20 instruction pushes or pops the
+  loop address and loop counter stacks, the status stack, and/or the PC
+  stack, and/or clear the instruction cache. Any of set of Pushes (Push Loop,
+  Push Sts, Push Pcstk) or Pops (Pop Loop, Pop Sts, Pop Pcstk) may be
+  combined in a single instruction, but a Push may not be combined with a
+  Pop.
+  Flushing the instruction cache invalidates all entries in the cache, with no
+  latency—the cache is cleared at the end of the cycle.
+
+  Examples
+     PUSH LOOP, PUSH STS;
+     POP PCSTK, FLUSH CACHE;
+
+  In SISD and SIMD, the first instruction pushes the loop stack and status
+  stack. The second instruction pops the PC stack and flushes the cache.
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference              6-7
+Group IV Instructions
+
+
+
+
+     Type 20 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+                            L L S S P P F
+   000        10111         P P P P P P C
+                            U O U O U O
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2   1   0
+
+
+
+
+Bits          Description
+
+LPU            Pushes the loop stacks.
+
+LPO            Pops the loop stacks.
+
+SPU            Pushes the status stack.
+
+SPO            Pops the status stack.
+
+PPU            Pushes the PC stack.
+
+PPO            Pops the PC stack.
+
+FC             Causes a cache flush.
+
+
+
+
+6-8       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Miscellaneous Operations
+
+
+
+
+Type 21: Nop
+  No Operation (NOP)
+
+  Syntax
+
+   NOP ;
+
+  Function (SISD & SIMD)
+  In SISD and SIMD modes, the Type 21 instruction provides a null opera-
+  tion; only increments the fetch address.
+
+  Type 21 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+  000        00000      0
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2   1   0
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                      6-9
+Group IV Instructions
+
+
+
+
+Type 22: Idle
+   Idle
+
+   Syntax
+
+    IDLE ;
+
+
+   Function (SISD & SIMD)
+   In SISD and SIMD modes, the Type 22 instruction executes a Nop and
+   puts the processor in a low power state. The processor remains in the low
+   power state until an interrupt occurs. On return from the interrupt, exe-
+   cution continues at the instruction following the Idle instruction.
+
+   Type 22 Opcode
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+   000          00000    1
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10   9   8   7   6   5   4   3   2   1   0
+
+
+
+
+6 - 10       ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Miscellaneous Operations
+
+
+
+
+Type 25: Cjump/Rframe
+  Cjump/Rframe (Compiler-generated instruction)
+
+  Syntax
+
+  CJUMP                              function         (DB) ;
+                                 (PC, <reladdr24>)
+
+  RFRAME ;
+
+
+  Function (SISD & SIMD)
+  In SISD mode, the Type 25 instruction (Cjump) combines a direct or
+  PC-relative jump with register transfer operations that save the frame and
+  stack pointers. The instruction (Rframe) also reverses the register transfers
+  to restore the frame and stack pointers.
+  The Type 25 instruction is only intended for use by a C (or other
+  high-level-language) compiler. Do not use Cjump or Rframe in your
+  assembly programs.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference               6 - 11
+Group IV Instructions
+
+
+
+
+       The different forms of this instruction perform the following operations:
+
+    Compiler-Generated          Operations Performed in SISD              Operations Performed in
+    Instruction1                Mode                                      SIMD Mode
+
+    CJUMP label (DB);            JUMP label (DB),                         JUMP label (DB),
+                                   R2=I6, I6=I7;                            R2=I6, S2=I6, I6=I7;
+
+    CJUMP(PC,raddr)(DB);         JUMP (PC,raddr) (DB),                    JUMP (PC,raddr) (DB),
+                                  R2=I6, I6=I7;                            R2=I6, S2=I6, I6=I7;
+
+    RFRAME;                      I7=I6, I6=DM(0,I6);                      I7=I6, I6=DM(0,I6),
+                                                                            I6=DM(1,I6);
+1     In this table, raddr indicates a relative 24-bit address.
+
+
+       Type 25a Opcode (with direct branch)
+
+    47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+        0001             1000             0000             0100               0000              0000
+
+
+
+    23 22 21 20 19 18 17 16 15 14 13 12 11 10                     9   8   7   6   5   4   3     2   1   0
+
+
+                                                  ADDR
+
+
+
+
+6 - 12           ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Miscellaneous Operations
+
+
+
+
+   Type 25b Opcode (with PC-relative branch)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+       0001      1000            0100             0100            0000              0000
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7   6   5     4   3   2   1    0
+
+
+                                      RELADDR
+
+
+
+Bits            Description
+
+ADDR            Specifies a 24-bit program memory address for “function.”
+
+RELADDR         Specifies a 24-bit, twos-complement value that is added to the current PC value
+                to generate the branch address.
+
+
+   Type 25c Opcode (RFRAME)
+
+47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24
+
+
+       0001      1001            0000             0000            0000              0000
+
+
+
+23 22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7   6   5     4   3   2   1    0
+
+
+       0000      0000            0000             0000            0000              0000
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                                6 - 13
+Group IV Instructions
+
+
+
+
+6 - 14   ADSP-21160 SHARC DSP Instruction Set Reference
+

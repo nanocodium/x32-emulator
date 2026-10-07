@@ -1,0 +1,200 @@
+D:\x32\firmware\X32_Firmware_4.13.update
+rev=4.13-0-g2e3bea4e
+nfiles=197 pack=15292 size=7829504
+  0 blk=    50 size=     4320 binary/cheditC_C.bin
+  1 blk=    59 size=     4448 binary/cheditP_P.bin
+  2 blk=    68 size=     4544 binary/cheditR_R.bin
+  3 blk=    77 size=     4256 binary/chedit_A.bin
+  4 blk=    86 size=     4288 binary/chedit_C.bin
+  5 blk=    95 size=    33632 binary/core_A.bin
+  6 blk=   161 size=  1491840 binary/dcpapp.bin
+  7 blk=  3075 size=    34304 binary/faderC_l_C.bin
+  8 blk=  3142 size=    34464 binary/faderC_r_C.bin
+  9 blk=  3210 size=     4672 binary/faderP_l_P.bin
+ 10 blk=  3220 size=     4736 binary/faderP_r_P.bin
+ 11 blk=  3230 size=    34304 binary/fader_l_A.bin
+ 12 blk=  3297 size=    36736 binary/fader_l_M.bin
+ 13 blk=  3369 size=    35936 binary/fader_l_O.bin
+ 14 blk=  3440 size=    36704 binary/fader_l_R.bin
+ 15 blk=  3512 size=    35904 binary/fader_l_T.bin
+ 16 blk=  3583 size=    34272 binary/fader_m_A.bin
+ 17 blk=  3650 size=    36704 binary/fader_m_M.bin
+ 18 blk=  3722 size=    35904 binary/fader_m_O.bin
+ 19 blk=  3793 size=    34368 binary/fader_r_A.bin
+ 20 blk=  3861 size=    36896 binary/fader_r_M.bin
+ 21 blk=  3934 size=    36096 binary/fader_r_O.bin
+ 22 blk=  4005 size=    36896 binary/fader_r_R.bin
+ 23 blk=  4078 size=    36096 binary/fader_r_T.bin
+ 24 blk=  4149 size=   582673 binary/fpga_image_48k_lattice
+ 25 blk=  5288 size=   514672 binary/fpga_image_48k_xilinx
+ 26 blk=  6294 size=    32256 binary/fxdsp_image_48k_2
+ 27 blk=  6357 size=    32480 binary/m32c_A.bin
+ 28 blk=  6421 size=     6720 binary/mcu_ui_A.bin
+ 29 blk=  6435 size=    50776 binary/mixdsp_image_48k_2
+ 30 blk=  6535 size=     4576 binary/rack_A.bin
+ 31 blk=  6544 size=    33536 binary/userctrl_A.bin
+ 32 blk=  6610 size=     1272 libs/libchan.idx
+ 33 blk=  6613 size=      458 libs/libchan/BBM Bass 2.chn
+ 34 blk=  6614 size=      455 libs/libchan/BBM Bass.chn
+ 35 blk=  6615 size=      457 libs/libchan/BBM Clean GTR 2.chn
+ 36 blk=  6616 size=      457 libs/libchan/BBM Clean GTR.chn
+ 37 blk=  6617 size=      458 libs/libchan/BBM Drm Mid Side.chn
+ 38 blk=  6618 size=      457 libs/libchan/BBM Drum Room 2.chn
+ 39 blk=  6619 size=      460 libs/libchan/BBM Drum Room.chn
+ 40 blk=  6620 size=      456 libs/libchan/BBM Female Vox.chn
+ 41 blk=  6621 size=      457 libs/libchan/BBM Floor Tom.chn
+ 42 blk=  6622 size=      459 libs/libchan/BBM Hats.chn
+ 43 blk=  6623 size=      451 libs/libchan/BBM Kick.chn
+ 44 blk=  6624 size=      459 libs/libchan/BBM Overheads.chn
+ 45 blk=  6625 size=      457 libs/libchan/BBM Ride.chn
+ 46 blk=  6626 size=      456 libs/libchan/BBM Snare.chn
+ 47 blk=  6627 size=      453 libs/libchan/BBM Tom.chn
+ 48 blk=  6628 size=      459 libs/libchan/Camp Bass.chn
+ 49 blk=  6629 size=      459 libs/libchan/Camp Floor Tom.chn
+ 50 blk=  6630 size=      463 libs/libchan/Camp Funk GTR.chn
+ 51 blk=  6631 size=      457 libs/libchan/Camp GTR.chn
+ 52 blk=  6632 size=      457 libs/libchan/Camp Hats.chn
+ 53 blk=  6633 size=      462 libs/libchan/Camp Hi Tom.chn
+ 54 blk=  6634 size=      453 libs/libchan/Camp Kick.chn
+ 55 blk=  6635 size=      459 libs/libchan/Camp MOTIF.chn
+ 56 blk=  6636 size=      462 libs/libchan/Camp Mid Tom.chn
+ 57 blk=  6637 size=      460 libs/libchan/Camp Overheads.chn
+ 58 blk=  6638 size=      457 libs/libchan/Camp Snare 1.chn
+ 59 blk=  6639 size=      458 libs/libchan/Camp Snare 2.chn
+ 60 blk=  6640 size=      460 libs/libchan/Camp Tnr Sax 1.chn
+ 61 blk=  6641 size=      459 libs/libchan/Camp Tnr Sax 2.chn
+ 62 blk=  6642 size=      460 libs/libchan/Camp Trombone 2.chn
+ 63 blk=  6643 size=      462 libs/libchan/Camp Trombone.chn
+ 64 blk=  6644 size=      460 libs/libchan/Camp Trumpet 2.chn
+ 65 blk=  6645 size=      459 libs/libchan/Camp Trumpet.chn
+ 66 blk=  6646 size=      460 libs/libchan/Moshay Bass.chn
+ 67 blk=  6647 size=      455 libs/libchan/Moshay Hats.chn
+ 68 blk=  6648 size=      450 libs/libchan/Moshay Kick.chn
+ 69 blk=  6649 size=      453 libs/libchan/Moshay Mix Bus.chn
+ 70 blk=  6650 size=      463 libs/libchan/Moshay Overheads.chn
+ 71 blk=  6651 size=      456 libs/libchan/Moshay Snare.chn
+ 72 blk=  6652 size=      452 libs/libchan/Moshay Tom.chn
+ 73 blk=  6653 size=      458 libs/libchan/Moshay Vocal.chn
+ 74 blk=  6654 size=      460 libs/libchan/TJ Acoustic GTR.chn
+ 75 blk=  6655 size=      459 libs/libchan/TJ Bass.chn
+ 76 blk=  6656 size=      457 libs/libchan/TJ Bongo.chn
+ 77 blk=  6657 size=      459 libs/libchan/TJ Conga.chn
+ 78 blk=  6658 size=      459 libs/libchan/TJ Floor Tom 1.chn
+ 79 blk=  6659 size=      459 libs/libchan/TJ Floor Tom 2.chn
+ 80 blk=  6660 size=      460 libs/libchan/TJ Hats.chn
+ 81 blk=  6661 size=      458 libs/libchan/TJ Kick D6.chn
+ 82 blk=  6662 size=      463 libs/libchan/TJ Kick SM91.chn
+ 83 blk=  6663 size=      462 libs/libchan/TJ Overheads.chn
+ 84 blk=  6664 size=      463 libs/libchan/TJ Piccolo Snare.chn
+ 85 blk=  6665 size=      458 libs/libchan/TJ Snare Bottom.chn
+ 86 blk=  6666 size=      461 libs/libchan/TJ Snare Top.chn
+ 87 blk=  6667 size=      463 libs/libchan/TJ Synth Bass.chn
+ 88 blk=  6668 size=      457 libs/libchan/TJ Tom 1.chn
+ 89 blk=  6669 size=      457 libs/libchan/TJ Tom 2.chn
+ 90 blk=  6670 size=      457 libs/libchan/TJ Tom 3.chn
+ 91 blk=  6671 size=      460 libs/libchan/TJ Trombone.chn
+ 92 blk=  6672 size=      461 libs/libchan/TJ Trumpet.chn
+ 93 blk=  6673 size=      459 libs/libchan/TJ Vocal.chn
+ 94 blk=  6674 size=      462 libs/libchan/Whisky Bass Dir.chn
+ 95 blk=  6675 size=      462 libs/libchan/Whisky Bass Mic.chn
+ 96 blk=  6676 size=      458 libs/libchan/Whisky C Vox.chn
+ 97 blk=  6677 size=      458 libs/libchan/Whisky Drum Vox.chn
+ 98 blk=  6678 size=      456 libs/libchan/Whisky GTR.chn
+ 99 blk=  6679 size=      458 libs/libchan/Whisky Hats.chn
+100 blk=  6680 size=      454 libs/libchan/Whisky Kick.chn
+101 blk=  6681 size=      459 libs/libchan/Whisky Ride.chn
+102 blk=  6682 size=      458 libs/libchan/Whisky SL Vox.chn
+103 blk=  6683 size=      459 libs/libchan/Whisky SR Vox.chn
+104 blk=  6684 size=      458 libs/libchan/Whisky Snare Bot.chn
+105 blk=  6685 size=      458 libs/libchan/Whisky Snare Top.chn
+106 blk=  6686 size=      456 libs/libchan/Whisky Tom 1.chn
+107 blk=  6687 size=      456 libs/libchan/Whisky Tom 2.chn
+108 blk=  6688 size=      457 libs/libchan/Whisky Tom 3.chn
+109 blk=  6689 size=      974 libs/libfx.idx
+110 blk=  6691 size=      204 libs/libfx/AMB Sound Stage.fx
+111 blk=  6692 size=      199 libs/libfx/BBM #1 E7.efx
+112 blk=  6693 size=      208 libs/libfx/BBM 80s Nvr End.efx
+113 blk=  6694 size=      214 libs/libfx/BBM Ballad Snare.efx
+114 blk=  6695 size=      214 libs/libfx/BBM Cutting D6.efx
+115 blk=  6696 size=      218 libs/libfx/BBM Dly Chr VOX.efx
+116 blk=  6697 size=      217 libs/libfx/BBM FLANGY AMB.efx
+117 blk=  6698 size=      214 libs/libfx/BBM Fat Snare.efx
+118 blk=  6699 size=      216 libs/libfx/BBM Female Vox.efx
+119 blk=  6700 size=      212 libs/libfx/BBM H949 Vox.efx
+120 blk=  6701 size=      215 libs/libfx/BBM Hwy Star B3.efx
+121 blk=  6702 size=      213 libs/libfx/BBM JJ Bass.efx
+122 blk=  6703 size=      215 libs/libfx/BBM Magnum Opus.efx
+123 blk=  6704 size=      211 libs/libfx/BBM Miami Mod B3.efx
+124 blk=  6705 size=      217 libs/libfx/BBM Ska GTR Echo.efx
+125 blk=  6706 size=      206 libs/libfx/BBM Solina Swirl.efx
+126 blk=  6707 size=      216 libs/libfx/BBM Thk Cln GTR.efx
+127 blk=  6708 size=      219 libs/libfx/BBM Tight Plate.efx
+128 blk=  6709 size=      218 libs/libfx/BBM Tramp Whirly.efx
+129 blk=  6710 size=      211 libs/libfx/BBM VOX Hall.efx
+130 blk=  6711 size=      222 libs/libfx/BBM Wide VOX Tap.efx
+131 blk=  6712 size=      207 libs/libfx/CCH Dimension Z.fx
+132 blk=  6713 size=      208 libs/libfx/CHO Danish Chor.fx
+133 blk=  6714 size=      207 libs/libfx/DCH Canyon.fx
+134 blk=  6715 size=      202 libs/libfx/DEL Memory Man.fx
+135 blk=  6716 size=      210 libs/libfx/DL3 Third Groove.fx
+136 blk=  6717 size=      208 libs/libfx/DLC Choriance.fx
+137 blk=  6718 size=      209 libs/libfx/DLF Thing!.fx
+138 blk=  6719 size=      201 libs/libfx/DPT Chordia.fx
+139 blk=  6720 size=      207 libs/libfx/ENH Final Mix.fx
+140 blk=  6721 size=      203 libs/libfx/FCH Floom.fx
+141 blk=  6722 size=      207 libs/libfx/FLA ADA-Flanger.fx
+142 blk=  6723 size=      203 libs/libfx/GTR Phil's Drums.fx
+143 blk=  6724 size=      209 libs/libfx/HAL Big Concert.fx
+144 blk=  6725 size=      196 libs/libfx/LIM Squeezer.fx
+145 blk=  6726 size=      207 libs/libfx/MOO LFO Wah.fx
+146 blk=  6727 size=      201 libs/libfx/PHA Green Phaser.fx
+147 blk=  6728 size=      213 libs/libfx/PLT Vocal Plate.fx
+148 blk=  6729 size=      202 libs/libfx/ROT B3 Leslie.fx
+149 blk=  6730 size=      203 libs/libfx/RVR Backwards.fx
+150 blk=  6731 size=      192 libs/libfx/SEH Punch.fx
+151 blk=  6732 size=      198 libs/libfx/SGA Crunch.fx
+152 blk=  6733 size=      194 libs/libfx/STE The Voice.fx
+153 blk=  6734 size=      197 libs/libfx/STI A Step Back.fx
+154 blk=  6735 size=      203 libs/libfx/STS Punchito.fx
+155 blk=  6736 size=      212 libs/libfx/TJ Fat Horns.efx
+156 blk=  6737 size=      219 libs/libfx/TJ Horn Verb&Dly.efx
+157 blk=  6738 size=      215 libs/libfx/TJ Ping Pong.efx
+158 blk=  6739 size=      217 libs/libfx/TJ Vox Plate.efx
+159 blk=  6740 size=      194 libs/libfx/TRP Dyno Trem.fx
+160 blk=  6741 size=      205 libs/libfx/VRR Cathedral.fx
+161 blk=  6742 size=      208 libs/libfx/VRR Echo Hangar.fx
+162 blk=  6743 size=      208 libs/libfx/VRV Drum Treat.fx
+163 blk=  6744 size=      199 libs/libfx/WDS Stereorizer.fx
+164 blk=  6745 size=       79 libs/libmon.idx
+165 blk=  6746 size=      325 libs/libmon/12 Mono.mon
+166 blk=  6747 size=      328 libs/libmon/12 Stereo.mon
+167 blk=  6748 size=      375 libs/libmon/Credits.mon
+168 blk=  6749 size=      322 libs/libmon/Empty.mon
+169 blk=  6750 size=      325 libs/libmon/Ultranet 12.mon
+170 blk=  6751 size=      328 libs/libmon/Ultranet 16.mon
+171 blk=  6752 size=       44 libs/librout.idx
+172 blk=  6753 size=      379 libs/librout/aes50a.rou
+173 blk=  6754 size=      379 libs/librout/aes50b.rou
+174 blk=  6755 size=      394 libs/librout/cardpb.rou
+175 blk=  6756 size=      381 libs/librout/local.rou
+176 blk=  6757 size=   150190 logo/M32.bmp
+177 blk=  7051 size=   204978 logo/M32R.bmp
+178 blk=  7452 size=    69570 logo/TZ.bmp
+179 blk=  7588 size=   139878 logo/X32.bmp
+180 blk=  7862 size=   139878 logo/X32C.bmp
+181 blk=  8136 size=   139878 logo/X32P.bmp
+182 blk=  8410 size=   139878 logo/X32RACK.bmp
+183 blk=  8684 size=    78394 logo/splash33.bmp
+184 blk=  8838 size=    99846 logo/splashm33.bmp
+185 blk=  9034 size=    46138 prefs/M32.init
+186 blk=  9125 size=    46058 prefs/M32C.init
+187 blk=  9215 size=    46128 prefs/M32R.init
+188 blk=  9306 size=    46138 prefs/X32.init
+189 blk=  9397 size=    46128 prefs/X32C.init
+190 blk=  9488 size=    46058 prefs/X32CORE.init
+191 blk=  9578 size=    46128 prefs/X32P.init
+192 blk=  9669 size=    46128 prefs/X32RACK.init
+193 blk=  9760 size=      101 prefs/eq4band.init
+194 blk=  9761 size=      136 prefs/eq6band.init
+195 blk=  9762 size=     2026 prefs/sysprefs
+196 blk=  9766 size=  2829090 styles/ablesque.rsrc.z

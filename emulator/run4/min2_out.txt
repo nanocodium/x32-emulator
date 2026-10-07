@@ -1,0 +1,15 @@
+--- probe minimal on 1234 ---
+--- sending '?' ---
+reply: b'+$T05thread:01;#07'
+--- set watchpoint Z2 ---
+no reply: timed out
+--- continue ---
+[0] reply: b'-'
+[1] no reply: timed out
+[2] no reply: timed out
+[3] no reply: timed out
+[4] no reply: timed out
+[5] no reply: timed out
+--- registers ---
+no reply: timed out
+done

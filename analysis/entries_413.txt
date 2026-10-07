@@ -1,0 +1,202 @@
+== D:\x32\firmware\X32_Firmware_4.13.update  size=7829504 (0x777800)
+version string: '4.13-0-g2e3bea4e'
+entries: 197, table ends at 0x62d8
+sum(size)=4950930 (0x4b8b92)  file-size-sum=0x2bec6e
+  0 off=0x000058 flags=0x000000c5 size=   15292 0x003bbc sha256=3dc344a86f68d0d3c3a9e695ab4bb06097033ddd8acc05b375c26c1130a8b3a6 binary/cheditC_C.bin
+  1 off=0x0000d8 flags=0x00000032 size=    4320 0x0010e0 sha256=60e5d829f664cccdf9127992ae3557f0b861211a57346aa91e424a9e57eacacc binary/cheditP_P.bin
+  2 off=0x000158 flags=0x0000003b size=    4448 0x001160 sha256=7f7a35e255f42aa5c4bb062e28bf8bdd203c99d5509f291858af7efe9c7f8dd0 binary/cheditR_R.bin
+  3 off=0x0001d8 flags=0x00000044 size=    4544 0x0011c0 sha256=4425fa25b0ee5e2d2d61a85cc669f546279a8a149401366e572617bcec5dd533 binary/chedit_A.bin
+  4 off=0x000258 flags=0x0000004d size=    4256 0x0010a0 sha256=2fe4ec697f3fedc0ebbca346de6c30896232766226199f3f14059a0a3f789497 binary/chedit_C.bin
+  5 off=0x0002d8 flags=0x00000056 size=    4288 0x0010c0 sha256=ede33e6f5210eb4f63481d69c2d0bca166c805d0d77f66036a0ac9789677eb0f binary/core_A.bin
+  6 off=0x000358 flags=0x0000005f size=   33632 0x008360 sha256=1114d24099f6af8abb6a2fca863120172feb3c9dd7e58dc0d2ac91f797e8226c binary/dcpapp.bin
+  7 off=0x0003d8 flags=0x000000a1 size= 1491840 0x16c380 sha256=191879eb24f1bd764d5d034660bc2db659139f931f500407c0a0e2ad80143437 binary/faderC_l_C.bin
+  8 off=0x000458 flags=0x00000c03 size=   34304 0x008600 sha256=65295fa569bb74f932fd89833b4b72da58f07e0a9bf5208ca89676dc3c51c390 binary/faderC_r_C.bin
+  9 off=0x0004d8 flags=0x00000c46 size=   34464 0x0086a0 sha256=5400842cee7780a0968f3e37d50fb64f52c38482a0a377291bcff1cac4733448 binary/faderP_l_P.bin
+ 10 off=0x000558 flags=0x00000c8a size=    4672 0x001240 sha256=234e869c82fc6a83d22406405f35fe40acbf574ae5360619e52d2644fb8e7e99 binary/faderP_r_P.bin
+ 11 off=0x0005d8 flags=0x00000c94 size=    4736 0x001280 sha256=a40a9c83c47413bd52b1ab21732179480e6bd8eb4886934ecb43f800d8c6d4f8 binary/fader_l_A.bin
+ 12 off=0x000658 flags=0x00000c9e size=   34304 0x008600 sha256=31896599cb50cb73acaf8e6c4df4f55f055c68894582bccfe4677797f5ff4fb6 binary/fader_l_M.bin
+ 13 off=0x0006d8 flags=0x00000ce1 size=   36736 0x008f80 sha256=b4ac30c2241be263ac14c37dbe2c9d46d33dfde92ef466546c3ae52056bafb10 binary/fader_l_O.bin
+ 14 off=0x000758 flags=0x00000d29 size=   35936 0x008c60 sha256=1e518dcaf086dab51a52b3d969d8f778225ee57de846feeb06e3df43caafb975 binary/fader_l_R.bin
+ 15 off=0x0007d8 flags=0x00000d70 size=   36704 0x008f60 sha256=a814ca7887f50fb198088087d109aa39bc32bd44b5e2e8b89213d262e225717d binary/fader_l_T.bin
+ 16 off=0x000858 flags=0x00000db8 size=   35904 0x008c40 sha256=b62ce18b9d972dd4865b69c4d709d5f9eb420a5d0c0be2e86e0cbe48216f1fc9 binary/fader_m_A.bin
+ 17 off=0x0008d8 flags=0x00000dff size=   34272 0x0085e0 sha256=b6eaa9d7b24b1b9970aba793ad65530d9dc1478e578e081f3e5726cb5fd850c3 binary/fader_m_M.bin
+ 18 off=0x000958 flags=0x00000e42 size=   36704 0x008f60 sha256=f6c6ec1db2b1d18892e6b8ba3b8ab8a8ffaa8556558102502162bf92e02921d2 binary/fader_m_O.bin
+ 19 off=0x0009d8 flags=0x00000e8a size=   35904 0x008c40 sha256=e53077042f289361ee8afe37f5237893a854897daa01a6d4d2d41bf57c2d019e binary/fader_r_A.bin
+ 20 off=0x000a58 flags=0x00000ed1 size=   34368 0x008640 sha256=bde9e831f5663d46cf79c7c416d27896b680b2f0abba7773f73aea552cf6d3ae binary/fader_r_M.bin
+ 21 off=0x000ad8 flags=0x00000f15 size=   36896 0x009020 sha256=291a2633a4175c31acd05974d61a9a6d1cc86762cefcd83ecb9442ffd8b785ff binary/fader_r_O.bin
+ 22 off=0x000b58 flags=0x00000f5e size=   36096 0x008d00 sha256=49353f63e8752989fa73afc5642fde93a247773cd16b6584f84aec7531f659b6 binary/fader_r_R.bin
+ 23 off=0x000bd8 flags=0x00000fa5 size=   36896 0x009020 sha256=223c64f358f40ee87aae6f939e4e42786c87fcb37439e4a192f4e0033ff8f928 binary/fader_r_T.bin
+ 24 off=0x000c58 flags=0x00000fee size=   36096 0x008d00 sha256=5bd56b6b9c8b1f6ecae5c203e9e6a22ec830925d03ccfa6a2afc824aa8ec1d53 binary/fpga_image_48k_lattice
+ 25 off=0x000cd8 flags=0x00001035 size=  582673 0x08e411 sha256=16c1e5912d142640132a7dfd02f2d3d654a12523d5c7f0dfd4b7ab68d6f37f92 binary/fpga_image_48k_xilinx
+ 26 off=0x000d58 flags=0x000014a8 size=  514672 0x07da70 sha256=743afe8e1f6e628a9e90afe9fae44affce220832b69c075ea5000de22d7324a3 binary/fxdsp_image_48k_2
+ 27 off=0x000dd8 flags=0x00001896 size=   32256 0x007e00 sha256=83dbf6574297e978b5a1e11a479cde84eb7f7e8d03cda7f3dfe536b529ec589e binary/m32c_A.bin
+ 28 off=0x000e58 flags=0x000018d5 size=   32480 0x007ee0 sha256=a111007d8cd5424577c6faf64cef5ac0b291177e6d15d81a5b6e0c9bb6e8d5e6 binary/mcu_ui_A.bin
+ 29 off=0x000ed8 flags=0x00001915 size=    6720 0x001a40 sha256=e3bbd6689c47ed02e41fde66e89d9681db5b22fa5b2281dceaacad9dbf9c202e binary/mixdsp_image_48k_2
+ 30 off=0x000f58 flags=0x00001923 size=   50776 0x00c658 sha256=83dbf6574297e978b5a1e11a479cde845fe865adf3136079a0b41c9b2112cad9 binary/rack_A.bin
+ 31 off=0x000fd8 flags=0x00001987 size=    4576 0x0011e0 sha256=1bf6124d2de950c9917c9a16783115eb5b200ca8101448db1456fffce6661dd6 binary/userctrl_A.bin
+ 32 off=0x001058 flags=0x00001990 size=   33536 0x008300 sha256=f344be84f34b51098d4222e98fd7669512237673c17ad57d9c1778d759ad81fc libs/libchan.idx
+ 33 off=0x0010d8 flags=0x000019d2 size=    1272 0x0004f8 sha256=d651242fcb3f074023a1763e1ee03f044936c2367425013bc362b25f6a6ed5c7 libs/libchan/BBM Bass 2.chn
+ 34 off=0x001158 flags=0x000019d5 size=     458 0x0001ca sha256=a1c39f4ecce8df63c5f6acf653b68e0a19dc08c442a7096705a4d27189f732e6 libs/libchan/BBM Bass.chn
+ 35 off=0x0011d8 flags=0x000019d6 size=     455 0x0001c7 sha256=5b154a6f2afed4f4f41b042b1baef9e1761e48d21ac318244cae90c14c9c1624 libs/libchan/BBM Clean GTR 2.chn
+ 36 off=0x001258 flags=0x000019d7 size=     457 0x0001c9 sha256=7b22fc76ee6a295593faba2bc920590551bacf2447fc1b4696239dbf03aa5267 libs/libchan/BBM Clean GTR.chn
+ 37 off=0x0012d8 flags=0x000019d8 size=     457 0x0001c9 sha256=3c586ff0bd118a7c3faa1471b6bb5d7b2df76270272c1ebf180528884abcfcae libs/libchan/BBM Drm Mid Side.chn
+ 38 off=0x001358 flags=0x000019d9 size=     458 0x0001ca sha256=88062c7d26345c6aaa131d693bb4a1140d90371515c7824feaa5a2f8a39ef42e libs/libchan/BBM Drum Room 2.chn
+ 39 off=0x0013d8 flags=0x000019da size=     457 0x0001c9 sha256=b8239c8f5a8240150fe94b59b4da0373441c39f6acd91630eed1a77f26a7af96 libs/libchan/BBM Drum Room.chn
+ 40 off=0x001458 flags=0x000019db size=     460 0x0001cc sha256=e21814727eba131edae75c32d557f901341d89a1da18ad3b90f5a118e0803ec8 libs/libchan/BBM Female Vox.chn
+ 41 off=0x0014d8 flags=0x000019dc size=     456 0x0001c8 sha256=edc4a2560f89bec022f028401ec6013e1bf311929e2c5faf095bb92277568f8c libs/libchan/BBM Floor Tom.chn
+ 42 off=0x001558 flags=0x000019dd size=     457 0x0001c9 sha256=ae80bb9483b708b37cd1be6b5876d02925cf4f7793caee4dfa8dd3a58bd14f46 libs/libchan/BBM Hats.chn
+ 43 off=0x0015d8 flags=0x000019de size=     459 0x0001cb sha256=42ca5bbff19b0c3cdb6c94360e28c64979c091bc341434d73b0f6a16a7d51acf libs/libchan/BBM Kick.chn
+ 44 off=0x001658 flags=0x000019df size=     451 0x0001c3 sha256=729a81194a844294e39aa0f44b5aa5b4ddd24bc8d62699f5dc8baa5511d0d758 libs/libchan/BBM Overheads.chn
+ 45 off=0x0016d8 flags=0x000019e0 size=     459 0x0001cb sha256=b03dd0e9bd12bf076a94082c6a5bbe4bd1a16269129e1f376b4c0e42da11697f libs/libchan/BBM Ride.chn
+ 46 off=0x001758 flags=0x000019e1 size=     457 0x0001c9 sha256=a3413dd48d880adc1813fb146ec26e2c3910c0a6e5db1af511ce73adc244b73b libs/libchan/BBM Snare.chn
+ 47 off=0x0017d8 flags=0x000019e2 size=     456 0x0001c8 sha256=6f9044aac37c77b3025ef8f3cd79499c18aca15a4614faed8bb3e5a12f245f5c libs/libchan/BBM Tom.chn
+ 48 off=0x001858 flags=0x000019e3 size=     453 0x0001c5 sha256=5a33660369937323f7395adfc720fa50bc34f92366c1affa7bcee3571c62476e libs/libchan/Camp Bass.chn
+ 49 off=0x0018d8 flags=0x000019e4 size=     459 0x0001cb sha256=fc7e51273ed7a3a9c5ba711231c47a5ddcb40812edd3af50b1e737c0d5667a88 libs/libchan/Camp Floor Tom.chn
+ 50 off=0x001958 flags=0x000019e5 size=     459 0x0001cb sha256=fbebdcd234c5291b381930643ad6a5a523afaea0587c2fb920ab78f2dfb0cc67 libs/libchan/Camp Funk GTR.chn
+ 51 off=0x0019d8 flags=0x000019e6 size=     463 0x0001cf sha256=2542880830e31707b7686e5c398fafcf3568b46e34453c9334949f37252c1561 libs/libchan/Camp GTR.chn
+ 52 off=0x001a58 flags=0x000019e7 size=     457 0x0001c9 sha256=8bed1583d87671d6c7af8b9ccf17e7d2fa1a71e4f29161dea519c6b9312574f9 libs/libchan/Camp Hats.chn
+ 53 off=0x001ad8 flags=0x000019e8 size=     457 0x0001c9 sha256=a01248cfe05cae13f5e32d046665821c3eb8d00c7bfadd980faabeaf566c762d libs/libchan/Camp Hi Tom.chn
+ 54 off=0x001b58 flags=0x000019e9 size=     462 0x0001ce sha256=7a5aee902aa5a0a41eecb60057927e2146a766221dc2cd56807a7e3fa5bcc4f8 libs/libchan/Camp Kick.chn
+ 55 off=0x001bd8 flags=0x000019ea size=     453 0x0001c5 sha256=63412f8614802b677a06878a47637e570d8c513bb4208f856077de8dc62b2606 libs/libchan/Camp MOTIF.chn
+ 56 off=0x001c58 flags=0x000019eb size=     459 0x0001cb sha256=c5af02db0818e9bf217bf5ba8777245adf4a5a91a3d90cd19cf3b87e00bc9545 libs/libchan/Camp Mid Tom.chn
+ 57 off=0x001cd8 flags=0x000019ec size=     462 0x0001ce sha256=5d16742db7d1caa9ef119e22446b297c67eafc345b12c125fe7599ef1a4dafd6 libs/libchan/Camp Overheads.chn
+ 58 off=0x001d58 flags=0x000019ed size=     460 0x0001cc sha256=cdd4c8d36f405454735bddacfb4818a2b5dcc44e29205e65ac88ec48ec294bc4 libs/libchan/Camp Snare 1.chn
+ 59 off=0x001dd8 flags=0x000019ee size=     457 0x0001c9 sha256=0ca06afc8be31256a86cfc8668f75f55bfd7bb753b0655a5492e6aee0eb49264 libs/libchan/Camp Snare 2.chn
+ 60 off=0x001e58 flags=0x000019ef size=     458 0x0001ca sha256=94ffaeb01fc17bfe2b2b4152c6bc2eb700799da678c18b0ecaba5a58d232485b libs/libchan/Camp Tnr Sax 1.chn
+ 61 off=0x001ed8 flags=0x000019f0 size=     460 0x0001cc sha256=f55a8a4776583914a6f0b09947e109e068d98e0d148181c7f92f2999f30030fd libs/libchan/Camp Tnr Sax 2.chn
+ 62 off=0x001f58 flags=0x000019f1 size=     459 0x0001cb sha256=44038593826a1503420a442a45e1647c2cf0c311b60288e6b966b0a37bcd2773 libs/libchan/Camp Trombone 2.chn
+ 63 off=0x001fd8 flags=0x000019f2 size=     460 0x0001cc sha256=196a75a4f8ba80668ad1eabcfd36e62d2d84f61f2c93693e88c27788ad66ad6b libs/libchan/Camp Trombone.chn
+ 64 off=0x002058 flags=0x000019f3 size=     462 0x0001ce sha256=bbd5bd233c090ec181a39c1d04f8f5a70a83f8d523e414c574a9eebb976058e4 libs/libchan/Camp Trumpet 2.chn
+ 65 off=0x0020d8 flags=0x000019f4 size=     460 0x0001cc sha256=9cec773b1360fcfa235e707a9005efa903f9ac709b21abdea6bab7a5da6860d7 libs/libchan/Camp Trumpet.chn
+ 66 off=0x002158 flags=0x000019f5 size=     459 0x0001cb sha256=09999d93c44b27fc925f39bc43b159e8a4ffa61cb22487b7ad450c794b502b3d libs/libchan/Moshay Bass.chn
+ 67 off=0x0021d8 flags=0x000019f6 size=     460 0x0001cc sha256=55615d01da8f571a1122930c64dca405a227ed0832c5ca87d5c9a623f0a5830f libs/libchan/Moshay Hats.chn
+ 68 off=0x002258 flags=0x000019f7 size=     455 0x0001c7 sha256=3fd10ed5391074df9edb70143ab4fa6c2929c28602f1c743c54acd7a3e8866d9 libs/libchan/Moshay Kick.chn
+ 69 off=0x0022d8 flags=0x000019f8 size=     450 0x0001c2 sha256=1e8c081fab9f61336f2516d9c5e25a8d35fec9d80698bdb3f83c043e84456da3 libs/libchan/Moshay Mix Bus.chn
+ 70 off=0x002358 flags=0x000019f9 size=     453 0x0001c5 sha256=4268644088cf116a38a5af02a4cda734b9cc75c6224c1d99d67b12adceee657a libs/libchan/Moshay Overheads.chn
+ 71 off=0x0023d8 flags=0x000019fa size=     463 0x0001cf sha256=5dbbee79e11a4eb71672684ee7e637a62fa92b83089bea326c57430c84b077a3 libs/libchan/Moshay Snare.chn
+ 72 off=0x002458 flags=0x000019fb size=     456 0x0001c8 sha256=6ccc7e00119e4b5c41b5682c605dc6efadac23eba03a6df97d2a3c9ab0bb92eb libs/libchan/Moshay Tom.chn
+ 73 off=0x0024d8 flags=0x000019fc size=     452 0x0001c4 sha256=2672bc2a1697b3380f5de177b0976a9cac58eb25c42f6e2065ce2b22e635e9f7 libs/libchan/Moshay Vocal.chn
+ 74 off=0x002558 flags=0x000019fd size=     458 0x0001ca sha256=abd9b8484b98470b5c85ef23235f7e9985d9107d1902c133970f129ff65e6cc7 libs/libchan/TJ Acoustic GTR.chn
+ 75 off=0x0025d8 flags=0x000019fe size=     460 0x0001cc sha256=0063bf1a8e6c7aa0f51bb87480e08bbdc72680beeb88bfeaf71e7dc186654f5e libs/libchan/TJ Bass.chn
+ 76 off=0x002658 flags=0x000019ff size=     459 0x0001cb sha256=d9078a3b1acc1a89663d867261e8131b8f38dfc7c00c6d63e961c5d17c291976 libs/libchan/TJ Bongo.chn
+ 77 off=0x0026d8 flags=0x00001a00 size=     457 0x0001c9 sha256=d28337e77e7adef97c116a85603db47ed4c70d60b87c073d6aa2e4c6ea3f32a6 libs/libchan/TJ Conga.chn
+ 78 off=0x002758 flags=0x00001a01 size=     459 0x0001cb sha256=61d91069fdff2bef652dc7beeca4e1d1884d91e410f848f173da6baf5f1d5667 libs/libchan/TJ Floor Tom 1.chn
+ 79 off=0x0027d8 flags=0x00001a02 size=     459 0x0001cb sha256=adf818326f49afcdecc694806da9b99bfd40431a5c1574752c77a30358093b02 libs/libchan/TJ Floor Tom 2.chn
+ 80 off=0x002858 flags=0x00001a03 size=     459 0x0001cb sha256=ec2cdf4342782898be9ab9eec0a64619b811af8c928aa84e522e8eb7349e439b libs/libchan/TJ Hats.chn
+ 81 off=0x0028d8 flags=0x00001a04 size=     460 0x0001cc sha256=9224d193077f9ba4bf8e72a4b023bdfb7a8494cb395e61fcf9a44df3e732ffbf libs/libchan/TJ Kick D6.chn
+ 82 off=0x002958 flags=0x00001a05 size=     458 0x0001ca sha256=63d18b4b7e6b6dbea515987b00022c23a628843773a71affea75f441c2fb9334 libs/libchan/TJ Kick SM91.chn
+ 83 off=0x0029d8 flags=0x00001a06 size=     463 0x0001cf sha256=6cb7dcba5e162db4d3717a147dfa2d0d5b0c5b9645e0190c41b02abb491b1726 libs/libchan/TJ Overheads.chn
+ 84 off=0x002a58 flags=0x00001a07 size=     462 0x0001ce sha256=1520ec8a989d71d456a730718608a331c5628bdfb52b2016d52ec27ab09c7bbb libs/libchan/TJ Piccolo Snare.chn
+ 85 off=0x002ad8 flags=0x00001a08 size=     463 0x0001cf sha256=8de41ed900e61d6d91a355f75ea29b8b5d915eae193db50febe233ad06099b22 libs/libchan/TJ Snare Bottom.chn
+ 86 off=0x002b58 flags=0x00001a09 size=     458 0x0001ca sha256=f181a119259afdfa5681aeee390a9372792423e0c661a1e605118dc8c13cce8c libs/libchan/TJ Snare Top.chn
+ 87 off=0x002bd8 flags=0x00001a0a size=     461 0x0001cd sha256=b459a28666cda5d679c099ff713b57d79993ddb64162be0bb8b376f1bc4356c3 libs/libchan/TJ Synth Bass.chn
+ 88 off=0x002c58 flags=0x00001a0b size=     463 0x0001cf sha256=30cd0bc1901a1cb92c8576f4776949f8c6874ce817f8f766f50e252f2151842a libs/libchan/TJ Tom 1.chn
+ 89 off=0x002cd8 flags=0x00001a0c size=     457 0x0001c9 sha256=a42c3ed1d981a05e661c2566fd860bbd6af5ce0b2e977522094505b4d6a647bd libs/libchan/TJ Tom 2.chn
+ 90 off=0x002d58 flags=0x00001a0d size=     457 0x0001c9 sha256=a2878b1114f17e79ad6b39f9e8a1484a432152ad060b678863bb8a8294ff374d libs/libchan/TJ Tom 3.chn
+ 91 off=0x002dd8 flags=0x00001a0e size=     457 0x0001c9 sha256=7f862fa1fceeeeb5094a9ffce2bd1cac75af76e0372d7a953fb9a51393dab16c libs/libchan/TJ Trombone.chn
+ 92 off=0x002e58 flags=0x00001a0f size=     460 0x0001cc sha256=94efee648ccbd23e66a33fa1cc9552688cb40240f6530e431888a847bae4a312 libs/libchan/TJ Trumpet.chn
+ 93 off=0x002ed8 flags=0x00001a10 size=     461 0x0001cd sha256=402cc11e1c105ecffd3fc12d9fddc27d62775585f6fd0dfb9b7ea63eaad8d394 libs/libchan/TJ Vocal.chn
+ 94 off=0x002f58 flags=0x00001a11 size=     459 0x0001cb sha256=cdbba76a5097335cfb8878f98f20d0667b64bbf66bcb294c19981788a92d66af libs/libchan/Whisky Bass Dir.chn
+ 95 off=0x002fd8 flags=0x00001a12 size=     462 0x0001ce sha256=38cfdd9241f3b093072abba212e44643a14bf6de55a5ee4816c8186e2e8036ff libs/libchan/Whisky Bass Mic.chn
+ 96 off=0x003058 flags=0x00001a13 size=     462 0x0001ce sha256=af08fd3df68bebcabd366cdc05c595009a0efac851c180fb751932ea11dfc6e0 libs/libchan/Whisky C Vox.chn
+ 97 off=0x0030d8 flags=0x00001a14 size=     458 0x0001ca sha256=11947898af33cf25d806476952a50d3bc3862ddb4dd1dbf10bdbfef57a05b146 libs/libchan/Whisky Drum Vox.chn
+ 98 off=0x003158 flags=0x00001a15 size=     458 0x0001ca sha256=cb8e6c3233ba8c7d9a70d4d29999696225f25a31a451b54696767a8d105bb9d8 libs/libchan/Whisky GTR.chn
+ 99 off=0x0031d8 flags=0x00001a16 size=     456 0x0001c8 sha256=c280a27796816d356137da9b65ae3dd660fd207e4bed90e40106dcba7fd2d97e libs/libchan/Whisky Hats.chn
+100 off=0x003258 flags=0x00001a17 size=     458 0x0001ca sha256=afebc1b0bef515d931e9b2a48d26db32f1713f9c952ca4540d79d3859d84d4eb libs/libchan/Whisky Kick.chn
+101 off=0x0032d8 flags=0x00001a18 size=     454 0x0001c6 sha256=bd8c82481abf75dfeb8099d446cdb79cc278ad1127c9027b718f55019a35716c libs/libchan/Whisky Ride.chn
+102 off=0x003358 flags=0x00001a19 size=     459 0x0001cb sha256=e21b19159afd8eea8ba72aac8228edab85239cda8811fe7e23723242479ef472 libs/libchan/Whisky SL Vox.chn
+103 off=0x0033d8 flags=0x00001a1a size=     458 0x0001ca sha256=ace7269ea82b6b79118f083bad3c1c98c33dfa4a645a38c534f4b904de18c049 libs/libchan/Whisky SR Vox.chn
+104 off=0x003458 flags=0x00001a1b size=     459 0x0001cb sha256=21c8c896568320d517d29f8ed4f270a11f059eba2319111ccea1a089384cbf31 libs/libchan/Whisky Snare Bot.chn
+105 off=0x0034d8 flags=0x00001a1c size=     458 0x0001ca sha256=7fcd437045c6c53f9ef0bc6fb5872a3f7a0225ae843227297cd26e08a1bb1982 libs/libchan/Whisky Snare Top.chn
+106 off=0x003558 flags=0x00001a1d size=     458 0x0001ca sha256=7327de50d63fc78516920870d3d022695fd2e1cf21f0a4b27ee19db4d634683c libs/libchan/Whisky Tom 1.chn
+107 off=0x0035d8 flags=0x00001a1e size=     456 0x0001c8 sha256=e1d2c24429636ddd20d983e3492c1ea20f1aa5b72deba3a221f09a1d83381383 libs/libchan/Whisky Tom 2.chn
+108 off=0x003658 flags=0x00001a1f size=     456 0x0001c8 sha256=41266f74515c8d5b18eed145b5c9a9bb5516f63c17e7a9e8a0f0ffec9ea78017 libs/libchan/Whisky Tom 3.chn
+109 off=0x0036d8 flags=0x00001a20 size=     457 0x0001c9 sha256=7ceb292d11259ccaa17908f1759c5aba747356ca10b9b1a4f4d0c576df561288 libs/libfx.idx
+110 off=0x003758 flags=0x00001a21 size=     974 0x0003ce sha256=a8c6e0546d79b73fb90282de70e6cf75ceb59ec92f421caa02f6bf8110fd7b43 libs/libfx/AMB Sound Stage.fx
+111 off=0x0037d8 flags=0x00001a23 size=     204 0x0000cc sha256=54a8839782c886395b4c9d769f5470c3dce1dc8500cff66aa1832577f12df0f0 libs/libfx/BBM #1 E7.efx
+112 off=0x003858 flags=0x00001a24 size=     199 0x0000c7 sha256=9c3e487e358660ad8265908b29adef1925938b4146dba511df4ec5b09d173ef9 libs/libfx/BBM 80s Nvr End.efx
+113 off=0x0038d8 flags=0x00001a25 size=     208 0x0000d0 sha256=c22f4ec9170338b2519545ec14f874d02657466781af6ba17c4fa38eeef52be7 libs/libfx/BBM Ballad Snare.efx
+114 off=0x003958 flags=0x00001a26 size=     214 0x0000d6 sha256=3607d119f68f68230cd0bde20949940ca42ca6fe1877190b6c5a37a6ae2e50af libs/libfx/BBM Cutting D6.efx
+115 off=0x0039d8 flags=0x00001a27 size=     214 0x0000d6 sha256=bc848fe7c432ec5fd709d98cba35a7d6f149543af826361b6272186b5575dea4 libs/libfx/BBM Dly Chr VOX.efx
+116 off=0x003a58 flags=0x00001a28 size=     218 0x0000da sha256=9bfe67546553e6d1c107d05146aa791f411de4e364c8d5b586b748d4714fb40f libs/libfx/BBM FLANGY AMB.efx
+117 off=0x003ad8 flags=0x00001a29 size=     217 0x0000d9 sha256=a9d31ff795cd50348dbbf21f9162831bd82471aced51c15bfdcaca8a8429e7d5 libs/libfx/BBM Fat Snare.efx
+118 off=0x003b58 flags=0x00001a2a size=     214 0x0000d6 sha256=b97bc9440974a5a2340dead46dc6122d4fafc9f65bb428cca445595a2f79e1a1 libs/libfx/BBM Female Vox.efx
+119 off=0x003bd8 flags=0x00001a2b size=     216 0x0000d8 sha256=ef9e09081176fb59fe20697565e8094617ec8e08b6611769c512dc84255304ec libs/libfx/BBM H949 Vox.efx
+120 off=0x003c58 flags=0x00001a2c size=     212 0x0000d4 sha256=a230cd34b40ab18c685fda11000f50418ff1f07cc0ecad89a5aeaded90518de4 libs/libfx/BBM Hwy Star B3.efx
+121 off=0x003cd8 flags=0x00001a2d size=     215 0x0000d7 sha256=0168c4e269e242b9eb38091e7955b07aef6b123a5e41bc25abc91762c670d810 libs/libfx/BBM JJ Bass.efx
+122 off=0x003d58 flags=0x00001a2e size=     213 0x0000d5 sha256=715283b80568dc119d67effb44705c7493eecf4e4e5df850cb2c2f46a53013d6 libs/libfx/BBM Magnum Opus.efx
+123 off=0x003dd8 flags=0x00001a2f size=     215 0x0000d7 sha256=b97782860b37766e7e67261dd1e6655b8e7f21f5b5f10223d5df378dbdcbe7df libs/libfx/BBM Miami Mod B3.efx
+124 off=0x003e58 flags=0x00001a30 size=     211 0x0000d3 sha256=25d7ef7170b90f59c037bf2acae4bc867947e18e5c45e724094fe7eb7622e5d4 libs/libfx/BBM Ska GTR Echo.efx
+125 off=0x003ed8 flags=0x00001a31 size=     217 0x0000d9 sha256=fbb2e3feb0799a0b143ac8e311513dc3e666a1c0d07ecb5c1d894ce515beed73 libs/libfx/BBM Solina Swirl.efx
+126 off=0x003f58 flags=0x00001a32 size=     206 0x0000ce sha256=ae27da72211e69ec501f6a8bb7b9cdeaad4c88e64afe87183d9a593e2e1c7195 libs/libfx/BBM Thk Cln GTR.efx
+127 off=0x003fd8 flags=0x00001a33 size=     216 0x0000d8 sha256=16ad25ef2f8950160a9c1e5934786d9c7ac89de4bf19e5e2485fdddf2875fe6a libs/libfx/BBM Tight Plate.efx
+128 off=0x004058 flags=0x00001a34 size=     219 0x0000db sha256=db3ab7ece65d1cc6e9cdc32c2ed78ec99171f18f3bbfed4871dfe0626452b566 libs/libfx/BBM Tramp Whirly.efx
+129 off=0x0040d8 flags=0x00001a35 size=     218 0x0000da sha256=f332ecd2e9d6d7c8925f7e29a35d1391cbef31d5e9fa84d4cf6183d52c2829fd libs/libfx/BBM VOX Hall.efx
+130 off=0x004158 flags=0x00001a36 size=     211 0x0000d3 sha256=d4de901f874164e90736022f90b83e32777c00f043c73318b2c2877b1eabc1a6 libs/libfx/BBM Wide VOX Tap.efx
+131 off=0x0041d8 flags=0x00001a37 size=     222 0x0000de sha256=74ef2d270bf84ba9b19636d32f9f5781d1b4d6eeb0d1fc7af9b4aefb15e7e2ab libs/libfx/CCH Dimension Z.fx
+132 off=0x004258 flags=0x00001a38 size=     207 0x0000cf sha256=ce3efd6dc04cc7df793600fdf3899914ad4b6ddaac4d6ff70db441fbc3977afa libs/libfx/CHO Danish Chor.fx
+133 off=0x0042d8 flags=0x00001a39 size=     208 0x0000d0 sha256=ab483bf7183bab10d89ec1c344ce6e5ed04e9c2fe5e6e81485d69c6a60bbda3c libs/libfx/DCH Canyon.fx
+134 off=0x004358 flags=0x00001a3a size=     207 0x0000cf sha256=4f62c28c2b27e7ca24ff98c54294a0330725b07ed68535d0b0f4d07cafbd30d4 libs/libfx/DEL Memory Man.fx
+135 off=0x0043d8 flags=0x00001a3b size=     202 0x0000ca sha256=8f76597b647e313d1a0478180bd2b01807d35327514633e5478f808ac3eb5969 libs/libfx/DL3 Third Groove.fx
+136 off=0x004458 flags=0x00001a3c size=     210 0x0000d2 sha256=644b5303a786e541ddade0df8d816eebe9258907d5b1782100a80d86d5c2796a libs/libfx/DLC Choriance.fx
+137 off=0x0044d8 flags=0x00001a3d size=     208 0x0000d0 sha256=840ccf2d4d1b0daa85ee9e5a69c4fc1d730c907222f82caf6c644b656a8d0183 libs/libfx/DLF Thing!.fx
+138 off=0x004558 flags=0x00001a3e size=     209 0x0000d1 sha256=43beffc2c456cfa75e68acfbc1e4475ab2feb8fa462780becfd233acd00c2ba3 libs/libfx/DPT Chordia.fx
+139 off=0x0045d8 flags=0x00001a3f size=     201 0x0000c9 sha256=80b980f9ac378b01aef7589bf21a4f9f48cb8e603188e904944d3b96c1bc5d25 libs/libfx/ENH Final Mix.fx
+140 off=0x004658 flags=0x00001a40 size=     207 0x0000cf sha256=d5d6e170eb5df16d0c21db6a7f9da6c44db6eb879022aeb48604614225818be4 libs/libfx/FCH Floom.fx
+141 off=0x0046d8 flags=0x00001a41 size=     203 0x0000cb sha256=bdb4e09942453850efb6dbfed6469f01048fe16b9d8f23be0d292748716be600 libs/libfx/FLA ADA-Flanger.fx
+142 off=0x004758 flags=0x00001a42 size=     207 0x0000cf sha256=48d8b77f00ce6df258cf8bff7cd5f32742c185063960c90cbd86832a0141608b libs/libfx/GTR Phil's Drums.fx
+143 off=0x0047d8 flags=0x00001a43 size=     203 0x0000cb sha256=49e3a1b6dc27e483bd3445bb71d678abeec99ad876ac7bede3d8c5824dd217e7 libs/libfx/HAL Big Concert.fx
+144 off=0x004858 flags=0x00001a44 size=     209 0x0000d1 sha256=8062326b906e46941b74430c2d7403edb40e112058ad460b00040060228b67d4 libs/libfx/LIM Squeezer.fx
+145 off=0x0048d8 flags=0x00001a45 size=     196 0x0000c4 sha256=6a6ce61e4fc8b8f527e3c910f0ede3aa548959fec2838f1161ee65bc54eda8c0 libs/libfx/MOO LFO Wah.fx
+146 off=0x004958 flags=0x00001a46 size=     207 0x0000cf sha256=3c8727c5a218e598e747fdefa1c04c362ebf94634bc31624156b789f5b749958 libs/libfx/PHA Green Phaser.fx
+147 off=0x0049d8 flags=0x00001a47 size=     201 0x0000c9 sha256=793ee6be5762a50aa4ea81b4602f543534e91b694be994dd5f3f603650b30e0f libs/libfx/PLT Vocal Plate.fx
+148 off=0x004a58 flags=0x00001a48 size=     213 0x0000d5 sha256=291fa2c3ccacc83b93401677b737df490bb6f25e292f7f64d870588c88b57b02 libs/libfx/ROT B3 Leslie.fx
+149 off=0x004ad8 flags=0x00001a49 size=     202 0x0000ca sha256=7b25a3b508dcdbd0439849230a81543f6614bb9bd91ff36521b38e19a5097273 libs/libfx/RVR Backwards.fx
+150 off=0x004b58 flags=0x00001a4a size=     203 0x0000cb sha256=77764c53e18acf65a0fef68147db6754e3d4d40b85cfa14c3cd7faf5f90e7f82 libs/libfx/SEH Punch.fx
+151 off=0x004bd8 flags=0x00001a4b size=     192 0x0000c0 sha256=943d6fc17e26de0cd8bf579961be99e7cacc123b3d0896e9251f1de50bb2999f libs/libfx/SGA Crunch.fx
+152 off=0x004c58 flags=0x00001a4c size=     198 0x0000c6 sha256=cdb456ea6d33afd91306ea4ab9c15dec8252391c0216ddaa62f43d98c6e5c669 libs/libfx/STE The Voice.fx
+153 off=0x004cd8 flags=0x00001a4d size=     194 0x0000c2 sha256=54f0932df172f60aa0a26ad38e11dbbe2f4c91b59213b83e5ef203f9bf9e72df libs/libfx/STI A Step Back.fx
+154 off=0x004d58 flags=0x00001a4e size=     197 0x0000c5 sha256=eb444ec54d1b64202b926fea19d2ae286abcd138be9b6e55fb5ee3d25d6ca9c7 libs/libfx/STS Punchito.fx
+155 off=0x004dd8 flags=0x00001a4f size=     203 0x0000cb sha256=85f20191e3ba747e49bbee6eee1b116bbd0afa4604caef9c5918f46b671080ab libs/libfx/TJ Fat Horns.efx
+156 off=0x004e58 flags=0x00001a50 size=     212 0x0000d4 sha256=247359bd8cd2f8b0d32380b1c9402fb79b1d8692f49e7ac94bed9c1659b78b15 libs/libfx/TJ Horn Verb&Dly.efx
+157 off=0x004ed8 flags=0x00001a51 size=     219 0x0000db sha256=94ea28d3b9868f32a644750d3939ff74073ebc22cd92ea01c97682caff6d80eb libs/libfx/TJ Ping Pong.efx
+158 off=0x004f58 flags=0x00001a52 size=     215 0x0000d7 sha256=6e00f1a082c1efc99bd4529344a9468e67afc960b9c0dbb8cad5f5b27b70a499 libs/libfx/TJ Vox Plate.efx
+159 off=0x004fd8 flags=0x00001a53 size=     217 0x0000d9 sha256=d0d31bafbd33628df377eeb1548021d62077ed222042fbd98a3c21d300dd10a6 libs/libfx/TRP Dyno Trem.fx
+160 off=0x005058 flags=0x00001a54 size=     194 0x0000c2 sha256=7428c562cc9e108242589b5f132fa3459ddf77415a5492db00314e89d5b10bcb libs/libfx/VRR Cathedral.fx
+161 off=0x0050d8 flags=0x00001a55 size=     205 0x0000cd sha256=2268ec54d9d0a1f377e2d73b59d5c247bf47472a0c182006f2333c9efe7369c5 libs/libfx/VRR Echo Hangar.fx
+162 off=0x005158 flags=0x00001a56 size=     208 0x0000d0 sha256=02734a324915f09dd18d8bf4b9e50d95db88941d14be5c5cd7d83c6bdff1762b libs/libfx/VRV Drum Treat.fx
+163 off=0x0051d8 flags=0x00001a57 size=     208 0x0000d0 sha256=ab35fb73698050ea6b227fd93c4787947fd7e7e222a4fb13bf1be21a407529f7 libs/libfx/WDS Stereorizer.fx
+164 off=0x005258 flags=0x00001a58 size=     199 0x0000c7 sha256=d3183344bbd8e76d249d90be26effe70377959f7fdb76cdd82649dddbcf6f9bf libs/libmon.idx
+165 off=0x0052d8 flags=0x00001a59 size=      79 0x00004f sha256=49c082401ffbb6e70ed2159557ec56af3d8a352daa6904f9e354dae5e4250355 libs/libmon/12 Mono.mon
+166 off=0x005358 flags=0x00001a5a size=     325 0x000145 sha256=fc9d6cc9db26606b83d692c1772261e5b76b04457c0e77a20bdd3049c8b8a92d libs/libmon/12 Stereo.mon
+167 off=0x0053d8 flags=0x00001a5b size=     328 0x000148 sha256=226062accf65090d66d51476699dda44e2e0be760f82ca2e50b031a8951d33be libs/libmon/Credits.mon
+168 off=0x005458 flags=0x00001a5c size=     375 0x000177 sha256=98bad68e9f276c0e80b5cfa4858f29885994f4c9455b96a89572f6cd4685caea libs/libmon/Empty.mon
+169 off=0x0054d8 flags=0x00001a5d size=     322 0x000142 sha256=4bef050a9ad9091b34d2b0e9d813d257c38c577eff556038350dfdc642e4c044 libs/libmon/Ultranet 12.mon
+170 off=0x005558 flags=0x00001a5e size=     325 0x000145 sha256=b89b778b37a240d213ca223a3519bf97d6baa8067b552e7ed4cc03eb77498ca1 libs/libmon/Ultranet 16.mon
+171 off=0x0055d8 flags=0x00001a5f size=     328 0x000148 sha256=4abcb13c6dcef4d173ab8e04ac82bb68877c145d3e6a5be123131a8903aa7eaf libs/librout.idx
+172 off=0x005658 flags=0x00001a60 size=      44 0x00002c sha256=452c778a8b9ab9bf8391a369afc19944169e2d1d1f9f2b07bcac1eda73d07dda libs/librout/aes50a.rou
+173 off=0x0056d8 flags=0x00001a61 size=     379 0x00017b sha256=0d2f1780258d37c1c95248bda761991a24d2361e7bf3a60b316e29bf11ee6549 libs/librout/aes50b.rou
+174 off=0x005758 flags=0x00001a62 size=     379 0x00017b sha256=e9fc6194d5a204ffa458d69b969ea49039f7b55c9d3d65940f0bd88f9233db9b libs/librout/cardpb.rou
+175 off=0x0057d8 flags=0x00001a63 size=     394 0x00018a sha256=30056b241fe2e649101a107bff6f5fc86c20cc800b231cfb801944c15f0a84d5 libs/librout/local.rou
+176 off=0x005858 flags=0x00001a64 size=     381 0x00017d sha256=34964e2d99095c171895b899ac06a64abfeb15b8b681d10d0f3327cf6edf36f0 logo/M32.bmp
+177 off=0x0058d8 flags=0x00001a65 size=  150190 0x024aae sha256=2f8e95cb8cdc0b61b873f5a4a74bd4d91d84d7367515510c545444ff95253755 logo/M32R.bmp
+178 off=0x005958 flags=0x00001b8b size=  204978 0x0320b2 sha256=02b9965932938e9f33ca5a15729e3431b382f7b958f5a1e19a71e7773c22e816 logo/TZ.bmp
+179 off=0x0059d8 flags=0x00001d1c size=   69570 0x010fc2 sha256=983cdb48f657b784616fd98070e456ae874c530b349bf78e5200f5f999a4d206 logo/X32.bmp
+180 off=0x005a58 flags=0x00001da4 size=  139878 0x022266 sha256=1e0f9bf33e4be56cd9535810f8b1186fa7a36da85b2a0eb407854ec1dca21ea8 logo/X32C.bmp
+181 off=0x005ad8 flags=0x00001eb6 size=  139878 0x022266 sha256=1e0f9bf33e4be56cd9535810f8b1186f0dccd6c938b377b8eb3cfb5a6de722bc logo/X32P.bmp
+182 off=0x005b58 flags=0x00001fc8 size=  139878 0x022266 sha256=1e0f9bf33e4be56cd9535810f8b1186f009c284836c5a891a49a06afd4c3b656 logo/X32RACK.bmp
+183 off=0x005bd8 flags=0x000020da size=  139878 0x022266 sha256=1e0f9bf33e4be56cd9535810f8b1186fa63d6d1aebfbe6cfa3b874802d97911c logo/splash33.bmp
+184 off=0x005c58 flags=0x000021ec size=   78394 0x01323a sha256=3ffc703c89669a8c531f26ab8ee061f256003c3a8ec36641a4481a1a38f2c61c logo/splashm33.bmp
+185 off=0x005cd8 flags=0x00002286 size=   99846 0x018606 sha256=13d3211d000e5b9cccdaca12402afe66999b752b7b065b2e949a3c67d7617506 prefs/M32.init
+186 off=0x005d58 flags=0x0000234a size=   46138 0x00b43a sha256=fed1220f905252bf2b86e5fdb7e5fa04597e905b385bf49365c1a3278cd3a307 prefs/M32C.init
+187 off=0x005dd8 flags=0x000023a5 size=   46058 0x00b3ea sha256=fed1220f905252bf2b86e5fdb7e5fa046fcf8f9f72d96893f61acc30313be3aa prefs/M32R.init
+188 off=0x005e58 flags=0x000023ff size=   46128 0x00b430 sha256=fed1220f905252bf2b86e5fdb7e5fa0474ee7098cf239d1779894ed5104822fe prefs/X32.init
+189 off=0x005ed8 flags=0x0000245a size=   46138 0x00b43a sha256=fed1220f905252bf2b86e5fdb7e5fa04597e905b385bf49365c1a3278cd3a307 prefs/X32C.init
+190 off=0x005f58 flags=0x000024b5 size=   46128 0x00b430 sha256=fed1220f905252bf2b86e5fdb7e5fa0474ee7098cf239d1779894ed5104822fe prefs/X32CORE.init
+191 off=0x005fd8 flags=0x00002510 size=   46058 0x00b3ea sha256=fed1220f905252bf2b86e5fdb7e5fa046fcf8f9f72d96893f61acc30313be3aa prefs/X32P.init
+192 off=0x006058 flags=0x0000256a size=   46128 0x00b430 sha256=fed1220f905252bf2b86e5fdb7e5fa0474ee7098cf239d1779894ed5104822fe prefs/X32RACK.init
+193 off=0x0060d8 flags=0x000025c5 size=   46128 0x00b430 sha256=fed1220f905252bf2b86e5fdb7e5fa0474ee7098cf239d1779894ed5104822fe prefs/eq4band.init
+194 off=0x006158 flags=0x00002620 size=     101 0x000065 sha256=9e45a7515ca0f164c5693e91a72a64798a6dae2e74ebcc2ef58fc28c144c667e prefs/eq6band.init
+195 off=0x0061d8 flags=0x00002621 size=     136 0x000088 sha256=8fb89212f1774b6f34624ab717ee812dfa29bc9ece1423f74c642bea346de8c9 prefs/sysprefs
+196 off=0x006258 flags=0x00002622 size=    2026 0x0007ea sha256=0891549c1c1bd8cfe03ec706d181b8a3d359f789c0ded8caa9c402c9188e39d4 styles/ablesque.rsrc.z
+

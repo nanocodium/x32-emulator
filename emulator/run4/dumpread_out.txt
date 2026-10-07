@@ -1,0 +1,12 @@
+--- probe minimal on 1234 ---
+stop: b'+$T05thread:01;#07'
+bp: b'+$OK#9a'
+>> continue
+[1] PC=0x8011d060 r0=0x80204610 r1=0x80242adc r2=0x00000200 r11=0x00000000
+      dumped 512 bytes -> /mnt/d/x32/emulator/run4/fwread_0.bin
+[2] PC=0x8011d060 r0=0x80204610 r1=0x80242adc r2=0x00000200 r11=0x00000000
+      dumped 512 bytes -> /mnt/d/x32/emulator/run4/fwread_1.bin
+[3] PC=0x8011d060 r0=0x80204610 r1=0x80242adc r2=0x00000200 r11=0x00000000
+      dumped 512 bytes -> /mnt/d/x32/emulator/run4/fwread_2.bin
+done, hits: 3 dumps: 3
+done

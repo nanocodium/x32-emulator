@@ -1,0 +1,58 @@
+D:\x32\firmware\X32_Firmware_1.03.update
+rev="1.03 65997ed048df (Wed, 11 Jul 2012 16:33:55 +0200) (clean)"
+nfiles=55 pack=32121 size=16445952
+  0 blk=    14 size=     4928 binary/chedit_A.bin
+  1 blk=    24 size=     4928 binary/chedit_C.bin
+  2 blk=    34 size=   807216 binary/dcpapp.bin
+  3 blk=  1611 size=    45152 binary/fader_l_A.bin
+  4 blk=  1700 size=    45088 binary/fader_m_A.bin
+  5 blk=  1789 size=    45216 binary/fader_r_A.bin
+  6 blk=  1878 size=   508280 binary/fpga_image_48k
+  7 blk=  2871 size=    29260 binary/fxdsp_image_48k
+  8 blk=  2929 size=     8128 binary/mcu_ui_A.bin
+  9 blk=  2945 size=    35280 binary/mixdsp_image_48k
+ 10 blk=  3014 size=    44128 binary/userctrl_A.bin
+ 11 blk=  3101 size=      516 libs/libfx.idx
+ 12 blk=  3103 size=      216 libs/libfx/AMB Sound Stage.fx
+ 13 blk=  3104 size=      218 libs/libfx/CCH Dimension Z.fx
+ 14 blk=  3105 size=      219 libs/libfx/CHO Danish Chor.fx
+ 15 blk=  3106 size=      218 libs/libfx/DCH Canyon.fx
+ 16 blk=  3107 size=      213 libs/libfx/DEL Memory Man.fx
+ 17 blk=  3108 size=      221 libs/libfx/DL3 Third Groove.fx
+ 18 blk=  3109 size=      219 libs/libfx/DLC Choriance.fx
+ 19 blk=  3110 size=      220 libs/libfx/DLF Thing!.fx
+ 20 blk=  3111 size=      212 libs/libfx/DPT Chordia.fx
+ 21 blk=  3112 size=      218 libs/libfx/ENH Final Mix.fx
+ 22 blk=  3113 size=      214 libs/libfx/FCH Floom.fx
+ 23 blk=  3114 size=      218 libs/libfx/FLA ADA-Flanger.fx
+ 24 blk=  3115 size=      215 libs/libfx/GTR Phil's Drums.fx
+ 25 blk=  3116 size=      221 libs/libfx/HAL Big Concert.fx
+ 26 blk=  3117 size=      207 libs/libfx/LIM Squeezer.fx
+ 27 blk=  3118 size=      218 libs/libfx/MOO LFO Wah.fx
+ 28 blk=  3119 size=      212 libs/libfx/PHA Green Phaser.fx
+ 29 blk=  3120 size=      225 libs/libfx/PLT Vocal Plate.fx
+ 30 blk=  3121 size=      213 libs/libfx/ROT B3 Leslie.fx
+ 31 blk=  3122 size=      215 libs/libfx/RVR Backwards.fx
+ 32 blk=  3123 size=      203 libs/libfx/SEH Punch.fx
+ 33 blk=  3124 size=      209 libs/libfx/SGA Crunch.fx
+ 34 blk=  3125 size=      205 libs/libfx/STE The Voice.fx
+ 35 blk=  3126 size=      208 libs/libfx/STI A Step Back.fx
+ 36 blk=  3127 size=      214 libs/libfx/STS Punchito.fx
+ 37 blk=  3128 size=      205 libs/libfx/TRP Dyno Trem.fx
+ 38 blk=  3129 size=      217 libs/libfx/VRR Cathedral.fx
+ 39 blk=  3130 size=      220 libs/libfx/VRR Echo Hangar.fx
+ 40 blk=  3131 size=      220 libs/libfx/VRV Drum Treat.fx
+ 41 blk=  3132 size=      210 libs/libfx/WDS Stereorizer.fx
+ 42 blk=  3133 size=       44 libs/librout.idx
+ 43 blk=  3134 size=      375 libs/librout/aes50a.rou
+ 44 blk=  3135 size=      375 libs/librout/aes50b.rou
+ 45 blk=  3136 size=      390 libs/librout/cardpb.rou
+ 46 blk=  3137 size=      378 libs/librout/local.rou
+ 47 blk=  3138 size=   384566 logo/x32.bmp
+ 48 blk=  3890 size=    37959 prefs/console16.init
+ 49 blk=  3965 size=    37968 prefs/console32.init
+ 50 blk=  4040 size=      101 prefs/eq4band.init
+ 51 blk=  4041 size=      136 prefs/eq6band.init
+ 52 blk=  4042 size=     4163 prefs/showfile.init
+ 53 blk=  4051 size=      423 prefs/sysprefs
+ 54 blk=  4052 size= 14371036 styles/ablesque.rsrc

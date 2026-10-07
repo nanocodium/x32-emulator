@@ -1,0 +1,18 @@
+>> b'$?#?'
+<< b''
+>> b'$Z2,801a7b80,1#\x10'
+<< b''
+watchpoint insert did not return OK; continuing anyway
+>> b'$c#c'
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+<< b''
+hits: 0
+done

@@ -1,0 +1,8 @@
+--- probe minimal on 1234 ---
+stop: b'+$T05thread:01;#07'
+bp 0x80012214: b'+$OK#9a'
+>> continue
+[1] PC=0x80012214 r0=0x0000000d r1=0x80204a08 r2=0x80242a2c r3=0x7fdbd5e3 lr=0x80012214
+[2] PC=0x80012214 r0=0x0000000d r1=0x80204a08 r2=0x80242a2c r3=0x7fdbd5e3 lr=0x80012214
+done, hits: 2
+done

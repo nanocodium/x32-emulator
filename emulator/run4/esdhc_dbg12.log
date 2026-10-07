@@ -1,0 +1,47 @@
+ESDHC cmd=0 arg=00000000 xfer=00000000 blkattr=00010200
+ESDHC cmd=8 arg=000001aa xfer=08020000 blkattr=00010200
+ESDHC cmd=55 arg=00000000 xfer=37020000 blkattr=00010200
+ESDHC cmd=41 arg=40200000 xfer=29020000 blkattr=00010200
+ESDHC cmd=2 arg=00000000 xfer=02010000 blkattr=00010200
+ESDHC cmd=3 arg=00000000 xfer=03020000 blkattr=00010200
+ESDHC cmd=9 arg=38310000 xfer=09010000 blkattr=00010200
+ESDHC cmd=7 arg=38310000 xfer=07030000 blkattr=00010200
+ESDHC cmd=55 arg=38310000 xfer=37020000 blkattr=00010200
+ESDHC cmd=6 arg=80000002 xfer=06020000 blkattr=00010200
+ESDHC cmd=16 arg=00000200 xfer=10020000 blkattr=00010200
+ESDHC cmd=13 arg=38310000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=17 arg=00000000 xfer=11220010 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  prsstat -> 00010800 (active=1 from=1 pos=0 len=512 left=0)
+  datport read: pos=0/512 left=0
+  read transfer complete
+ESDHC cmd=13 arg=38310000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=00600000 xfer=12220036 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=38310000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=04f00000 xfer=12220036 blkattr=00080200
+  fetch block left=8 open=0 size=512
+  datport read: pos=0/512 left=7
+  fetch block left=7 open=0 size=512
+  datport read: pos=0/512 left=6
+  fetch block left=6 open=0 size=512
+  datport read: pos=0/512 left=5
+  fetch block left=5 open=0 size=512
+  datport read: pos=0/512 left=4
+  fetch block left=4 open=0 size=512
+  datport read: pos=0/512 left=3
+  fetch block left=3 open=0 size=512
+  datport read: pos=0/512 left=2
+  fetch block left=2 open=0 size=512
+  datport read: pos=0/512 left=1
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=38310000 xfer=0d020000 blkattr=00080200
+ESDHC cmd=25 arg=04f00000 xfer=19220026 blkattr=00080200
+  prsstat -> 00010000 (active=1 from=0 pos=0 len=0 left=8)
+qemu-system-arm: terminating on signal 15 from pid 583 (timeout)

@@ -1,0 +1,50 @@
+== 80135674/801356ac with literals ==
+80135674: push     {r4, lr}
+80135678: ldr      r3, [pc, #0x28] ; [801356a8]=801a8f08
+8013567c: ldrb     r4, [r3]
+80135680: mov      r2, #0
+80135684: strb     r2, [r3]
+80135688: bl       #0x80000270
+8013568c: mov      r0, #0xe
+80135690: bl       #0x8013bb38
+80135694: mov      r0, #1
+80135698: bl       #0x80140bc4
+8013569c: mov      r0, r4
+801356a0: pop      {r4, lr}
+801356a4: bx       lr
+801356a8: andshi   r8, sl, r8, lsl #30
+801356ac: push     {r4, lr}
+801356b0: ldr      r3, [pc, #0x58] ; [80135710]=801a8f08
+801356b4: ldrb     r3, [r3]
+801356b8: cmp      r3, #0
+801356bc: bne      #0x80135708
+801356c0: mov      r3, #1
+801356c4: ldr      r2, [pc, #0x44] ; [80135710]=801a8f08
+801356c8: strb     r3, [r2]
+801356cc: ldr      r2, [pc, #0x40] ; [80135714]=43fa4000
+801356d0: ldr      r1, [pc, #0x40] ; [80135718]=01f00073
+801356d4: str      r1, [r2, #8]
+801356d8: mov      r1, #0x80
+801356dc: str      r1, [r2, #0x14]
+801356e0: mov      r2, #8
+801356e4: mov      r1, #0
+801356e8: mov      r0, #0xe
+801356ec: bl       #0x8013ba14
+801356f0: mov      r0, #0xe
+801356f4: bl       #0x8013bb04
+801356f8: ldr      r0, [pc, #0x1c] ; [8013571c]=801a8f0c
+801356fc: bl       #0x8000023c
+80135700: pop      {r4, lr}
+80135704: bx       lr
+80135708: bl       #0x80135674
+flag addrs: ['801a8f08', '801a8f0c']
+== stores to flag addrs ==
+== all code refs loading flag addrs ==
+LDR 8013535c -> flag 801a8f08
+LDR 80135678 -> flag 801a8f08
+LDR 801356b0 -> flag 801a8f08
+LDR 801356c4 -> flag 801a8f08
+LDR 801356f8 -> flag 801a8f0c
+LDR 801357a0 -> flag 801a8f0c
+LDR 801357e0 -> flag 801a8f0c
+LDR 80135a54 -> flag 801a8f08

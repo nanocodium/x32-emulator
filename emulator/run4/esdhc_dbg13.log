@@ -1,0 +1,2263 @@
+ESDHC cmd=0 arg=00000000 xfer=00000000 blkattr=00010200
+ESDHC cmd=8 arg=000001aa xfer=08020000 blkattr=00010200
+ESDHC cmd=55 arg=00000000 xfer=37020000 blkattr=00010200
+ESDHC cmd=41 arg=40200000 xfer=29020000 blkattr=00010200
+ESDHC cmd=2 arg=00000000 xfer=02010000 blkattr=00010200
+ESDHC cmd=3 arg=00000000 xfer=03020000 blkattr=00010200
+ESDHC cmd=9 arg=ca1b0000 xfer=09010000 blkattr=00010200
+ESDHC cmd=7 arg=ca1b0000 xfer=07030000 blkattr=00010200
+ESDHC cmd=55 arg=ca1b0000 xfer=37020000 blkattr=00010200
+ESDHC cmd=6 arg=80000002 xfer=06020000 blkattr=00010200
+ESDHC cmd=16 arg=00000200 xfer=10020000 blkattr=00010200
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=17 arg=00000000 xfer=11220010 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  prsstat -> 00010800 (active=1 from=1 pos=0 len=512 left=0)
+  datport read: pos=0/512 left=0
+  read transfer complete
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=00600000 xfer=12220036 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=04f00000 xfer=12220036 blkattr=00080200
+  fetch block left=8 open=0 size=512
+  datport read: pos=0/512 left=7
+  fetch block left=7 open=0 size=512
+  datport read: pos=0/512 left=6
+  fetch block left=6 open=0 size=512
+  datport read: pos=0/512 left=5
+  fetch block left=5 open=0 size=512
+  datport read: pos=0/512 left=4
+  fetch block left=4 open=0 size=512
+  datport read: pos=0/512 left=3
+  fetch block left=3 open=0 size=512
+  datport read: pos=0/512 left=2
+  fetch block left=2 open=0 size=512
+  datport read: pos=0/512 left=1
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00080200
+ESDHC cmd=25 arg=04f00000 xfer=19220026 blkattr=00080200
+  prsstat -> 00010400 (active=1 from=0 pos=0 len=512 left=8)
+  write block left=8
+  write block left=7
+  write block left=6
+  write block left=5
+  write block left=4
+  write block left=3
+  write block left=2
+  write block left=1
+  auto CMD12 (cmd=25)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00080200
+ESDHC cmd=18 arg=04f00000 xfer=12220036 blkattr=00080200
+  fetch block left=8 open=0 size=512
+  prsstat -> 00010800 (active=1 from=1 pos=0 len=512 left=7)
+  datport read: pos=0/512 left=7
+  fetch block left=7 open=0 size=512
+  datport read: pos=0/512 left=6
+  fetch block left=6 open=0 size=512
+  datport read: pos=0/512 left=5
+  fetch block left=5 open=0 size=512
+  datport read: pos=0/512 left=4
+  fetch block left=4 open=0 size=512
+  datport read: pos=0/512 left=3
+  fetch block left=3 open=0 size=512
+  datport read: pos=0/512 left=2
+  fetch block left=2 open=0 size=512
+  datport read: pos=0/512 left=1
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00080200
+ESDHC cmd=18 arg=04f04000 xfer=12220036 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=00600000 xfer=12220036 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00010200
+ESDHC cmd=18 arg=07800000 xfer=12220036 blkattr=04000200
+  fetch block left=1024 open=0 size=512
+  datport read: pos=0/512 left=1023
+  fetch block left=1023 open=0 size=512
+  datport read: pos=0/512 left=1022
+  fetch block left=1022 open=0 size=512
+  datport read: pos=0/512 left=1021
+  fetch block left=1021 open=0 size=512
+  datport read: pos=0/512 left=1020
+  fetch block left=1020 open=0 size=512
+  datport read: pos=0/512 left=1019
+  fetch block left=1019 open=0 size=512
+  datport read: pos=0/512 left=1018
+  fetch block left=1018 open=0 size=512
+  datport read: pos=0/512 left=1017
+  fetch block left=1017 open=0 size=512
+  datport read: pos=0/512 left=1016
+  fetch block left=1016 open=0 size=512
+  datport read: pos=0/512 left=1015
+  fetch block left=1015 open=0 size=512
+  datport read: pos=0/512 left=1014
+  fetch block left=1014 open=0 size=512
+  datport read: pos=0/512 left=1013
+  fetch block left=1013 open=0 size=512
+  datport read: pos=0/512 left=1012
+  fetch block left=1012 open=0 size=512
+  datport read: pos=0/512 left=1011
+  fetch block left=1011 open=0 size=512
+  datport read: pos=0/512 left=1010
+  fetch block left=1010 open=0 size=512
+  datport read: pos=0/512 left=1009
+  fetch block left=1009 open=0 size=512
+  datport read: pos=0/512 left=1008
+  fetch block left=1008 open=0 size=512
+  datport read: pos=0/512 left=1007
+  fetch block left=1007 open=0 size=512
+  datport read: pos=0/512 left=1006
+  fetch block left=1006 open=0 size=512
+  datport read: pos=0/512 left=1005
+  fetch block left=1005 open=0 size=512
+  datport read: pos=0/512 left=1004
+  fetch block left=1004 open=0 size=512
+  datport read: pos=0/512 left=1003
+  fetch block left=1003 open=0 size=512
+  datport read: pos=0/512 left=1002
+  fetch block left=1002 open=0 size=512
+  datport read: pos=0/512 left=1001
+  fetch block left=1001 open=0 size=512
+  datport read: pos=0/512 left=1000
+  fetch block left=1000 open=0 size=512
+  datport read: pos=0/512 left=999
+  fetch block left=999 open=0 size=512
+  datport read: pos=0/512 left=998
+  fetch block left=998 open=0 size=512
+  datport read: pos=0/512 left=997
+  fetch block left=997 open=0 size=512
+  datport read: pos=0/512 left=996
+  fetch block left=996 open=0 size=512
+  datport read: pos=0/512 left=995
+  fetch block left=995 open=0 size=512
+  datport read: pos=0/512 left=994
+  fetch block left=994 open=0 size=512
+  datport read: pos=0/512 left=993
+  fetch block left=993 open=0 size=512
+  datport read: pos=0/512 left=992
+  fetch block left=992 open=0 size=512
+  datport read: pos=0/512 left=991
+  fetch block left=991 open=0 size=512
+  datport read: pos=0/512 left=990
+  fetch block left=990 open=0 size=512
+  datport read: pos=0/512 left=989
+  fetch block left=989 open=0 size=512
+  datport read: pos=0/512 left=988
+  fetch block left=988 open=0 size=512
+  datport read: pos=0/512 left=987
+  fetch block left=987 open=0 size=512
+  datport read: pos=0/512 left=986
+  fetch block left=986 open=0 size=512
+  datport read: pos=0/512 left=985
+  fetch block left=985 open=0 size=512
+  datport read: pos=0/512 left=984
+  fetch block left=984 open=0 size=512
+  datport read: pos=0/512 left=983
+  fetch block left=983 open=0 size=512
+  datport read: pos=0/512 left=982
+  fetch block left=982 open=0 size=512
+  datport read: pos=0/512 left=981
+  fetch block left=981 open=0 size=512
+  datport read: pos=0/512 left=980
+  fetch block left=980 open=0 size=512
+  datport read: pos=0/512 left=979
+  fetch block left=979 open=0 size=512
+  datport read: pos=0/512 left=978
+  fetch block left=978 open=0 size=512
+  datport read: pos=0/512 left=977
+  fetch block left=977 open=0 size=512
+  datport read: pos=0/512 left=976
+  fetch block left=976 open=0 size=512
+  datport read: pos=0/512 left=975
+  fetch block left=975 open=0 size=512
+  datport read: pos=0/512 left=974
+  fetch block left=974 open=0 size=512
+  datport read: pos=0/512 left=973
+  fetch block left=973 open=0 size=512
+  datport read: pos=0/512 left=972
+  fetch block left=972 open=0 size=512
+  datport read: pos=0/512 left=971
+  fetch block left=971 open=0 size=512
+  datport read: pos=0/512 left=970
+  fetch block left=970 open=0 size=512
+  datport read: pos=0/512 left=969
+  fetch block left=969 open=0 size=512
+  datport read: pos=0/512 left=968
+  fetch block left=968 open=0 size=512
+  datport read: pos=0/512 left=967
+  fetch block left=967 open=0 size=512
+  datport read: pos=0/512 left=966
+  fetch block left=966 open=0 size=512
+  datport read: pos=0/512 left=965
+  fetch block left=965 open=0 size=512
+  datport read: pos=0/512 left=964
+  fetch block left=964 open=0 size=512
+  datport read: pos=0/512 left=963
+  fetch block left=963 open=0 size=512
+  datport read: pos=0/512 left=962
+  fetch block left=962 open=0 size=512
+  datport read: pos=0/512 left=961
+  fetch block left=961 open=0 size=512
+  datport read: pos=0/512 left=960
+  fetch block left=960 open=0 size=512
+  datport read: pos=0/512 left=959
+  fetch block left=959 open=0 size=512
+  datport read: pos=0/512 left=958
+  fetch block left=958 open=0 size=512
+  datport read: pos=0/512 left=957
+  fetch block left=957 open=0 size=512
+  datport read: pos=0/512 left=956
+  fetch block left=956 open=0 size=512
+  datport read: pos=0/512 left=955
+  fetch block left=955 open=0 size=512
+  datport read: pos=0/512 left=954
+  fetch block left=954 open=0 size=512
+  datport read: pos=0/512 left=953
+  fetch block left=953 open=0 size=512
+  datport read: pos=0/512 left=952
+  fetch block left=952 open=0 size=512
+  datport read: pos=0/512 left=951
+  fetch block left=951 open=0 size=512
+  datport read: pos=0/512 left=950
+  fetch block left=950 open=0 size=512
+  datport read: pos=0/512 left=949
+  fetch block left=949 open=0 size=512
+  datport read: pos=0/512 left=948
+  fetch block left=948 open=0 size=512
+  datport read: pos=0/512 left=947
+  fetch block left=947 open=0 size=512
+  datport read: pos=0/512 left=946
+  fetch block left=946 open=0 size=512
+  datport read: pos=0/512 left=945
+  fetch block left=945 open=0 size=512
+  datport read: pos=0/512 left=944
+  fetch block left=944 open=0 size=512
+  datport read: pos=0/512 left=943
+  fetch block left=943 open=0 size=512
+  datport read: pos=0/512 left=942
+  fetch block left=942 open=0 size=512
+  datport read: pos=0/512 left=941
+  fetch block left=941 open=0 size=512
+  datport read: pos=0/512 left=940
+  fetch block left=940 open=0 size=512
+  datport read: pos=0/512 left=939
+  fetch block left=939 open=0 size=512
+  datport read: pos=0/512 left=938
+  fetch block left=938 open=0 size=512
+  datport read: pos=0/512 left=937
+  fetch block left=937 open=0 size=512
+  datport read: pos=0/512 left=936
+  fetch block left=936 open=0 size=512
+  datport read: pos=0/512 left=935
+  fetch block left=935 open=0 size=512
+  datport read: pos=0/512 left=934
+  fetch block left=934 open=0 size=512
+  datport read: pos=0/512 left=933
+  fetch block left=933 open=0 size=512
+  datport read: pos=0/512 left=932
+  fetch block left=932 open=0 size=512
+  datport read: pos=0/512 left=931
+  fetch block left=931 open=0 size=512
+  datport read: pos=0/512 left=930
+  fetch block left=930 open=0 size=512
+  datport read: pos=0/512 left=929
+  fetch block left=929 open=0 size=512
+  datport read: pos=0/512 left=928
+  fetch block left=928 open=0 size=512
+  datport read: pos=0/512 left=927
+  fetch block left=927 open=0 size=512
+  datport read: pos=0/512 left=926
+  fetch block left=926 open=0 size=512
+  datport read: pos=0/512 left=925
+  fetch block left=925 open=0 size=512
+  datport read: pos=0/512 left=924
+  fetch block left=924 open=0 size=512
+  datport read: pos=0/512 left=923
+  fetch block left=923 open=0 size=512
+  datport read: pos=0/512 left=922
+  fetch block left=922 open=0 size=512
+  datport read: pos=0/512 left=921
+  fetch block left=921 open=0 size=512
+  datport read: pos=0/512 left=920
+  fetch block left=920 open=0 size=512
+  datport read: pos=0/512 left=919
+  fetch block left=919 open=0 size=512
+  datport read: pos=0/512 left=918
+  fetch block left=918 open=0 size=512
+  datport read: pos=0/512 left=917
+  fetch block left=917 open=0 size=512
+  datport read: pos=0/512 left=916
+  fetch block left=916 open=0 size=512
+  datport read: pos=0/512 left=915
+  fetch block left=915 open=0 size=512
+  datport read: pos=0/512 left=914
+  fetch block left=914 open=0 size=512
+  datport read: pos=0/512 left=913
+  fetch block left=913 open=0 size=512
+  datport read: pos=0/512 left=912
+  fetch block left=912 open=0 size=512
+  datport read: pos=0/512 left=911
+  fetch block left=911 open=0 size=512
+  datport read: pos=0/512 left=910
+  fetch block left=910 open=0 size=512
+  datport read: pos=0/512 left=909
+  fetch block left=909 open=0 size=512
+  datport read: pos=0/512 left=908
+  fetch block left=908 open=0 size=512
+  datport read: pos=0/512 left=907
+  fetch block left=907 open=0 size=512
+  datport read: pos=0/512 left=906
+  fetch block left=906 open=0 size=512
+  datport read: pos=0/512 left=905
+  fetch block left=905 open=0 size=512
+  datport read: pos=0/512 left=904
+  fetch block left=904 open=0 size=512
+  datport read: pos=0/512 left=903
+  fetch block left=903 open=0 size=512
+  datport read: pos=0/512 left=902
+  fetch block left=902 open=0 size=512
+  datport read: pos=0/512 left=901
+  fetch block left=901 open=0 size=512
+  datport read: pos=0/512 left=900
+  fetch block left=900 open=0 size=512
+  datport read: pos=0/512 left=899
+  fetch block left=899 open=0 size=512
+  datport read: pos=0/512 left=898
+  fetch block left=898 open=0 size=512
+  datport read: pos=0/512 left=897
+  fetch block left=897 open=0 size=512
+  datport read: pos=0/512 left=896
+  fetch block left=896 open=0 size=512
+  datport read: pos=0/512 left=895
+  fetch block left=895 open=0 size=512
+  datport read: pos=0/512 left=894
+  fetch block left=894 open=0 size=512
+  datport read: pos=0/512 left=893
+  fetch block left=893 open=0 size=512
+  datport read: pos=0/512 left=892
+  fetch block left=892 open=0 size=512
+  datport read: pos=0/512 left=891
+  fetch block left=891 open=0 size=512
+  datport read: pos=0/512 left=890
+  fetch block left=890 open=0 size=512
+  datport read: pos=0/512 left=889
+  fetch block left=889 open=0 size=512
+  datport read: pos=0/512 left=888
+  fetch block left=888 open=0 size=512
+  datport read: pos=0/512 left=887
+  fetch block left=887 open=0 size=512
+  datport read: pos=0/512 left=886
+  fetch block left=886 open=0 size=512
+  datport read: pos=0/512 left=885
+  fetch block left=885 open=0 size=512
+  datport read: pos=0/512 left=884
+  fetch block left=884 open=0 size=512
+  datport read: pos=0/512 left=883
+  fetch block left=883 open=0 size=512
+  datport read: pos=0/512 left=882
+  fetch block left=882 open=0 size=512
+  datport read: pos=0/512 left=881
+  fetch block left=881 open=0 size=512
+  datport read: pos=0/512 left=880
+  fetch block left=880 open=0 size=512
+  datport read: pos=0/512 left=879
+  fetch block left=879 open=0 size=512
+  datport read: pos=0/512 left=878
+  fetch block left=878 open=0 size=512
+  datport read: pos=0/512 left=877
+  fetch block left=877 open=0 size=512
+  datport read: pos=0/512 left=876
+  fetch block left=876 open=0 size=512
+  datport read: pos=0/512 left=875
+  fetch block left=875 open=0 size=512
+  datport read: pos=0/512 left=874
+  fetch block left=874 open=0 size=512
+  datport read: pos=0/512 left=873
+  fetch block left=873 open=0 size=512
+  datport read: pos=0/512 left=872
+  fetch block left=872 open=0 size=512
+  datport read: pos=0/512 left=871
+  fetch block left=871 open=0 size=512
+  datport read: pos=0/512 left=870
+  fetch block left=870 open=0 size=512
+  datport read: pos=0/512 left=869
+  fetch block left=869 open=0 size=512
+  datport read: pos=0/512 left=868
+  fetch block left=868 open=0 size=512
+  datport read: pos=0/512 left=867
+  fetch block left=867 open=0 size=512
+  datport read: pos=0/512 left=866
+  fetch block left=866 open=0 size=512
+  datport read: pos=0/512 left=865
+  fetch block left=865 open=0 size=512
+  datport read: pos=0/512 left=864
+  fetch block left=864 open=0 size=512
+  datport read: pos=0/512 left=863
+  fetch block left=863 open=0 size=512
+  datport read: pos=0/512 left=862
+  fetch block left=862 open=0 size=512
+  datport read: pos=0/512 left=861
+  fetch block left=861 open=0 size=512
+  datport read: pos=0/512 left=860
+  fetch block left=860 open=0 size=512
+  datport read: pos=0/512 left=859
+  fetch block left=859 open=0 size=512
+  datport read: pos=0/512 left=858
+  fetch block left=858 open=0 size=512
+  datport read: pos=0/512 left=857
+  fetch block left=857 open=0 size=512
+  datport read: pos=0/512 left=856
+  fetch block left=856 open=0 size=512
+  datport read: pos=0/512 left=855
+  fetch block left=855 open=0 size=512
+  datport read: pos=0/512 left=854
+  fetch block left=854 open=0 size=512
+  datport read: pos=0/512 left=853
+  fetch block left=853 open=0 size=512
+  datport read: pos=0/512 left=852
+  fetch block left=852 open=0 size=512
+  datport read: pos=0/512 left=851
+  fetch block left=851 open=0 size=512
+  datport read: pos=0/512 left=850
+  fetch block left=850 open=0 size=512
+  datport read: pos=0/512 left=849
+  fetch block left=849 open=0 size=512
+  datport read: pos=0/512 left=848
+  fetch block left=848 open=0 size=512
+  datport read: pos=0/512 left=847
+  fetch block left=847 open=0 size=512
+  datport read: pos=0/512 left=846
+  fetch block left=846 open=0 size=512
+  datport read: pos=0/512 left=845
+  fetch block left=845 open=0 size=512
+  datport read: pos=0/512 left=844
+  fetch block left=844 open=0 size=512
+  datport read: pos=0/512 left=843
+  fetch block left=843 open=0 size=512
+  datport read: pos=0/512 left=842
+  fetch block left=842 open=0 size=512
+  datport read: pos=0/512 left=841
+  fetch block left=841 open=0 size=512
+  datport read: pos=0/512 left=840
+  fetch block left=840 open=0 size=512
+  datport read: pos=0/512 left=839
+  fetch block left=839 open=0 size=512
+  datport read: pos=0/512 left=838
+  fetch block left=838 open=0 size=512
+  datport read: pos=0/512 left=837
+  fetch block left=837 open=0 size=512
+  datport read: pos=0/512 left=836
+  fetch block left=836 open=0 size=512
+  datport read: pos=0/512 left=835
+  fetch block left=835 open=0 size=512
+  datport read: pos=0/512 left=834
+  fetch block left=834 open=0 size=512
+  datport read: pos=0/512 left=833
+  fetch block left=833 open=0 size=512
+  datport read: pos=0/512 left=832
+  fetch block left=832 open=0 size=512
+  datport read: pos=0/512 left=831
+  fetch block left=831 open=0 size=512
+  datport read: pos=0/512 left=830
+  fetch block left=830 open=0 size=512
+  datport read: pos=0/512 left=829
+  fetch block left=829 open=0 size=512
+  datport read: pos=0/512 left=828
+  fetch block left=828 open=0 size=512
+  datport read: pos=0/512 left=827
+  fetch block left=827 open=0 size=512
+  datport read: pos=0/512 left=826
+  fetch block left=826 open=0 size=512
+  datport read: pos=0/512 left=825
+  fetch block left=825 open=0 size=512
+  datport read: pos=0/512 left=824
+  fetch block left=824 open=0 size=512
+  datport read: pos=0/512 left=823
+  fetch block left=823 open=0 size=512
+  datport read: pos=0/512 left=822
+  fetch block left=822 open=0 size=512
+  datport read: pos=0/512 left=821
+  fetch block left=821 open=0 size=512
+  datport read: pos=0/512 left=820
+  fetch block left=820 open=0 size=512
+  datport read: pos=0/512 left=819
+  fetch block left=819 open=0 size=512
+  datport read: pos=0/512 left=818
+  fetch block left=818 open=0 size=512
+  datport read: pos=0/512 left=817
+  fetch block left=817 open=0 size=512
+  datport read: pos=0/512 left=816
+  fetch block left=816 open=0 size=512
+  datport read: pos=0/512 left=815
+  fetch block left=815 open=0 size=512
+  datport read: pos=0/512 left=814
+  fetch block left=814 open=0 size=512
+  datport read: pos=0/512 left=813
+  fetch block left=813 open=0 size=512
+  datport read: pos=0/512 left=812
+  fetch block left=812 open=0 size=512
+  datport read: pos=0/512 left=811
+  fetch block left=811 open=0 size=512
+  datport read: pos=0/512 left=810
+  fetch block left=810 open=0 size=512
+  datport read: pos=0/512 left=809
+  fetch block left=809 open=0 size=512
+  datport read: pos=0/512 left=808
+  fetch block left=808 open=0 size=512
+  datport read: pos=0/512 left=807
+  fetch block left=807 open=0 size=512
+  datport read: pos=0/512 left=806
+  fetch block left=806 open=0 size=512
+  datport read: pos=0/512 left=805
+  fetch block left=805 open=0 size=512
+  datport read: pos=0/512 left=804
+  fetch block left=804 open=0 size=512
+  datport read: pos=0/512 left=803
+  fetch block left=803 open=0 size=512
+  datport read: pos=0/512 left=802
+  fetch block left=802 open=0 size=512
+  datport read: pos=0/512 left=801
+  fetch block left=801 open=0 size=512
+  datport read: pos=0/512 left=800
+  fetch block left=800 open=0 size=512
+  datport read: pos=0/512 left=799
+  fetch block left=799 open=0 size=512
+  datport read: pos=0/512 left=798
+  fetch block left=798 open=0 size=512
+  datport read: pos=0/512 left=797
+  fetch block left=797 open=0 size=512
+  datport read: pos=0/512 left=796
+  fetch block left=796 open=0 size=512
+  datport read: pos=0/512 left=795
+  fetch block left=795 open=0 size=512
+  datport read: pos=0/512 left=794
+  fetch block left=794 open=0 size=512
+  datport read: pos=0/512 left=793
+  fetch block left=793 open=0 size=512
+  datport read: pos=0/512 left=792
+  fetch block left=792 open=0 size=512
+  datport read: pos=0/512 left=791
+  fetch block left=791 open=0 size=512
+  datport read: pos=0/512 left=790
+  fetch block left=790 open=0 size=512
+  datport read: pos=0/512 left=789
+  fetch block left=789 open=0 size=512
+  datport read: pos=0/512 left=788
+  fetch block left=788 open=0 size=512
+  datport read: pos=0/512 left=787
+  fetch block left=787 open=0 size=512
+  datport read: pos=0/512 left=786
+  fetch block left=786 open=0 size=512
+  datport read: pos=0/512 left=785
+  fetch block left=785 open=0 size=512
+  datport read: pos=0/512 left=784
+  fetch block left=784 open=0 size=512
+  datport read: pos=0/512 left=783
+  fetch block left=783 open=0 size=512
+  datport read: pos=0/512 left=782
+  fetch block left=782 open=0 size=512
+  datport read: pos=0/512 left=781
+  fetch block left=781 open=0 size=512
+  datport read: pos=0/512 left=780
+  fetch block left=780 open=0 size=512
+  datport read: pos=0/512 left=779
+  fetch block left=779 open=0 size=512
+  datport read: pos=0/512 left=778
+  fetch block left=778 open=0 size=512
+  datport read: pos=0/512 left=777
+  fetch block left=777 open=0 size=512
+  datport read: pos=0/512 left=776
+  fetch block left=776 open=0 size=512
+  datport read: pos=0/512 left=775
+  fetch block left=775 open=0 size=512
+  datport read: pos=0/512 left=774
+  fetch block left=774 open=0 size=512
+  datport read: pos=0/512 left=773
+  fetch block left=773 open=0 size=512
+  datport read: pos=0/512 left=772
+  fetch block left=772 open=0 size=512
+  datport read: pos=0/512 left=771
+  fetch block left=771 open=0 size=512
+  datport read: pos=0/512 left=770
+  fetch block left=770 open=0 size=512
+  datport read: pos=0/512 left=769
+  fetch block left=769 open=0 size=512
+  datport read: pos=0/512 left=768
+  fetch block left=768 open=0 size=512
+  datport read: pos=0/512 left=767
+  fetch block left=767 open=0 size=512
+  datport read: pos=0/512 left=766
+  fetch block left=766 open=0 size=512
+  datport read: pos=0/512 left=765
+  fetch block left=765 open=0 size=512
+  datport read: pos=0/512 left=764
+  fetch block left=764 open=0 size=512
+  datport read: pos=0/512 left=763
+  fetch block left=763 open=0 size=512
+  datport read: pos=0/512 left=762
+  fetch block left=762 open=0 size=512
+  datport read: pos=0/512 left=761
+  fetch block left=761 open=0 size=512
+  datport read: pos=0/512 left=760
+  fetch block left=760 open=0 size=512
+  datport read: pos=0/512 left=759
+  fetch block left=759 open=0 size=512
+  datport read: pos=0/512 left=758
+  fetch block left=758 open=0 size=512
+  datport read: pos=0/512 left=757
+  fetch block left=757 open=0 size=512
+  datport read: pos=0/512 left=756
+  fetch block left=756 open=0 size=512
+  datport read: pos=0/512 left=755
+  fetch block left=755 open=0 size=512
+  datport read: pos=0/512 left=754
+  fetch block left=754 open=0 size=512
+  datport read: pos=0/512 left=753
+  fetch block left=753 open=0 size=512
+  datport read: pos=0/512 left=752
+  fetch block left=752 open=0 size=512
+  datport read: pos=0/512 left=751
+  fetch block left=751 open=0 size=512
+  datport read: pos=0/512 left=750
+  fetch block left=750 open=0 size=512
+  datport read: pos=0/512 left=749
+  fetch block left=749 open=0 size=512
+  datport read: pos=0/512 left=748
+  fetch block left=748 open=0 size=512
+  datport read: pos=0/512 left=747
+  fetch block left=747 open=0 size=512
+  datport read: pos=0/512 left=746
+  fetch block left=746 open=0 size=512
+  datport read: pos=0/512 left=745
+  fetch block left=745 open=0 size=512
+  datport read: pos=0/512 left=744
+  fetch block left=744 open=0 size=512
+  datport read: pos=0/512 left=743
+  fetch block left=743 open=0 size=512
+  datport read: pos=0/512 left=742
+  fetch block left=742 open=0 size=512
+  datport read: pos=0/512 left=741
+  fetch block left=741 open=0 size=512
+  datport read: pos=0/512 left=740
+  fetch block left=740 open=0 size=512
+  datport read: pos=0/512 left=739
+  fetch block left=739 open=0 size=512
+  datport read: pos=0/512 left=738
+  fetch block left=738 open=0 size=512
+  datport read: pos=0/512 left=737
+  fetch block left=737 open=0 size=512
+  datport read: pos=0/512 left=736
+  fetch block left=736 open=0 size=512
+  datport read: pos=0/512 left=735
+  fetch block left=735 open=0 size=512
+  datport read: pos=0/512 left=734
+  fetch block left=734 open=0 size=512
+  datport read: pos=0/512 left=733
+  fetch block left=733 open=0 size=512
+  datport read: pos=0/512 left=732
+  fetch block left=732 open=0 size=512
+  datport read: pos=0/512 left=731
+  fetch block left=731 open=0 size=512
+  datport read: pos=0/512 left=730
+  fetch block left=730 open=0 size=512
+  datport read: pos=0/512 left=729
+  fetch block left=729 open=0 size=512
+  datport read: pos=0/512 left=728
+  fetch block left=728 open=0 size=512
+  datport read: pos=0/512 left=727
+  fetch block left=727 open=0 size=512
+  datport read: pos=0/512 left=726
+  fetch block left=726 open=0 size=512
+  datport read: pos=0/512 left=725
+  fetch block left=725 open=0 size=512
+  datport read: pos=0/512 left=724
+  fetch block left=724 open=0 size=512
+  datport read: pos=0/512 left=723
+  fetch block left=723 open=0 size=512
+  datport read: pos=0/512 left=722
+  fetch block left=722 open=0 size=512
+  datport read: pos=0/512 left=721
+  fetch block left=721 open=0 size=512
+  datport read: pos=0/512 left=720
+  fetch block left=720 open=0 size=512
+  datport read: pos=0/512 left=719
+  fetch block left=719 open=0 size=512
+  datport read: pos=0/512 left=718
+  fetch block left=718 open=0 size=512
+  datport read: pos=0/512 left=717
+  fetch block left=717 open=0 size=512
+  datport read: pos=0/512 left=716
+  fetch block left=716 open=0 size=512
+  datport read: pos=0/512 left=715
+  fetch block left=715 open=0 size=512
+  datport read: pos=0/512 left=714
+  fetch block left=714 open=0 size=512
+  datport read: pos=0/512 left=713
+  fetch block left=713 open=0 size=512
+  datport read: pos=0/512 left=712
+  fetch block left=712 open=0 size=512
+  datport read: pos=0/512 left=711
+  fetch block left=711 open=0 size=512
+  datport read: pos=0/512 left=710
+  fetch block left=710 open=0 size=512
+  datport read: pos=0/512 left=709
+  fetch block left=709 open=0 size=512
+  datport read: pos=0/512 left=708
+  fetch block left=708 open=0 size=512
+  datport read: pos=0/512 left=707
+  fetch block left=707 open=0 size=512
+  datport read: pos=0/512 left=706
+  fetch block left=706 open=0 size=512
+  datport read: pos=0/512 left=705
+  fetch block left=705 open=0 size=512
+  datport read: pos=0/512 left=704
+  fetch block left=704 open=0 size=512
+  datport read: pos=0/512 left=703
+  fetch block left=703 open=0 size=512
+  datport read: pos=0/512 left=702
+  fetch block left=702 open=0 size=512
+  datport read: pos=0/512 left=701
+  fetch block left=701 open=0 size=512
+  datport read: pos=0/512 left=700
+  fetch block left=700 open=0 size=512
+  datport read: pos=0/512 left=699
+  fetch block left=699 open=0 size=512
+  datport read: pos=0/512 left=698
+  fetch block left=698 open=0 size=512
+  datport read: pos=0/512 left=697
+  fetch block left=697 open=0 size=512
+  datport read: pos=0/512 left=696
+  fetch block left=696 open=0 size=512
+  datport read: pos=0/512 left=695
+  fetch block left=695 open=0 size=512
+  datport read: pos=0/512 left=694
+  fetch block left=694 open=0 size=512
+  datport read: pos=0/512 left=693
+  fetch block left=693 open=0 size=512
+  datport read: pos=0/512 left=692
+  fetch block left=692 open=0 size=512
+  datport read: pos=0/512 left=691
+  fetch block left=691 open=0 size=512
+  datport read: pos=0/512 left=690
+  fetch block left=690 open=0 size=512
+  datport read: pos=0/512 left=689
+  fetch block left=689 open=0 size=512
+  datport read: pos=0/512 left=688
+  fetch block left=688 open=0 size=512
+  datport read: pos=0/512 left=687
+  fetch block left=687 open=0 size=512
+  datport read: pos=0/512 left=686
+  fetch block left=686 open=0 size=512
+  datport read: pos=0/512 left=685
+  fetch block left=685 open=0 size=512
+  datport read: pos=0/512 left=684
+  fetch block left=684 open=0 size=512
+  datport read: pos=0/512 left=683
+  fetch block left=683 open=0 size=512
+  datport read: pos=0/512 left=682
+  fetch block left=682 open=0 size=512
+  datport read: pos=0/512 left=681
+  fetch block left=681 open=0 size=512
+  datport read: pos=0/512 left=680
+  fetch block left=680 open=0 size=512
+  datport read: pos=0/512 left=679
+  fetch block left=679 open=0 size=512
+  datport read: pos=0/512 left=678
+  fetch block left=678 open=0 size=512
+  datport read: pos=0/512 left=677
+  fetch block left=677 open=0 size=512
+  datport read: pos=0/512 left=676
+  fetch block left=676 open=0 size=512
+  datport read: pos=0/512 left=675
+  fetch block left=675 open=0 size=512
+  datport read: pos=0/512 left=674
+  fetch block left=674 open=0 size=512
+  datport read: pos=0/512 left=673
+  fetch block left=673 open=0 size=512
+  datport read: pos=0/512 left=672
+  fetch block left=672 open=0 size=512
+  datport read: pos=0/512 left=671
+  fetch block left=671 open=0 size=512
+  datport read: pos=0/512 left=670
+  fetch block left=670 open=0 size=512
+  datport read: pos=0/512 left=669
+  fetch block left=669 open=0 size=512
+  datport read: pos=0/512 left=668
+  fetch block left=668 open=0 size=512
+  datport read: pos=0/512 left=667
+  fetch block left=667 open=0 size=512
+  datport read: pos=0/512 left=666
+  fetch block left=666 open=0 size=512
+  datport read: pos=0/512 left=665
+  fetch block left=665 open=0 size=512
+  datport read: pos=0/512 left=664
+  fetch block left=664 open=0 size=512
+  datport read: pos=0/512 left=663
+  fetch block left=663 open=0 size=512
+  datport read: pos=0/512 left=662
+  fetch block left=662 open=0 size=512
+  datport read: pos=0/512 left=661
+  fetch block left=661 open=0 size=512
+  datport read: pos=0/512 left=660
+  fetch block left=660 open=0 size=512
+  datport read: pos=0/512 left=659
+  fetch block left=659 open=0 size=512
+  datport read: pos=0/512 left=658
+  fetch block left=658 open=0 size=512
+  datport read: pos=0/512 left=657
+  fetch block left=657 open=0 size=512
+  datport read: pos=0/512 left=656
+  fetch block left=656 open=0 size=512
+  datport read: pos=0/512 left=655
+  fetch block left=655 open=0 size=512
+  datport read: pos=0/512 left=654
+  fetch block left=654 open=0 size=512
+  datport read: pos=0/512 left=653
+  fetch block left=653 open=0 size=512
+  datport read: pos=0/512 left=652
+  fetch block left=652 open=0 size=512
+  datport read: pos=0/512 left=651
+  fetch block left=651 open=0 size=512
+  datport read: pos=0/512 left=650
+  fetch block left=650 open=0 size=512
+  datport read: pos=0/512 left=649
+  fetch block left=649 open=0 size=512
+  datport read: pos=0/512 left=648
+  fetch block left=648 open=0 size=512
+  datport read: pos=0/512 left=647
+  fetch block left=647 open=0 size=512
+  datport read: pos=0/512 left=646
+  fetch block left=646 open=0 size=512
+  datport read: pos=0/512 left=645
+  fetch block left=645 open=0 size=512
+  datport read: pos=0/512 left=644
+  fetch block left=644 open=0 size=512
+  datport read: pos=0/512 left=643
+  fetch block left=643 open=0 size=512
+  datport read: pos=0/512 left=642
+  fetch block left=642 open=0 size=512
+  datport read: pos=0/512 left=641
+  fetch block left=641 open=0 size=512
+  datport read: pos=0/512 left=640
+  fetch block left=640 open=0 size=512
+  datport read: pos=0/512 left=639
+  fetch block left=639 open=0 size=512
+  datport read: pos=0/512 left=638
+  fetch block left=638 open=0 size=512
+  datport read: pos=0/512 left=637
+  fetch block left=637 open=0 size=512
+  datport read: pos=0/512 left=636
+  fetch block left=636 open=0 size=512
+  datport read: pos=0/512 left=635
+  fetch block left=635 open=0 size=512
+  datport read: pos=0/512 left=634
+  fetch block left=634 open=0 size=512
+  datport read: pos=0/512 left=633
+  fetch block left=633 open=0 size=512
+  datport read: pos=0/512 left=632
+  fetch block left=632 open=0 size=512
+  datport read: pos=0/512 left=631
+  fetch block left=631 open=0 size=512
+  datport read: pos=0/512 left=630
+  fetch block left=630 open=0 size=512
+  datport read: pos=0/512 left=629
+  fetch block left=629 open=0 size=512
+  datport read: pos=0/512 left=628
+  fetch block left=628 open=0 size=512
+  datport read: pos=0/512 left=627
+  fetch block left=627 open=0 size=512
+  datport read: pos=0/512 left=626
+  fetch block left=626 open=0 size=512
+  datport read: pos=0/512 left=625
+  fetch block left=625 open=0 size=512
+  datport read: pos=0/512 left=624
+  fetch block left=624 open=0 size=512
+  datport read: pos=0/512 left=623
+  fetch block left=623 open=0 size=512
+  datport read: pos=0/512 left=622
+  fetch block left=622 open=0 size=512
+  datport read: pos=0/512 left=621
+  fetch block left=621 open=0 size=512
+  datport read: pos=0/512 left=620
+  fetch block left=620 open=0 size=512
+  datport read: pos=0/512 left=619
+  fetch block left=619 open=0 size=512
+  datport read: pos=0/512 left=618
+  fetch block left=618 open=0 size=512
+  datport read: pos=0/512 left=617
+  fetch block left=617 open=0 size=512
+  datport read: pos=0/512 left=616
+  fetch block left=616 open=0 size=512
+  datport read: pos=0/512 left=615
+  fetch block left=615 open=0 size=512
+  datport read: pos=0/512 left=614
+  fetch block left=614 open=0 size=512
+  datport read: pos=0/512 left=613
+  fetch block left=613 open=0 size=512
+  datport read: pos=0/512 left=612
+  fetch block left=612 open=0 size=512
+  datport read: pos=0/512 left=611
+  fetch block left=611 open=0 size=512
+  datport read: pos=0/512 left=610
+  fetch block left=610 open=0 size=512
+  datport read: pos=0/512 left=609
+  fetch block left=609 open=0 size=512
+  datport read: pos=0/512 left=608
+  fetch block left=608 open=0 size=512
+  datport read: pos=0/512 left=607
+  fetch block left=607 open=0 size=512
+  datport read: pos=0/512 left=606
+  fetch block left=606 open=0 size=512
+  datport read: pos=0/512 left=605
+  fetch block left=605 open=0 size=512
+  datport read: pos=0/512 left=604
+  fetch block left=604 open=0 size=512
+  datport read: pos=0/512 left=603
+  fetch block left=603 open=0 size=512
+  datport read: pos=0/512 left=602
+  fetch block left=602 open=0 size=512
+  datport read: pos=0/512 left=601
+  fetch block left=601 open=0 size=512
+  datport read: pos=0/512 left=600
+  fetch block left=600 open=0 size=512
+  datport read: pos=0/512 left=599
+  fetch block left=599 open=0 size=512
+  datport read: pos=0/512 left=598
+  fetch block left=598 open=0 size=512
+  datport read: pos=0/512 left=597
+  fetch block left=597 open=0 size=512
+  datport read: pos=0/512 left=596
+  fetch block left=596 open=0 size=512
+  datport read: pos=0/512 left=595
+  fetch block left=595 open=0 size=512
+  datport read: pos=0/512 left=594
+  fetch block left=594 open=0 size=512
+  datport read: pos=0/512 left=593
+  fetch block left=593 open=0 size=512
+  datport read: pos=0/512 left=592
+  fetch block left=592 open=0 size=512
+  datport read: pos=0/512 left=591
+  fetch block left=591 open=0 size=512
+  datport read: pos=0/512 left=590
+  fetch block left=590 open=0 size=512
+  datport read: pos=0/512 left=589
+  fetch block left=589 open=0 size=512
+  datport read: pos=0/512 left=588
+  fetch block left=588 open=0 size=512
+  datport read: pos=0/512 left=587
+  fetch block left=587 open=0 size=512
+  datport read: pos=0/512 left=586
+  fetch block left=586 open=0 size=512
+  datport read: pos=0/512 left=585
+  fetch block left=585 open=0 size=512
+  datport read: pos=0/512 left=584
+  fetch block left=584 open=0 size=512
+  datport read: pos=0/512 left=583
+  fetch block left=583 open=0 size=512
+  datport read: pos=0/512 left=582
+  fetch block left=582 open=0 size=512
+  datport read: pos=0/512 left=581
+  fetch block left=581 open=0 size=512
+  datport read: pos=0/512 left=580
+  fetch block left=580 open=0 size=512
+  datport read: pos=0/512 left=579
+  fetch block left=579 open=0 size=512
+  datport read: pos=0/512 left=578
+  fetch block left=578 open=0 size=512
+  datport read: pos=0/512 left=577
+  fetch block left=577 open=0 size=512
+  datport read: pos=0/512 left=576
+  fetch block left=576 open=0 size=512
+  datport read: pos=0/512 left=575
+  fetch block left=575 open=0 size=512
+  datport read: pos=0/512 left=574
+  fetch block left=574 open=0 size=512
+  datport read: pos=0/512 left=573
+  fetch block left=573 open=0 size=512
+  datport read: pos=0/512 left=572
+  fetch block left=572 open=0 size=512
+  datport read: pos=0/512 left=571
+  fetch block left=571 open=0 size=512
+  datport read: pos=0/512 left=570
+  fetch block left=570 open=0 size=512
+  datport read: pos=0/512 left=569
+  fetch block left=569 open=0 size=512
+  datport read: pos=0/512 left=568
+  fetch block left=568 open=0 size=512
+  datport read: pos=0/512 left=567
+  fetch block left=567 open=0 size=512
+  datport read: pos=0/512 left=566
+  fetch block left=566 open=0 size=512
+  datport read: pos=0/512 left=565
+  fetch block left=565 open=0 size=512
+  datport read: pos=0/512 left=564
+  fetch block left=564 open=0 size=512
+  datport read: pos=0/512 left=563
+  fetch block left=563 open=0 size=512
+  datport read: pos=0/512 left=562
+  fetch block left=562 open=0 size=512
+  datport read: pos=0/512 left=561
+  fetch block left=561 open=0 size=512
+  datport read: pos=0/512 left=560
+  fetch block left=560 open=0 size=512
+  datport read: pos=0/512 left=559
+  fetch block left=559 open=0 size=512
+  datport read: pos=0/512 left=558
+  fetch block left=558 open=0 size=512
+  datport read: pos=0/512 left=557
+  fetch block left=557 open=0 size=512
+  datport read: pos=0/512 left=556
+  fetch block left=556 open=0 size=512
+  datport read: pos=0/512 left=555
+  fetch block left=555 open=0 size=512
+  datport read: pos=0/512 left=554
+  fetch block left=554 open=0 size=512
+  datport read: pos=0/512 left=553
+  fetch block left=553 open=0 size=512
+  datport read: pos=0/512 left=552
+  fetch block left=552 open=0 size=512
+  datport read: pos=0/512 left=551
+  fetch block left=551 open=0 size=512
+  datport read: pos=0/512 left=550
+  fetch block left=550 open=0 size=512
+  datport read: pos=0/512 left=549
+  fetch block left=549 open=0 size=512
+  datport read: pos=0/512 left=548
+  fetch block left=548 open=0 size=512
+  datport read: pos=0/512 left=547
+  fetch block left=547 open=0 size=512
+  datport read: pos=0/512 left=546
+  fetch block left=546 open=0 size=512
+  datport read: pos=0/512 left=545
+  fetch block left=545 open=0 size=512
+  datport read: pos=0/512 left=544
+  fetch block left=544 open=0 size=512
+  datport read: pos=0/512 left=543
+  fetch block left=543 open=0 size=512
+  datport read: pos=0/512 left=542
+  fetch block left=542 open=0 size=512
+  datport read: pos=0/512 left=541
+  fetch block left=541 open=0 size=512
+  datport read: pos=0/512 left=540
+  fetch block left=540 open=0 size=512
+  datport read: pos=0/512 left=539
+  fetch block left=539 open=0 size=512
+  datport read: pos=0/512 left=538
+  fetch block left=538 open=0 size=512
+  datport read: pos=0/512 left=537
+  fetch block left=537 open=0 size=512
+  datport read: pos=0/512 left=536
+  fetch block left=536 open=0 size=512
+  datport read: pos=0/512 left=535
+  fetch block left=535 open=0 size=512
+  datport read: pos=0/512 left=534
+  fetch block left=534 open=0 size=512
+  datport read: pos=0/512 left=533
+  fetch block left=533 open=0 size=512
+  datport read: pos=0/512 left=532
+  fetch block left=532 open=0 size=512
+  datport read: pos=0/512 left=531
+  fetch block left=531 open=0 size=512
+  datport read: pos=0/512 left=530
+  fetch block left=530 open=0 size=512
+  datport read: pos=0/512 left=529
+  fetch block left=529 open=0 size=512
+  datport read: pos=0/512 left=528
+  fetch block left=528 open=0 size=512
+  datport read: pos=0/512 left=527
+  fetch block left=527 open=0 size=512
+  datport read: pos=0/512 left=526
+  fetch block left=526 open=0 size=512
+  datport read: pos=0/512 left=525
+  fetch block left=525 open=0 size=512
+  datport read: pos=0/512 left=524
+  fetch block left=524 open=0 size=512
+  datport read: pos=0/512 left=523
+  fetch block left=523 open=0 size=512
+  datport read: pos=0/512 left=522
+  fetch block left=522 open=0 size=512
+  datport read: pos=0/512 left=521
+  fetch block left=521 open=0 size=512
+  datport read: pos=0/512 left=520
+  fetch block left=520 open=0 size=512
+  datport read: pos=0/512 left=519
+  fetch block left=519 open=0 size=512
+  datport read: pos=0/512 left=518
+  fetch block left=518 open=0 size=512
+  datport read: pos=0/512 left=517
+  fetch block left=517 open=0 size=512
+  datport read: pos=0/512 left=516
+  fetch block left=516 open=0 size=512
+  datport read: pos=0/512 left=515
+  fetch block left=515 open=0 size=512
+  datport read: pos=0/512 left=514
+  fetch block left=514 open=0 size=512
+  datport read: pos=0/512 left=513
+  fetch block left=513 open=0 size=512
+  datport read: pos=0/512 left=512
+  fetch block left=512 open=0 size=512
+  datport read: pos=0/512 left=511
+  fetch block left=511 open=0 size=512
+  datport read: pos=0/512 left=510
+  fetch block left=510 open=0 size=512
+  datport read: pos=0/512 left=509
+  fetch block left=509 open=0 size=512
+  datport read: pos=0/512 left=508
+  fetch block left=508 open=0 size=512
+  datport read: pos=0/512 left=507
+  fetch block left=507 open=0 size=512
+  datport read: pos=0/512 left=506
+  fetch block left=506 open=0 size=512
+  datport read: pos=0/512 left=505
+  fetch block left=505 open=0 size=512
+  datport read: pos=0/512 left=504
+  fetch block left=504 open=0 size=512
+  datport read: pos=0/512 left=503
+  fetch block left=503 open=0 size=512
+  datport read: pos=0/512 left=502
+  fetch block left=502 open=0 size=512
+  datport read: pos=0/512 left=501
+  fetch block left=501 open=0 size=512
+  datport read: pos=0/512 left=500
+  fetch block left=500 open=0 size=512
+  datport read: pos=0/512 left=499
+  fetch block left=499 open=0 size=512
+  datport read: pos=0/512 left=498
+  fetch block left=498 open=0 size=512
+  datport read: pos=0/512 left=497
+  fetch block left=497 open=0 size=512
+  datport read: pos=0/512 left=496
+  fetch block left=496 open=0 size=512
+  datport read: pos=0/512 left=495
+  fetch block left=495 open=0 size=512
+  datport read: pos=0/512 left=494
+  fetch block left=494 open=0 size=512
+  datport read: pos=0/512 left=493
+  fetch block left=493 open=0 size=512
+  datport read: pos=0/512 left=492
+  fetch block left=492 open=0 size=512
+  datport read: pos=0/512 left=491
+  fetch block left=491 open=0 size=512
+  datport read: pos=0/512 left=490
+  fetch block left=490 open=0 size=512
+  datport read: pos=0/512 left=489
+  fetch block left=489 open=0 size=512
+  datport read: pos=0/512 left=488
+  fetch block left=488 open=0 size=512
+  datport read: pos=0/512 left=487
+  fetch block left=487 open=0 size=512
+  datport read: pos=0/512 left=486
+  fetch block left=486 open=0 size=512
+  datport read: pos=0/512 left=485
+  fetch block left=485 open=0 size=512
+  datport read: pos=0/512 left=484
+  fetch block left=484 open=0 size=512
+  datport read: pos=0/512 left=483
+  fetch block left=483 open=0 size=512
+  datport read: pos=0/512 left=482
+  fetch block left=482 open=0 size=512
+  datport read: pos=0/512 left=481
+  fetch block left=481 open=0 size=512
+  datport read: pos=0/512 left=480
+  fetch block left=480 open=0 size=512
+  datport read: pos=0/512 left=479
+  fetch block left=479 open=0 size=512
+  datport read: pos=0/512 left=478
+  fetch block left=478 open=0 size=512
+  datport read: pos=0/512 left=477
+  fetch block left=477 open=0 size=512
+  datport read: pos=0/512 left=476
+  fetch block left=476 open=0 size=512
+  datport read: pos=0/512 left=475
+  fetch block left=475 open=0 size=512
+  datport read: pos=0/512 left=474
+  fetch block left=474 open=0 size=512
+  datport read: pos=0/512 left=473
+  fetch block left=473 open=0 size=512
+  datport read: pos=0/512 left=472
+  fetch block left=472 open=0 size=512
+  datport read: pos=0/512 left=471
+  fetch block left=471 open=0 size=512
+  datport read: pos=0/512 left=470
+  fetch block left=470 open=0 size=512
+  datport read: pos=0/512 left=469
+  fetch block left=469 open=0 size=512
+  datport read: pos=0/512 left=468
+  fetch block left=468 open=0 size=512
+  datport read: pos=0/512 left=467
+  fetch block left=467 open=0 size=512
+  datport read: pos=0/512 left=466
+  fetch block left=466 open=0 size=512
+  datport read: pos=0/512 left=465
+  fetch block left=465 open=0 size=512
+  datport read: pos=0/512 left=464
+  fetch block left=464 open=0 size=512
+  datport read: pos=0/512 left=463
+  fetch block left=463 open=0 size=512
+  datport read: pos=0/512 left=462
+  fetch block left=462 open=0 size=512
+  datport read: pos=0/512 left=461
+  fetch block left=461 open=0 size=512
+  datport read: pos=0/512 left=460
+  fetch block left=460 open=0 size=512
+  datport read: pos=0/512 left=459
+  fetch block left=459 open=0 size=512
+  datport read: pos=0/512 left=458
+  fetch block left=458 open=0 size=512
+  datport read: pos=0/512 left=457
+  fetch block left=457 open=0 size=512
+  datport read: pos=0/512 left=456
+  fetch block left=456 open=0 size=512
+  datport read: pos=0/512 left=455
+  fetch block left=455 open=0 size=512
+  datport read: pos=0/512 left=454
+  fetch block left=454 open=0 size=512
+  datport read: pos=0/512 left=453
+  fetch block left=453 open=0 size=512
+  datport read: pos=0/512 left=452
+  fetch block left=452 open=0 size=512
+  datport read: pos=0/512 left=451
+  fetch block left=451 open=0 size=512
+  datport read: pos=0/512 left=450
+  fetch block left=450 open=0 size=512
+  datport read: pos=0/512 left=449
+  fetch block left=449 open=0 size=512
+  datport read: pos=0/512 left=448
+  fetch block left=448 open=0 size=512
+  datport read: pos=0/512 left=447
+  fetch block left=447 open=0 size=512
+  datport read: pos=0/512 left=446
+  fetch block left=446 open=0 size=512
+  datport read: pos=0/512 left=445
+  fetch block left=445 open=0 size=512
+  datport read: pos=0/512 left=444
+  fetch block left=444 open=0 size=512
+  datport read: pos=0/512 left=443
+  fetch block left=443 open=0 size=512
+  datport read: pos=0/512 left=442
+  fetch block left=442 open=0 size=512
+  datport read: pos=0/512 left=441
+  fetch block left=441 open=0 size=512
+  datport read: pos=0/512 left=440
+  fetch block left=440 open=0 size=512
+  datport read: pos=0/512 left=439
+  fetch block left=439 open=0 size=512
+  datport read: pos=0/512 left=438
+  fetch block left=438 open=0 size=512
+  datport read: pos=0/512 left=437
+  fetch block left=437 open=0 size=512
+  datport read: pos=0/512 left=436
+  fetch block left=436 open=0 size=512
+  datport read: pos=0/512 left=435
+  fetch block left=435 open=0 size=512
+  datport read: pos=0/512 left=434
+  fetch block left=434 open=0 size=512
+  datport read: pos=0/512 left=433
+  fetch block left=433 open=0 size=512
+  datport read: pos=0/512 left=432
+  fetch block left=432 open=0 size=512
+  datport read: pos=0/512 left=431
+  fetch block left=431 open=0 size=512
+  datport read: pos=0/512 left=430
+  fetch block left=430 open=0 size=512
+  datport read: pos=0/512 left=429
+  fetch block left=429 open=0 size=512
+  datport read: pos=0/512 left=428
+  fetch block left=428 open=0 size=512
+  datport read: pos=0/512 left=427
+  fetch block left=427 open=0 size=512
+  datport read: pos=0/512 left=426
+  fetch block left=426 open=0 size=512
+  datport read: pos=0/512 left=425
+  fetch block left=425 open=0 size=512
+  datport read: pos=0/512 left=424
+  fetch block left=424 open=0 size=512
+  datport read: pos=0/512 left=423
+  fetch block left=423 open=0 size=512
+  datport read: pos=0/512 left=422
+  fetch block left=422 open=0 size=512
+  datport read: pos=0/512 left=421
+  fetch block left=421 open=0 size=512
+  datport read: pos=0/512 left=420
+  fetch block left=420 open=0 size=512
+  datport read: pos=0/512 left=419
+  fetch block left=419 open=0 size=512
+  datport read: pos=0/512 left=418
+  fetch block left=418 open=0 size=512
+  datport read: pos=0/512 left=417
+  fetch block left=417 open=0 size=512
+  datport read: pos=0/512 left=416
+  fetch block left=416 open=0 size=512
+  datport read: pos=0/512 left=415
+  fetch block left=415 open=0 size=512
+  datport read: pos=0/512 left=414
+  fetch block left=414 open=0 size=512
+  datport read: pos=0/512 left=413
+  fetch block left=413 open=0 size=512
+  datport read: pos=0/512 left=412
+  fetch block left=412 open=0 size=512
+  datport read: pos=0/512 left=411
+  fetch block left=411 open=0 size=512
+  datport read: pos=0/512 left=410
+  fetch block left=410 open=0 size=512
+  datport read: pos=0/512 left=409
+  fetch block left=409 open=0 size=512
+  datport read: pos=0/512 left=408
+  fetch block left=408 open=0 size=512
+  datport read: pos=0/512 left=407
+  fetch block left=407 open=0 size=512
+  datport read: pos=0/512 left=406
+  fetch block left=406 open=0 size=512
+  datport read: pos=0/512 left=405
+  fetch block left=405 open=0 size=512
+  datport read: pos=0/512 left=404
+  fetch block left=404 open=0 size=512
+  datport read: pos=0/512 left=403
+  fetch block left=403 open=0 size=512
+  datport read: pos=0/512 left=402
+  fetch block left=402 open=0 size=512
+  datport read: pos=0/512 left=401
+  fetch block left=401 open=0 size=512
+  datport read: pos=0/512 left=400
+  fetch block left=400 open=0 size=512
+  datport read: pos=0/512 left=399
+  fetch block left=399 open=0 size=512
+  datport read: pos=0/512 left=398
+  fetch block left=398 open=0 size=512
+  datport read: pos=0/512 left=397
+  fetch block left=397 open=0 size=512
+  datport read: pos=0/512 left=396
+  fetch block left=396 open=0 size=512
+  datport read: pos=0/512 left=395
+  fetch block left=395 open=0 size=512
+  datport read: pos=0/512 left=394
+  fetch block left=394 open=0 size=512
+  datport read: pos=0/512 left=393
+  fetch block left=393 open=0 size=512
+  datport read: pos=0/512 left=392
+  fetch block left=392 open=0 size=512
+  datport read: pos=0/512 left=391
+  fetch block left=391 open=0 size=512
+  datport read: pos=0/512 left=390
+  fetch block left=390 open=0 size=512
+  datport read: pos=0/512 left=389
+  fetch block left=389 open=0 size=512
+  datport read: pos=0/512 left=388
+  fetch block left=388 open=0 size=512
+  datport read: pos=0/512 left=387
+  fetch block left=387 open=0 size=512
+  datport read: pos=0/512 left=386
+  fetch block left=386 open=0 size=512
+  datport read: pos=0/512 left=385
+  fetch block left=385 open=0 size=512
+  datport read: pos=0/512 left=384
+  fetch block left=384 open=0 size=512
+  datport read: pos=0/512 left=383
+  fetch block left=383 open=0 size=512
+  datport read: pos=0/512 left=382
+  fetch block left=382 open=0 size=512
+  datport read: pos=0/512 left=381
+  fetch block left=381 open=0 size=512
+  datport read: pos=0/512 left=380
+  fetch block left=380 open=0 size=512
+  datport read: pos=0/512 left=379
+  fetch block left=379 open=0 size=512
+  datport read: pos=0/512 left=378
+  fetch block left=378 open=0 size=512
+  datport read: pos=0/512 left=377
+  fetch block left=377 open=0 size=512
+  datport read: pos=0/512 left=376
+  fetch block left=376 open=0 size=512
+  datport read: pos=0/512 left=375
+  fetch block left=375 open=0 size=512
+  datport read: pos=0/512 left=374
+  fetch block left=374 open=0 size=512
+  datport read: pos=0/512 left=373
+  fetch block left=373 open=0 size=512
+  datport read: pos=0/512 left=372
+  fetch block left=372 open=0 size=512
+  datport read: pos=0/512 left=371
+  fetch block left=371 open=0 size=512
+  datport read: pos=0/512 left=370
+  fetch block left=370 open=0 size=512
+  datport read: pos=0/512 left=369
+  fetch block left=369 open=0 size=512
+  datport read: pos=0/512 left=368
+  fetch block left=368 open=0 size=512
+  datport read: pos=0/512 left=367
+  fetch block left=367 open=0 size=512
+  datport read: pos=0/512 left=366
+  fetch block left=366 open=0 size=512
+  datport read: pos=0/512 left=365
+  fetch block left=365 open=0 size=512
+  datport read: pos=0/512 left=364
+  fetch block left=364 open=0 size=512
+  datport read: pos=0/512 left=363
+  fetch block left=363 open=0 size=512
+  datport read: pos=0/512 left=362
+  fetch block left=362 open=0 size=512
+  datport read: pos=0/512 left=361
+  fetch block left=361 open=0 size=512
+  datport read: pos=0/512 left=360
+  fetch block left=360 open=0 size=512
+  datport read: pos=0/512 left=359
+  fetch block left=359 open=0 size=512
+  datport read: pos=0/512 left=358
+  fetch block left=358 open=0 size=512
+  datport read: pos=0/512 left=357
+  fetch block left=357 open=0 size=512
+  datport read: pos=0/512 left=356
+  fetch block left=356 open=0 size=512
+  datport read: pos=0/512 left=355
+  fetch block left=355 open=0 size=512
+  datport read: pos=0/512 left=354
+  fetch block left=354 open=0 size=512
+  datport read: pos=0/512 left=353
+  fetch block left=353 open=0 size=512
+  datport read: pos=0/512 left=352
+  fetch block left=352 open=0 size=512
+  datport read: pos=0/512 left=351
+  fetch block left=351 open=0 size=512
+  datport read: pos=0/512 left=350
+  fetch block left=350 open=0 size=512
+  datport read: pos=0/512 left=349
+  fetch block left=349 open=0 size=512
+  datport read: pos=0/512 left=348
+  fetch block left=348 open=0 size=512
+  datport read: pos=0/512 left=347
+  fetch block left=347 open=0 size=512
+  datport read: pos=0/512 left=346
+  fetch block left=346 open=0 size=512
+  datport read: pos=0/512 left=345
+  fetch block left=345 open=0 size=512
+  datport read: pos=0/512 left=344
+  fetch block left=344 open=0 size=512
+  datport read: pos=0/512 left=343
+  fetch block left=343 open=0 size=512
+  datport read: pos=0/512 left=342
+  fetch block left=342 open=0 size=512
+  datport read: pos=0/512 left=341
+  fetch block left=341 open=0 size=512
+  datport read: pos=0/512 left=340
+  fetch block left=340 open=0 size=512
+  datport read: pos=0/512 left=339
+  fetch block left=339 open=0 size=512
+  datport read: pos=0/512 left=338
+  fetch block left=338 open=0 size=512
+  datport read: pos=0/512 left=337
+  fetch block left=337 open=0 size=512
+  datport read: pos=0/512 left=336
+  fetch block left=336 open=0 size=512
+  datport read: pos=0/512 left=335
+  fetch block left=335 open=0 size=512
+  datport read: pos=0/512 left=334
+  fetch block left=334 open=0 size=512
+  datport read: pos=0/512 left=333
+  fetch block left=333 open=0 size=512
+  datport read: pos=0/512 left=332
+  fetch block left=332 open=0 size=512
+  datport read: pos=0/512 left=331
+  fetch block left=331 open=0 size=512
+  datport read: pos=0/512 left=330
+  fetch block left=330 open=0 size=512
+  datport read: pos=0/512 left=329
+  fetch block left=329 open=0 size=512
+  datport read: pos=0/512 left=328
+  fetch block left=328 open=0 size=512
+  datport read: pos=0/512 left=327
+  fetch block left=327 open=0 size=512
+  datport read: pos=0/512 left=326
+  fetch block left=326 open=0 size=512
+  datport read: pos=0/512 left=325
+  fetch block left=325 open=0 size=512
+  datport read: pos=0/512 left=324
+  fetch block left=324 open=0 size=512
+  datport read: pos=0/512 left=323
+  fetch block left=323 open=0 size=512
+  datport read: pos=0/512 left=322
+  fetch block left=322 open=0 size=512
+  datport read: pos=0/512 left=321
+  fetch block left=321 open=0 size=512
+  datport read: pos=0/512 left=320
+  fetch block left=320 open=0 size=512
+  datport read: pos=0/512 left=319
+  fetch block left=319 open=0 size=512
+  datport read: pos=0/512 left=318
+  fetch block left=318 open=0 size=512
+  datport read: pos=0/512 left=317
+  fetch block left=317 open=0 size=512
+  datport read: pos=0/512 left=316
+  fetch block left=316 open=0 size=512
+  datport read: pos=0/512 left=315
+  fetch block left=315 open=0 size=512
+  datport read: pos=0/512 left=314
+  fetch block left=314 open=0 size=512
+  datport read: pos=0/512 left=313
+  fetch block left=313 open=0 size=512
+  datport read: pos=0/512 left=312
+  fetch block left=312 open=0 size=512
+  datport read: pos=0/512 left=311
+  fetch block left=311 open=0 size=512
+  datport read: pos=0/512 left=310
+  fetch block left=310 open=0 size=512
+  datport read: pos=0/512 left=309
+  fetch block left=309 open=0 size=512
+  datport read: pos=0/512 left=308
+  fetch block left=308 open=0 size=512
+  datport read: pos=0/512 left=307
+  fetch block left=307 open=0 size=512
+  datport read: pos=0/512 left=306
+  fetch block left=306 open=0 size=512
+  datport read: pos=0/512 left=305
+  fetch block left=305 open=0 size=512
+  datport read: pos=0/512 left=304
+  fetch block left=304 open=0 size=512
+  datport read: pos=0/512 left=303
+  fetch block left=303 open=0 size=512
+  datport read: pos=0/512 left=302
+  fetch block left=302 open=0 size=512
+  datport read: pos=0/512 left=301
+  fetch block left=301 open=0 size=512
+  datport read: pos=0/512 left=300
+  fetch block left=300 open=0 size=512
+  datport read: pos=0/512 left=299
+  fetch block left=299 open=0 size=512
+  datport read: pos=0/512 left=298
+  fetch block left=298 open=0 size=512
+  datport read: pos=0/512 left=297
+  fetch block left=297 open=0 size=512
+  datport read: pos=0/512 left=296
+  fetch block left=296 open=0 size=512
+  datport read: pos=0/512 left=295
+  fetch block left=295 open=0 size=512
+  datport read: pos=0/512 left=294
+  fetch block left=294 open=0 size=512
+  datport read: pos=0/512 left=293
+  fetch block left=293 open=0 size=512
+  datport read: pos=0/512 left=292
+  fetch block left=292 open=0 size=512
+  datport read: pos=0/512 left=291
+  fetch block left=291 open=0 size=512
+  datport read: pos=0/512 left=290
+  fetch block left=290 open=0 size=512
+  datport read: pos=0/512 left=289
+  fetch block left=289 open=0 size=512
+  datport read: pos=0/512 left=288
+  fetch block left=288 open=0 size=512
+  datport read: pos=0/512 left=287
+  fetch block left=287 open=0 size=512
+  datport read: pos=0/512 left=286
+  fetch block left=286 open=0 size=512
+  datport read: pos=0/512 left=285
+  fetch block left=285 open=0 size=512
+  datport read: pos=0/512 left=284
+  fetch block left=284 open=0 size=512
+  datport read: pos=0/512 left=283
+  fetch block left=283 open=0 size=512
+  datport read: pos=0/512 left=282
+  fetch block left=282 open=0 size=512
+  datport read: pos=0/512 left=281
+  fetch block left=281 open=0 size=512
+  datport read: pos=0/512 left=280
+  fetch block left=280 open=0 size=512
+  datport read: pos=0/512 left=279
+  fetch block left=279 open=0 size=512
+  datport read: pos=0/512 left=278
+  fetch block left=278 open=0 size=512
+  datport read: pos=0/512 left=277
+  fetch block left=277 open=0 size=512
+  datport read: pos=0/512 left=276
+  fetch block left=276 open=0 size=512
+  datport read: pos=0/512 left=275
+  fetch block left=275 open=0 size=512
+  datport read: pos=0/512 left=274
+  fetch block left=274 open=0 size=512
+  datport read: pos=0/512 left=273
+  fetch block left=273 open=0 size=512
+  datport read: pos=0/512 left=272
+  fetch block left=272 open=0 size=512
+  datport read: pos=0/512 left=271
+  fetch block left=271 open=0 size=512
+  datport read: pos=0/512 left=270
+  fetch block left=270 open=0 size=512
+  datport read: pos=0/512 left=269
+  fetch block left=269 open=0 size=512
+  datport read: pos=0/512 left=268
+  fetch block left=268 open=0 size=512
+  datport read: pos=0/512 left=267
+  fetch block left=267 open=0 size=512
+  datport read: pos=0/512 left=266
+  fetch block left=266 open=0 size=512
+  datport read: pos=0/512 left=265
+  fetch block left=265 open=0 size=512
+  datport read: pos=0/512 left=264
+  fetch block left=264 open=0 size=512
+  datport read: pos=0/512 left=263
+  fetch block left=263 open=0 size=512
+  datport read: pos=0/512 left=262
+  fetch block left=262 open=0 size=512
+  datport read: pos=0/512 left=261
+  fetch block left=261 open=0 size=512
+  datport read: pos=0/512 left=260
+  fetch block left=260 open=0 size=512
+  datport read: pos=0/512 left=259
+  fetch block left=259 open=0 size=512
+  datport read: pos=0/512 left=258
+  fetch block left=258 open=0 size=512
+  datport read: pos=0/512 left=257
+  fetch block left=257 open=0 size=512
+  datport read: pos=0/512 left=256
+  fetch block left=256 open=0 size=512
+  datport read: pos=0/512 left=255
+  fetch block left=255 open=0 size=512
+  datport read: pos=0/512 left=254
+  fetch block left=254 open=0 size=512
+  datport read: pos=0/512 left=253
+  fetch block left=253 open=0 size=512
+  datport read: pos=0/512 left=252
+  fetch block left=252 open=0 size=512
+  datport read: pos=0/512 left=251
+  fetch block left=251 open=0 size=512
+  datport read: pos=0/512 left=250
+  fetch block left=250 open=0 size=512
+  datport read: pos=0/512 left=249
+  fetch block left=249 open=0 size=512
+  datport read: pos=0/512 left=248
+  fetch block left=248 open=0 size=512
+  datport read: pos=0/512 left=247
+  fetch block left=247 open=0 size=512
+  datport read: pos=0/512 left=246
+  fetch block left=246 open=0 size=512
+  datport read: pos=0/512 left=245
+  fetch block left=245 open=0 size=512
+  datport read: pos=0/512 left=244
+  fetch block left=244 open=0 size=512
+  datport read: pos=0/512 left=243
+  fetch block left=243 open=0 size=512
+  datport read: pos=0/512 left=242
+  fetch block left=242 open=0 size=512
+  datport read: pos=0/512 left=241
+  fetch block left=241 open=0 size=512
+  datport read: pos=0/512 left=240
+  fetch block left=240 open=0 size=512
+  datport read: pos=0/512 left=239
+  fetch block left=239 open=0 size=512
+  datport read: pos=0/512 left=238
+  fetch block left=238 open=0 size=512
+  datport read: pos=0/512 left=237
+  fetch block left=237 open=0 size=512
+  datport read: pos=0/512 left=236
+  fetch block left=236 open=0 size=512
+  datport read: pos=0/512 left=235
+  fetch block left=235 open=0 size=512
+  datport read: pos=0/512 left=234
+  fetch block left=234 open=0 size=512
+  datport read: pos=0/512 left=233
+  fetch block left=233 open=0 size=512
+  datport read: pos=0/512 left=232
+  fetch block left=232 open=0 size=512
+  datport read: pos=0/512 left=231
+  fetch block left=231 open=0 size=512
+  datport read: pos=0/512 left=230
+  fetch block left=230 open=0 size=512
+  datport read: pos=0/512 left=229
+  fetch block left=229 open=0 size=512
+  datport read: pos=0/512 left=228
+  fetch block left=228 open=0 size=512
+  datport read: pos=0/512 left=227
+  fetch block left=227 open=0 size=512
+  datport read: pos=0/512 left=226
+  fetch block left=226 open=0 size=512
+  datport read: pos=0/512 left=225
+  fetch block left=225 open=0 size=512
+  datport read: pos=0/512 left=224
+  fetch block left=224 open=0 size=512
+  datport read: pos=0/512 left=223
+  fetch block left=223 open=0 size=512
+  datport read: pos=0/512 left=222
+  fetch block left=222 open=0 size=512
+  datport read: pos=0/512 left=221
+  fetch block left=221 open=0 size=512
+  datport read: pos=0/512 left=220
+  fetch block left=220 open=0 size=512
+  datport read: pos=0/512 left=219
+  fetch block left=219 open=0 size=512
+  datport read: pos=0/512 left=218
+  fetch block left=218 open=0 size=512
+  datport read: pos=0/512 left=217
+  fetch block left=217 open=0 size=512
+  datport read: pos=0/512 left=216
+  fetch block left=216 open=0 size=512
+  datport read: pos=0/512 left=215
+  fetch block left=215 open=0 size=512
+  datport read: pos=0/512 left=214
+  fetch block left=214 open=0 size=512
+  datport read: pos=0/512 left=213
+  fetch block left=213 open=0 size=512
+  datport read: pos=0/512 left=212
+  fetch block left=212 open=0 size=512
+  datport read: pos=0/512 left=211
+  fetch block left=211 open=0 size=512
+  datport read: pos=0/512 left=210
+  fetch block left=210 open=0 size=512
+  datport read: pos=0/512 left=209
+  fetch block left=209 open=0 size=512
+  datport read: pos=0/512 left=208
+  fetch block left=208 open=0 size=512
+  datport read: pos=0/512 left=207
+  fetch block left=207 open=0 size=512
+  datport read: pos=0/512 left=206
+  fetch block left=206 open=0 size=512
+  datport read: pos=0/512 left=205
+  fetch block left=205 open=0 size=512
+  datport read: pos=0/512 left=204
+  fetch block left=204 open=0 size=512
+  datport read: pos=0/512 left=203
+  fetch block left=203 open=0 size=512
+  datport read: pos=0/512 left=202
+  fetch block left=202 open=0 size=512
+  datport read: pos=0/512 left=201
+  fetch block left=201 open=0 size=512
+  datport read: pos=0/512 left=200
+  fetch block left=200 open=0 size=512
+  datport read: pos=0/512 left=199
+  fetch block left=199 open=0 size=512
+  datport read: pos=0/512 left=198
+  fetch block left=198 open=0 size=512
+  datport read: pos=0/512 left=197
+  fetch block left=197 open=0 size=512
+  datport read: pos=0/512 left=196
+  fetch block left=196 open=0 size=512
+  datport read: pos=0/512 left=195
+  fetch block left=195 open=0 size=512
+  datport read: pos=0/512 left=194
+  fetch block left=194 open=0 size=512
+  datport read: pos=0/512 left=193
+  fetch block left=193 open=0 size=512
+  datport read: pos=0/512 left=192
+  fetch block left=192 open=0 size=512
+  datport read: pos=0/512 left=191
+  fetch block left=191 open=0 size=512
+  datport read: pos=0/512 left=190
+  fetch block left=190 open=0 size=512
+  datport read: pos=0/512 left=189
+  fetch block left=189 open=0 size=512
+  datport read: pos=0/512 left=188
+  fetch block left=188 open=0 size=512
+  datport read: pos=0/512 left=187
+  fetch block left=187 open=0 size=512
+  datport read: pos=0/512 left=186
+  fetch block left=186 open=0 size=512
+  datport read: pos=0/512 left=185
+  fetch block left=185 open=0 size=512
+  datport read: pos=0/512 left=184
+  fetch block left=184 open=0 size=512
+  datport read: pos=0/512 left=183
+  fetch block left=183 open=0 size=512
+  datport read: pos=0/512 left=182
+  fetch block left=182 open=0 size=512
+  datport read: pos=0/512 left=181
+  fetch block left=181 open=0 size=512
+  datport read: pos=0/512 left=180
+  fetch block left=180 open=0 size=512
+  datport read: pos=0/512 left=179
+  fetch block left=179 open=0 size=512
+  datport read: pos=0/512 left=178
+  fetch block left=178 open=0 size=512
+  datport read: pos=0/512 left=177
+  fetch block left=177 open=0 size=512
+  datport read: pos=0/512 left=176
+  fetch block left=176 open=0 size=512
+  datport read: pos=0/512 left=175
+  fetch block left=175 open=0 size=512
+  datport read: pos=0/512 left=174
+  fetch block left=174 open=0 size=512
+  datport read: pos=0/512 left=173
+  fetch block left=173 open=0 size=512
+  datport read: pos=0/512 left=172
+  fetch block left=172 open=0 size=512
+  datport read: pos=0/512 left=171
+  fetch block left=171 open=0 size=512
+  datport read: pos=0/512 left=170
+  fetch block left=170 open=0 size=512
+  datport read: pos=0/512 left=169
+  fetch block left=169 open=0 size=512
+  datport read: pos=0/512 left=168
+  fetch block left=168 open=0 size=512
+  datport read: pos=0/512 left=167
+  fetch block left=167 open=0 size=512
+  datport read: pos=0/512 left=166
+  fetch block left=166 open=0 size=512
+  datport read: pos=0/512 left=165
+  fetch block left=165 open=0 size=512
+  datport read: pos=0/512 left=164
+  fetch block left=164 open=0 size=512
+  datport read: pos=0/512 left=163
+  fetch block left=163 open=0 size=512
+  datport read: pos=0/512 left=162
+  fetch block left=162 open=0 size=512
+  datport read: pos=0/512 left=161
+  fetch block left=161 open=0 size=512
+  datport read: pos=0/512 left=160
+  fetch block left=160 open=0 size=512
+  datport read: pos=0/512 left=159
+  fetch block left=159 open=0 size=512
+  datport read: pos=0/512 left=158
+  fetch block left=158 open=0 size=512
+  datport read: pos=0/512 left=157
+  fetch block left=157 open=0 size=512
+  datport read: pos=0/512 left=156
+  fetch block left=156 open=0 size=512
+  datport read: pos=0/512 left=155
+  fetch block left=155 open=0 size=512
+  datport read: pos=0/512 left=154
+  fetch block left=154 open=0 size=512
+  datport read: pos=0/512 left=153
+  fetch block left=153 open=0 size=512
+  datport read: pos=0/512 left=152
+  fetch block left=152 open=0 size=512
+  datport read: pos=0/512 left=151
+  fetch block left=151 open=0 size=512
+  datport read: pos=0/512 left=150
+  fetch block left=150 open=0 size=512
+  datport read: pos=0/512 left=149
+  fetch block left=149 open=0 size=512
+  datport read: pos=0/512 left=148
+  fetch block left=148 open=0 size=512
+  datport read: pos=0/512 left=147
+  fetch block left=147 open=0 size=512
+  datport read: pos=0/512 left=146
+  fetch block left=146 open=0 size=512
+  datport read: pos=0/512 left=145
+  fetch block left=145 open=0 size=512
+  datport read: pos=0/512 left=144
+  fetch block left=144 open=0 size=512
+  datport read: pos=0/512 left=143
+  fetch block left=143 open=0 size=512
+  datport read: pos=0/512 left=142
+  fetch block left=142 open=0 size=512
+  datport read: pos=0/512 left=141
+  fetch block left=141 open=0 size=512
+  datport read: pos=0/512 left=140
+  fetch block left=140 open=0 size=512
+  datport read: pos=0/512 left=139
+  fetch block left=139 open=0 size=512
+  datport read: pos=0/512 left=138
+  fetch block left=138 open=0 size=512
+  datport read: pos=0/512 left=137
+  fetch block left=137 open=0 size=512
+  datport read: pos=0/512 left=136
+  fetch block left=136 open=0 size=512
+  datport read: pos=0/512 left=135
+  fetch block left=135 open=0 size=512
+  datport read: pos=0/512 left=134
+  fetch block left=134 open=0 size=512
+  datport read: pos=0/512 left=133
+  fetch block left=133 open=0 size=512
+  datport read: pos=0/512 left=132
+  fetch block left=132 open=0 size=512
+  datport read: pos=0/512 left=131
+  fetch block left=131 open=0 size=512
+  datport read: pos=0/512 left=130
+  fetch block left=130 open=0 size=512
+  datport read: pos=0/512 left=129
+  fetch block left=129 open=0 size=512
+  datport read: pos=0/512 left=128
+  fetch block left=128 open=0 size=512
+  datport read: pos=0/512 left=127
+  fetch block left=127 open=0 size=512
+  datport read: pos=0/512 left=126
+  fetch block left=126 open=0 size=512
+  datport read: pos=0/512 left=125
+  fetch block left=125 open=0 size=512
+  datport read: pos=0/512 left=124
+  fetch block left=124 open=0 size=512
+  datport read: pos=0/512 left=123
+  fetch block left=123 open=0 size=512
+  datport read: pos=0/512 left=122
+  fetch block left=122 open=0 size=512
+  datport read: pos=0/512 left=121
+  fetch block left=121 open=0 size=512
+  datport read: pos=0/512 left=120
+  fetch block left=120 open=0 size=512
+  datport read: pos=0/512 left=119
+  fetch block left=119 open=0 size=512
+  datport read: pos=0/512 left=118
+  fetch block left=118 open=0 size=512
+  datport read: pos=0/512 left=117
+  fetch block left=117 open=0 size=512
+  datport read: pos=0/512 left=116
+  fetch block left=116 open=0 size=512
+  datport read: pos=0/512 left=115
+  fetch block left=115 open=0 size=512
+  datport read: pos=0/512 left=114
+  fetch block left=114 open=0 size=512
+  datport read: pos=0/512 left=113
+  fetch block left=113 open=0 size=512
+  datport read: pos=0/512 left=112
+  fetch block left=112 open=0 size=512
+  datport read: pos=0/512 left=111
+  fetch block left=111 open=0 size=512
+  datport read: pos=0/512 left=110
+  fetch block left=110 open=0 size=512
+  datport read: pos=0/512 left=109
+  fetch block left=109 open=0 size=512
+  datport read: pos=0/512 left=108
+  fetch block left=108 open=0 size=512
+  datport read: pos=0/512 left=107
+  fetch block left=107 open=0 size=512
+  datport read: pos=0/512 left=106
+  fetch block left=106 open=0 size=512
+  datport read: pos=0/512 left=105
+  fetch block left=105 open=0 size=512
+  datport read: pos=0/512 left=104
+  fetch block left=104 open=0 size=512
+  datport read: pos=0/512 left=103
+  fetch block left=103 open=0 size=512
+  datport read: pos=0/512 left=102
+  fetch block left=102 open=0 size=512
+  datport read: pos=0/512 left=101
+  fetch block left=101 open=0 size=512
+  datport read: pos=0/512 left=100
+  fetch block left=100 open=0 size=512
+  datport read: pos=0/512 left=99
+  fetch block left=99 open=0 size=512
+  datport read: pos=0/512 left=98
+  fetch block left=98 open=0 size=512
+  datport read: pos=0/512 left=97
+  fetch block left=97 open=0 size=512
+  datport read: pos=0/512 left=96
+  fetch block left=96 open=0 size=512
+  datport read: pos=0/512 left=95
+  fetch block left=95 open=0 size=512
+  datport read: pos=0/512 left=94
+  fetch block left=94 open=0 size=512
+  datport read: pos=0/512 left=93
+  fetch block left=93 open=0 size=512
+  datport read: pos=0/512 left=92
+  fetch block left=92 open=0 size=512
+  datport read: pos=0/512 left=91
+  fetch block left=91 open=0 size=512
+  datport read: pos=0/512 left=90
+  fetch block left=90 open=0 size=512
+  datport read: pos=0/512 left=89
+  fetch block left=89 open=0 size=512
+  datport read: pos=0/512 left=88
+  fetch block left=88 open=0 size=512
+  datport read: pos=0/512 left=87
+  fetch block left=87 open=0 size=512
+  datport read: pos=0/512 left=86
+  fetch block left=86 open=0 size=512
+  datport read: pos=0/512 left=85
+  fetch block left=85 open=0 size=512
+  datport read: pos=0/512 left=84
+  fetch block left=84 open=0 size=512
+  datport read: pos=0/512 left=83
+  fetch block left=83 open=0 size=512
+  datport read: pos=0/512 left=82
+  fetch block left=82 open=0 size=512
+  datport read: pos=0/512 left=81
+  fetch block left=81 open=0 size=512
+  datport read: pos=0/512 left=80
+  fetch block left=80 open=0 size=512
+  datport read: pos=0/512 left=79
+  fetch block left=79 open=0 size=512
+  datport read: pos=0/512 left=78
+  fetch block left=78 open=0 size=512
+  datport read: pos=0/512 left=77
+  fetch block left=77 open=0 size=512
+  datport read: pos=0/512 left=76
+  fetch block left=76 open=0 size=512
+  datport read: pos=0/512 left=75
+  fetch block left=75 open=0 size=512
+  datport read: pos=0/512 left=74
+  fetch block left=74 open=0 size=512
+  datport read: pos=0/512 left=73
+  fetch block left=73 open=0 size=512
+  datport read: pos=0/512 left=72
+  fetch block left=72 open=0 size=512
+  datport read: pos=0/512 left=71
+  fetch block left=71 open=0 size=512
+  datport read: pos=0/512 left=70
+  fetch block left=70 open=0 size=512
+  datport read: pos=0/512 left=69
+  fetch block left=69 open=0 size=512
+  datport read: pos=0/512 left=68
+  fetch block left=68 open=0 size=512
+  datport read: pos=0/512 left=67
+  fetch block left=67 open=0 size=512
+  datport read: pos=0/512 left=66
+  fetch block left=66 open=0 size=512
+  datport read: pos=0/512 left=65
+  fetch block left=65 open=0 size=512
+  datport read: pos=0/512 left=64
+  fetch block left=64 open=0 size=512
+  datport read: pos=0/512 left=63
+  fetch block left=63 open=0 size=512
+  datport read: pos=0/512 left=62
+  fetch block left=62 open=0 size=512
+  datport read: pos=0/512 left=61
+  fetch block left=61 open=0 size=512
+  datport read: pos=0/512 left=60
+  fetch block left=60 open=0 size=512
+  datport read: pos=0/512 left=59
+  fetch block left=59 open=0 size=512
+  datport read: pos=0/512 left=58
+  fetch block left=58 open=0 size=512
+  datport read: pos=0/512 left=57
+  fetch block left=57 open=0 size=512
+  datport read: pos=0/512 left=56
+  fetch block left=56 open=0 size=512
+  datport read: pos=0/512 left=55
+  fetch block left=55 open=0 size=512
+  datport read: pos=0/512 left=54
+  fetch block left=54 open=0 size=512
+  datport read: pos=0/512 left=53
+  fetch block left=53 open=0 size=512
+  datport read: pos=0/512 left=52
+  fetch block left=52 open=0 size=512
+  datport read: pos=0/512 left=51
+  fetch block left=51 open=0 size=512
+  datport read: pos=0/512 left=50
+  fetch block left=50 open=0 size=512
+  datport read: pos=0/512 left=49
+  fetch block left=49 open=0 size=512
+  datport read: pos=0/512 left=48
+  fetch block left=48 open=0 size=512
+  datport read: pos=0/512 left=47
+  fetch block left=47 open=0 size=512
+  datport read: pos=0/512 left=46
+  fetch block left=46 open=0 size=512
+  datport read: pos=0/512 left=45
+  fetch block left=45 open=0 size=512
+  datport read: pos=0/512 left=44
+  fetch block left=44 open=0 size=512
+  datport read: pos=0/512 left=43
+  fetch block left=43 open=0 size=512
+  datport read: pos=0/512 left=42
+  fetch block left=42 open=0 size=512
+  datport read: pos=0/512 left=41
+  fetch block left=41 open=0 size=512
+  datport read: pos=0/512 left=40
+  fetch block left=40 open=0 size=512
+  datport read: pos=0/512 left=39
+  fetch block left=39 open=0 size=512
+  datport read: pos=0/512 left=38
+  fetch block left=38 open=0 size=512
+  datport read: pos=0/512 left=37
+  fetch block left=37 open=0 size=512
+  datport read: pos=0/512 left=36
+  fetch block left=36 open=0 size=512
+  datport read: pos=0/512 left=35
+  fetch block left=35 open=0 size=512
+  datport read: pos=0/512 left=34
+  fetch block left=34 open=0 size=512
+  datport read: pos=0/512 left=33
+  fetch block left=33 open=0 size=512
+  datport read: pos=0/512 left=32
+  fetch block left=32 open=0 size=512
+  datport read: pos=0/512 left=31
+  fetch block left=31 open=0 size=512
+  datport read: pos=0/512 left=30
+  fetch block left=30 open=0 size=512
+  datport read: pos=0/512 left=29
+  fetch block left=29 open=0 size=512
+  datport read: pos=0/512 left=28
+  fetch block left=28 open=0 size=512
+  datport read: pos=0/512 left=27
+  fetch block left=27 open=0 size=512
+  datport read: pos=0/512 left=26
+  fetch block left=26 open=0 size=512
+  datport read: pos=0/512 left=25
+  fetch block left=25 open=0 size=512
+  datport read: pos=0/512 left=24
+  fetch block left=24 open=0 size=512
+  datport read: pos=0/512 left=23
+  fetch block left=23 open=0 size=512
+  datport read: pos=0/512 left=22
+  fetch block left=22 open=0 size=512
+  datport read: pos=0/512 left=21
+  fetch block left=21 open=0 size=512
+  datport read: pos=0/512 left=20
+  fetch block left=20 open=0 size=512
+  datport read: pos=0/512 left=19
+  fetch block left=19 open=0 size=512
+  datport read: pos=0/512 left=18
+  fetch block left=18 open=0 size=512
+  datport read: pos=0/512 left=17
+  fetch block left=17 open=0 size=512
+  datport read: pos=0/512 left=16
+  fetch block left=16 open=0 size=512
+  datport read: pos=0/512 left=15
+  fetch block left=15 open=0 size=512
+  datport read: pos=0/512 left=14
+  fetch block left=14 open=0 size=512
+  datport read: pos=0/512 left=13
+  fetch block left=13 open=0 size=512
+  datport read: pos=0/512 left=12
+  fetch block left=12 open=0 size=512
+  datport read: pos=0/512 left=11
+  fetch block left=11 open=0 size=512
+  datport read: pos=0/512 left=10
+  fetch block left=10 open=0 size=512
+  datport read: pos=0/512 left=9
+  fetch block left=9 open=0 size=512
+  datport read: pos=0/512 left=8
+  fetch block left=8 open=0 size=512
+  datport read: pos=0/512 left=7
+  fetch block left=7 open=0 size=512
+  datport read: pos=0/512 left=6
+  fetch block left=6 open=0 size=512
+  datport read: pos=0/512 left=5
+  fetch block left=5 open=0 size=512
+  datport read: pos=0/512 left=4
+  fetch block left=4 open=0 size=512
+  datport read: pos=0/512 left=3
+  fetch block left=3 open=0 size=512
+  datport read: pos=0/512 left=2
+  fetch block left=2 open=0 size=512
+  datport read: pos=0/512 left=1
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=04000200
+ESDHC cmd=18 arg=07880000 xfer=12220036 blkattr=00380200
+  fetch block left=56 open=0 size=512
+  datport read: pos=0/512 left=55
+  fetch block left=55 open=0 size=512
+  datport read: pos=0/512 left=54
+  fetch block left=54 open=0 size=512
+  datport read: pos=0/512 left=53
+  fetch block left=53 open=0 size=512
+  datport read: pos=0/512 left=52
+  fetch block left=52 open=0 size=512
+  datport read: pos=0/512 left=51
+  fetch block left=51 open=0 size=512
+  datport read: pos=0/512 left=50
+  fetch block left=50 open=0 size=512
+  datport read: pos=0/512 left=49
+  fetch block left=49 open=0 size=512
+  datport read: pos=0/512 left=48
+  fetch block left=48 open=0 size=512
+  datport read: pos=0/512 left=47
+  fetch block left=47 open=0 size=512
+  datport read: pos=0/512 left=46
+  fetch block left=46 open=0 size=512
+  datport read: pos=0/512 left=45
+  fetch block left=45 open=0 size=512
+  datport read: pos=0/512 left=44
+  fetch block left=44 open=0 size=512
+  datport read: pos=0/512 left=43
+  fetch block left=43 open=0 size=512
+  datport read: pos=0/512 left=42
+  fetch block left=42 open=0 size=512
+  datport read: pos=0/512 left=41
+  fetch block left=41 open=0 size=512
+  datport read: pos=0/512 left=40
+  fetch block left=40 open=0 size=512
+  datport read: pos=0/512 left=39
+  fetch block left=39 open=0 size=512
+  datport read: pos=0/512 left=38
+  fetch block left=38 open=0 size=512
+  datport read: pos=0/512 left=37
+  fetch block left=37 open=0 size=512
+  datport read: pos=0/512 left=36
+  fetch block left=36 open=0 size=512
+  datport read: pos=0/512 left=35
+  fetch block left=35 open=0 size=512
+  datport read: pos=0/512 left=34
+  fetch block left=34 open=0 size=512
+  datport read: pos=0/512 left=33
+  fetch block left=33 open=0 size=512
+  datport read: pos=0/512 left=32
+  fetch block left=32 open=0 size=512
+  datport read: pos=0/512 left=31
+  fetch block left=31 open=0 size=512
+  datport read: pos=0/512 left=30
+  fetch block left=30 open=0 size=512
+  datport read: pos=0/512 left=29
+  fetch block left=29 open=0 size=512
+  datport read: pos=0/512 left=28
+  fetch block left=28 open=0 size=512
+  datport read: pos=0/512 left=27
+  fetch block left=27 open=0 size=512
+  datport read: pos=0/512 left=26
+  fetch block left=26 open=0 size=512
+  datport read: pos=0/512 left=25
+  fetch block left=25 open=0 size=512
+  datport read: pos=0/512 left=24
+  fetch block left=24 open=0 size=512
+  datport read: pos=0/512 left=23
+  fetch block left=23 open=0 size=512
+  datport read: pos=0/512 left=22
+  fetch block left=22 open=0 size=512
+  datport read: pos=0/512 left=21
+  fetch block left=21 open=0 size=512
+  datport read: pos=0/512 left=20
+  fetch block left=20 open=0 size=512
+  datport read: pos=0/512 left=19
+  fetch block left=19 open=0 size=512
+  datport read: pos=0/512 left=18
+  fetch block left=18 open=0 size=512
+  datport read: pos=0/512 left=17
+  fetch block left=17 open=0 size=512
+  datport read: pos=0/512 left=16
+  fetch block left=16 open=0 size=512
+  datport read: pos=0/512 left=15
+  fetch block left=15 open=0 size=512
+  datport read: pos=0/512 left=14
+  fetch block left=14 open=0 size=512
+  datport read: pos=0/512 left=13
+  fetch block left=13 open=0 size=512
+  datport read: pos=0/512 left=12
+  fetch block left=12 open=0 size=512
+  datport read: pos=0/512 left=11
+  fetch block left=11 open=0 size=512
+  datport read: pos=0/512 left=10
+  fetch block left=10 open=0 size=512
+  datport read: pos=0/512 left=9
+  fetch block left=9 open=0 size=512
+  datport read: pos=0/512 left=8
+  fetch block left=8 open=0 size=512
+  datport read: pos=0/512 left=7
+  fetch block left=7 open=0 size=512
+  datport read: pos=0/512 left=6
+  fetch block left=6 open=0 size=512
+  datport read: pos=0/512 left=5
+  fetch block left=5 open=0 size=512
+  datport read: pos=0/512 left=4
+  fetch block left=4 open=0 size=512
+  datport read: pos=0/512 left=3
+  fetch block left=3 open=0 size=512
+  datport read: pos=0/512 left=2
+  fetch block left=2 open=0 size=512
+  datport read: pos=0/512 left=1
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+ESDHC cmd=13 arg=ca1b0000 xfer=0d020000 blkattr=00380200
+ESDHC cmd=18 arg=00600000 xfer=12220036 blkattr=00010200
+  fetch block left=1 open=0 size=512
+  datport read: pos=0/512 left=0
+  read transfer complete
+  auto CMD12 (cmd=18)
+qemu-system-arm: terminating on signal 15 from pid 647 (timeout)

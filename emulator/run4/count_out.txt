@@ -1,0 +1,4 @@
+--- probe minimal on 1234 ---
+bp: b'+$OK#9a'
+advance calls counted: 1041
+done

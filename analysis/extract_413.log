@@ -1,0 +1,204 @@
+image : D:\x32\firmware\X32_Firmware_4.13.update
+  size      : 7829504 bytes = 15292 blocks (packsize hdr=15292)
+  revision  : '4.13-0-g2e3bea4e'
+  nfiles    : 197
+  img md5   : 3dc344a86f68d0d3c3a9e695ab4bb060
+  dir md5   : 97033ddd8acc05b375c26c1130a8b3a6
+  [  0] blk=    50 off=0x0006400 size=    4320 md5a=BAD md5b=BAD binary/cheditC_C.bin
+  [  1] blk=    59 off=0x0007600 size=    4448 md5a=BAD md5b=BAD binary/cheditP_P.bin
+  [  2] blk=    68 off=0x0008800 size=    4544 md5a=BAD md5b=BAD binary/cheditR_R.bin
+  [  3] blk=    77 off=0x0009a00 size=    4256 md5a=BAD md5b=BAD binary/chedit_A.bin
+  [  4] blk=    86 off=0x000ac00 size=    4288 md5a=BAD md5b=BAD binary/chedit_C.bin
+  [  5] blk=    95 off=0x000be00 size=   33632 md5a=BAD md5b=BAD binary/core_A.bin
+  [  6] blk=   161 off=0x0014200 size= 1491840 md5a=BAD md5b=BAD binary/dcpapp.bin
+  [  7] blk=  3075 off=0x0180600 size=   34304 md5a=BAD md5b=BAD binary/faderC_l_C.bin
+  [  8] blk=  3142 off=0x0188c00 size=   34464 md5a=BAD md5b=BAD binary/faderC_r_C.bin
+  [  9] blk=  3210 off=0x0191400 size=    4672 md5a=BAD md5b=BAD binary/faderP_l_P.bin
+  [ 10] blk=  3220 off=0x0192800 size=    4736 md5a=BAD md5b=BAD binary/faderP_r_P.bin
+  [ 11] blk=  3230 off=0x0193c00 size=   34304 md5a=BAD md5b=BAD binary/fader_l_A.bin
+  [ 12] blk=  3297 off=0x019c200 size=   36736 md5a=BAD md5b=BAD binary/fader_l_M.bin
+  [ 13] blk=  3369 off=0x01a5200 size=   35936 md5a=BAD md5b=BAD binary/fader_l_O.bin
+  [ 14] blk=  3440 off=0x01ae000 size=   36704 md5a=BAD md5b=BAD binary/fader_l_R.bin
+  [ 15] blk=  3512 off=0x01b7000 size=   35904 md5a=BAD md5b=BAD binary/fader_l_T.bin
+  [ 16] blk=  3583 off=0x01bfe00 size=   34272 md5a=BAD md5b=BAD binary/fader_m_A.bin
+  [ 17] blk=  3650 off=0x01c8400 size=   36704 md5a=BAD md5b=BAD binary/fader_m_M.bin
+  [ 18] blk=  3722 off=0x01d1400 size=   35904 md5a=BAD md5b=BAD binary/fader_m_O.bin
+  [ 19] blk=  3793 off=0x01da200 size=   34368 md5a=BAD md5b=BAD binary/fader_r_A.bin
+  [ 20] blk=  3861 off=0x01e2a00 size=   36896 md5a=BAD md5b=BAD binary/fader_r_M.bin
+  [ 21] blk=  3934 off=0x01ebc00 size=   36096 md5a=BAD md5b=BAD binary/fader_r_O.bin
+  [ 22] blk=  4005 off=0x01f4a00 size=   36896 md5a=BAD md5b=BAD binary/fader_r_R.bin
+  [ 23] blk=  4078 off=0x01fdc00 size=   36096 md5a=BAD md5b=BAD binary/fader_r_T.bin
+  [ 24] blk=  4149 off=0x0206a00 size=  582673 md5a=BAD md5b=BAD binary/fpga_image_48k_lattice
+  [ 25] blk=  5288 off=0x0295000 size=  514672 md5a=BAD md5b=BAD binary/fpga_image_48k_xilinx
+  [ 26] blk=  6294 off=0x0312c00 size=   32256 md5a=BAD md5b=BAD binary/fxdsp_image_48k_2
+  [ 27] blk=  6357 off=0x031aa00 size=   32480 md5a=BAD md5b=BAD binary/m32c_A.bin
+  [ 28] blk=  6421 off=0x0322a00 size=    6720 md5a=BAD md5b=BAD binary/mcu_ui_A.bin
+  [ 29] blk=  6435 off=0x0324600 size=   50776 md5a=BAD md5b=BAD binary/mixdsp_image_48k_2
+  [ 30] blk=  6535 off=0x0330e00 size=    4576 md5a=BAD md5b=BAD binary/rack_A.bin
+  [ 31] blk=  6544 off=0x0332000 size=   33536 md5a=BAD md5b=BAD binary/userctrl_A.bin
+  [ 32] blk=  6610 off=0x033a400 size=    1272 md5a=BAD md5b=BAD libs/libchan.idx
+  [ 33] blk=  6613 off=0x033aa00 size=     458 md5a=BAD md5b=BAD libs/libchan/BBM Bass 2.chn
+  [ 34] blk=  6614 off=0x033ac00 size=     455 md5a=BAD md5b=BAD libs/libchan/BBM Bass.chn
+  [ 35] blk=  6615 off=0x033ae00 size=     457 md5a=BAD md5b=BAD libs/libchan/BBM Clean GTR 2.chn
+  [ 36] blk=  6616 off=0x033b000 size=     457 md5a=BAD md5b=BAD libs/libchan/BBM Clean GTR.chn
+  [ 37] blk=  6617 off=0x033b200 size=     458 md5a=BAD md5b=BAD libs/libchan/BBM Drm Mid Side.chn
+  [ 38] blk=  6618 off=0x033b400 size=     457 md5a=BAD md5b=BAD libs/libchan/BBM Drum Room 2.chn
+  [ 39] blk=  6619 off=0x033b600 size=     460 md5a=BAD md5b=BAD libs/libchan/BBM Drum Room.chn
+  [ 40] blk=  6620 off=0x033b800 size=     456 md5a=BAD md5b=BAD libs/libchan/BBM Female Vox.chn
+  [ 41] blk=  6621 off=0x033ba00 size=     457 md5a=BAD md5b=BAD libs/libchan/BBM Floor Tom.chn
+  [ 42] blk=  6622 off=0x033bc00 size=     459 md5a=BAD md5b=BAD libs/libchan/BBM Hats.chn
+  [ 43] blk=  6623 off=0x033be00 size=     451 md5a=BAD md5b=BAD libs/libchan/BBM Kick.chn
+  [ 44] blk=  6624 off=0x033c000 size=     459 md5a=BAD md5b=BAD libs/libchan/BBM Overheads.chn
+  [ 45] blk=  6625 off=0x033c200 size=     457 md5a=BAD md5b=BAD libs/libchan/BBM Ride.chn
+  [ 46] blk=  6626 off=0x033c400 size=     456 md5a=BAD md5b=BAD libs/libchan/BBM Snare.chn
+  [ 47] blk=  6627 off=0x033c600 size=     453 md5a=BAD md5b=BAD libs/libchan/BBM Tom.chn
+  [ 48] blk=  6628 off=0x033c800 size=     459 md5a=BAD md5b=BAD libs/libchan/Camp Bass.chn
+  [ 49] blk=  6629 off=0x033ca00 size=     459 md5a=BAD md5b=BAD libs/libchan/Camp Floor Tom.chn
+  [ 50] blk=  6630 off=0x033cc00 size=     463 md5a=BAD md5b=BAD libs/libchan/Camp Funk GTR.chn
+  [ 51] blk=  6631 off=0x033ce00 size=     457 md5a=BAD md5b=BAD libs/libchan/Camp GTR.chn
+  [ 52] blk=  6632 off=0x033d000 size=     457 md5a=BAD md5b=BAD libs/libchan/Camp Hats.chn
+  [ 53] blk=  6633 off=0x033d200 size=     462 md5a=BAD md5b=BAD libs/libchan/Camp Hi Tom.chn
+  [ 54] blk=  6634 off=0x033d400 size=     453 md5a=BAD md5b=BAD libs/libchan/Camp Kick.chn
+  [ 55] blk=  6635 off=0x033d600 size=     459 md5a=BAD md5b=BAD libs/libchan/Camp MOTIF.chn
+  [ 56] blk=  6636 off=0x033d800 size=     462 md5a=BAD md5b=BAD libs/libchan/Camp Mid Tom.chn
+  [ 57] blk=  6637 off=0x033da00 size=     460 md5a=BAD md5b=BAD libs/libchan/Camp Overheads.chn
+  [ 58] blk=  6638 off=0x033dc00 size=     457 md5a=BAD md5b=BAD libs/libchan/Camp Snare 1.chn
+  [ 59] blk=  6639 off=0x033de00 size=     458 md5a=BAD md5b=BAD libs/libchan/Camp Snare 2.chn
+  [ 60] blk=  6640 off=0x033e000 size=     460 md5a=BAD md5b=BAD libs/libchan/Camp Tnr Sax 1.chn
+  [ 61] blk=  6641 off=0x033e200 size=     459 md5a=BAD md5b=BAD libs/libchan/Camp Tnr Sax 2.chn
+  [ 62] blk=  6642 off=0x033e400 size=     460 md5a=BAD md5b=BAD libs/libchan/Camp Trombone 2.chn
+  [ 63] blk=  6643 off=0x033e600 size=     462 md5a=BAD md5b=BAD libs/libchan/Camp Trombone.chn
+  [ 64] blk=  6644 off=0x033e800 size=     460 md5a=BAD md5b=BAD libs/libchan/Camp Trumpet 2.chn
+  [ 65] blk=  6645 off=0x033ea00 size=     459 md5a=BAD md5b=BAD libs/libchan/Camp Trumpet.chn
+  [ 66] blk=  6646 off=0x033ec00 size=     460 md5a=BAD md5b=BAD libs/libchan/Moshay Bass.chn
+  [ 67] blk=  6647 off=0x033ee00 size=     455 md5a=BAD md5b=BAD libs/libchan/Moshay Hats.chn
+  [ 68] blk=  6648 off=0x033f000 size=     450 md5a=BAD md5b=BAD libs/libchan/Moshay Kick.chn
+  [ 69] blk=  6649 off=0x033f200 size=     453 md5a=BAD md5b=BAD libs/libchan/Moshay Mix Bus.chn
+  [ 70] blk=  6650 off=0x033f400 size=     463 md5a=BAD md5b=BAD libs/libchan/Moshay Overheads.chn
+  [ 71] blk=  6651 off=0x033f600 size=     456 md5a=BAD md5b=BAD libs/libchan/Moshay Snare.chn
+  [ 72] blk=  6652 off=0x033f800 size=     452 md5a=BAD md5b=BAD libs/libchan/Moshay Tom.chn
+  [ 73] blk=  6653 off=0x033fa00 size=     458 md5a=BAD md5b=BAD libs/libchan/Moshay Vocal.chn
+  [ 74] blk=  6654 off=0x033fc00 size=     460 md5a=BAD md5b=BAD libs/libchan/TJ Acoustic GTR.chn
+  [ 75] blk=  6655 off=0x033fe00 size=     459 md5a=BAD md5b=BAD libs/libchan/TJ Bass.chn
+  [ 76] blk=  6656 off=0x0340000 size=     457 md5a=BAD md5b=BAD libs/libchan/TJ Bongo.chn
+  [ 77] blk=  6657 off=0x0340200 size=     459 md5a=BAD md5b=BAD libs/libchan/TJ Conga.chn
+  [ 78] blk=  6658 off=0x0340400 size=     459 md5a=BAD md5b=BAD libs/libchan/TJ Floor Tom 1.chn
+  [ 79] blk=  6659 off=0x0340600 size=     459 md5a=BAD md5b=BAD libs/libchan/TJ Floor Tom 2.chn
+  [ 80] blk=  6660 off=0x0340800 size=     460 md5a=BAD md5b=BAD libs/libchan/TJ Hats.chn
+  [ 81] blk=  6661 off=0x0340a00 size=     458 md5a=BAD md5b=BAD libs/libchan/TJ Kick D6.chn
+  [ 82] blk=  6662 off=0x0340c00 size=     463 md5a=BAD md5b=BAD libs/libchan/TJ Kick SM91.chn
+  [ 83] blk=  6663 off=0x0340e00 size=     462 md5a=BAD md5b=BAD libs/libchan/TJ Overheads.chn
+  [ 84] blk=  6664 off=0x0341000 size=     463 md5a=BAD md5b=BAD libs/libchan/TJ Piccolo Snare.chn
+  [ 85] blk=  6665 off=0x0341200 size=     458 md5a=BAD md5b=BAD libs/libchan/TJ Snare Bottom.chn
+  [ 86] blk=  6666 off=0x0341400 size=     461 md5a=BAD md5b=BAD libs/libchan/TJ Snare Top.chn
+  [ 87] blk=  6667 off=0x0341600 size=     463 md5a=BAD md5b=BAD libs/libchan/TJ Synth Bass.chn
+  [ 88] blk=  6668 off=0x0341800 size=     457 md5a=BAD md5b=BAD libs/libchan/TJ Tom 1.chn
+  [ 89] blk=  6669 off=0x0341a00 size=     457 md5a=BAD md5b=BAD libs/libchan/TJ Tom 2.chn
+  [ 90] blk=  6670 off=0x0341c00 size=     457 md5a=BAD md5b=BAD libs/libchan/TJ Tom 3.chn
+  [ 91] blk=  6671 off=0x0341e00 size=     460 md5a=BAD md5b=BAD libs/libchan/TJ Trombone.chn
+  [ 92] blk=  6672 off=0x0342000 size=     461 md5a=BAD md5b=BAD libs/libchan/TJ Trumpet.chn
+  [ 93] blk=  6673 off=0x0342200 size=     459 md5a=BAD md5b=BAD libs/libchan/TJ Vocal.chn
+  [ 94] blk=  6674 off=0x0342400 size=     462 md5a=BAD md5b=BAD libs/libchan/Whisky Bass Dir.chn
+  [ 95] blk=  6675 off=0x0342600 size=     462 md5a=BAD md5b=BAD libs/libchan/Whisky Bass Mic.chn
+  [ 96] blk=  6676 off=0x0342800 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky C Vox.chn
+  [ 97] blk=  6677 off=0x0342a00 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky Drum Vox.chn
+  [ 98] blk=  6678 off=0x0342c00 size=     456 md5a=BAD md5b=BAD libs/libchan/Whisky GTR.chn
+  [ 99] blk=  6679 off=0x0342e00 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky Hats.chn
+  [100] blk=  6680 off=0x0343000 size=     454 md5a=BAD md5b=BAD libs/libchan/Whisky Kick.chn
+  [101] blk=  6681 off=0x0343200 size=     459 md5a=BAD md5b=BAD libs/libchan/Whisky Ride.chn
+  [102] blk=  6682 off=0x0343400 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky SL Vox.chn
+  [103] blk=  6683 off=0x0343600 size=     459 md5a=BAD md5b=BAD libs/libchan/Whisky SR Vox.chn
+  [104] blk=  6684 off=0x0343800 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky Snare Bot.chn
+  [105] blk=  6685 off=0x0343a00 size=     458 md5a=BAD md5b=BAD libs/libchan/Whisky Snare Top.chn
+  [106] blk=  6686 off=0x0343c00 size=     456 md5a=BAD md5b=BAD libs/libchan/Whisky Tom 1.chn
+  [107] blk=  6687 off=0x0343e00 size=     456 md5a=BAD md5b=BAD libs/libchan/Whisky Tom 2.chn
+  [108] blk=  6688 off=0x0344000 size=     457 md5a=BAD md5b=BAD libs/libchan/Whisky Tom 3.chn
+  [109] blk=  6689 off=0x0344200 size=     974 md5a=BAD md5b=BAD libs/libfx.idx
+  [110] blk=  6691 off=0x0344600 size=     204 md5a=BAD md5b=BAD libs/libfx/AMB Sound Stage.fx
+  [111] blk=  6692 off=0x0344800 size=     199 md5a=BAD md5b=BAD libs/libfx/BBM #1 E7.efx
+  [112] blk=  6693 off=0x0344a00 size=     208 md5a=BAD md5b=BAD libs/libfx/BBM 80s Nvr End.efx
+  [113] blk=  6694 off=0x0344c00 size=     214 md5a=BAD md5b=BAD libs/libfx/BBM Ballad Snare.efx
+  [114] blk=  6695 off=0x0344e00 size=     214 md5a=BAD md5b=BAD libs/libfx/BBM Cutting D6.efx
+  [115] blk=  6696 off=0x0345000 size=     218 md5a=BAD md5b=BAD libs/libfx/BBM Dly Chr VOX.efx
+  [116] blk=  6697 off=0x0345200 size=     217 md5a=BAD md5b=BAD libs/libfx/BBM FLANGY AMB.efx
+  [117] blk=  6698 off=0x0345400 size=     214 md5a=BAD md5b=BAD libs/libfx/BBM Fat Snare.efx
+  [118] blk=  6699 off=0x0345600 size=     216 md5a=BAD md5b=BAD libs/libfx/BBM Female Vox.efx
+  [119] blk=  6700 off=0x0345800 size=     212 md5a=BAD md5b=BAD libs/libfx/BBM H949 Vox.efx
+  [120] blk=  6701 off=0x0345a00 size=     215 md5a=BAD md5b=BAD libs/libfx/BBM Hwy Star B3.efx
+  [121] blk=  6702 off=0x0345c00 size=     213 md5a=BAD md5b=BAD libs/libfx/BBM JJ Bass.efx
+  [122] blk=  6703 off=0x0345e00 size=     215 md5a=BAD md5b=BAD libs/libfx/BBM Magnum Opus.efx
+  [123] blk=  6704 off=0x0346000 size=     211 md5a=BAD md5b=BAD libs/libfx/BBM Miami Mod B3.efx
+  [124] blk=  6705 off=0x0346200 size=     217 md5a=BAD md5b=BAD libs/libfx/BBM Ska GTR Echo.efx
+  [125] blk=  6706 off=0x0346400 size=     206 md5a=BAD md5b=BAD libs/libfx/BBM Solina Swirl.efx
+  [126] blk=  6707 off=0x0346600 size=     216 md5a=BAD md5b=BAD libs/libfx/BBM Thk Cln GTR.efx
+  [127] blk=  6708 off=0x0346800 size=     219 md5a=BAD md5b=BAD libs/libfx/BBM Tight Plate.efx
+  [128] blk=  6709 off=0x0346a00 size=     218 md5a=BAD md5b=BAD libs/libfx/BBM Tramp Whirly.efx
+  [129] blk=  6710 off=0x0346c00 size=     211 md5a=BAD md5b=BAD libs/libfx/BBM VOX Hall.efx
+  [130] blk=  6711 off=0x0346e00 size=     222 md5a=BAD md5b=BAD libs/libfx/BBM Wide VOX Tap.efx
+  [131] blk=  6712 off=0x0347000 size=     207 md5a=BAD md5b=BAD libs/libfx/CCH Dimension Z.fx
+  [132] blk=  6713 off=0x0347200 size=     208 md5a=BAD md5b=BAD libs/libfx/CHO Danish Chor.fx
+  [133] blk=  6714 off=0x0347400 size=     207 md5a=BAD md5b=BAD libs/libfx/DCH Canyon.fx
+  [134] blk=  6715 off=0x0347600 size=     202 md5a=BAD md5b=BAD libs/libfx/DEL Memory Man.fx
+  [135] blk=  6716 off=0x0347800 size=     210 md5a=BAD md5b=BAD libs/libfx/DL3 Third Groove.fx
+  [136] blk=  6717 off=0x0347a00 size=     208 md5a=BAD md5b=BAD libs/libfx/DLC Choriance.fx
+  [137] blk=  6718 off=0x0347c00 size=     209 md5a=BAD md5b=BAD libs/libfx/DLF Thing!.fx
+  [138] blk=  6719 off=0x0347e00 size=     201 md5a=BAD md5b=BAD libs/libfx/DPT Chordia.fx
+  [139] blk=  6720 off=0x0348000 size=     207 md5a=BAD md5b=BAD libs/libfx/ENH Final Mix.fx
+  [140] blk=  6721 off=0x0348200 size=     203 md5a=BAD md5b=BAD libs/libfx/FCH Floom.fx
+  [141] blk=  6722 off=0x0348400 size=     207 md5a=BAD md5b=BAD libs/libfx/FLA ADA-Flanger.fx
+  [142] blk=  6723 off=0x0348600 size=     203 md5a=BAD md5b=BAD libs/libfx/GTR Phil's Drums.fx
+  [143] blk=  6724 off=0x0348800 size=     209 md5a=BAD md5b=BAD libs/libfx/HAL Big Concert.fx
+  [144] blk=  6725 off=0x0348a00 size=     196 md5a=BAD md5b=BAD libs/libfx/LIM Squeezer.fx
+  [145] blk=  6726 off=0x0348c00 size=     207 md5a=BAD md5b=BAD libs/libfx/MOO LFO Wah.fx
+  [146] blk=  6727 off=0x0348e00 size=     201 md5a=BAD md5b=BAD libs/libfx/PHA Green Phaser.fx
+  [147] blk=  6728 off=0x0349000 size=     213 md5a=BAD md5b=BAD libs/libfx/PLT Vocal Plate.fx
+  [148] blk=  6729 off=0x0349200 size=     202 md5a=BAD md5b=BAD libs/libfx/ROT B3 Leslie.fx
+  [149] blk=  6730 off=0x0349400 size=     203 md5a=BAD md5b=BAD libs/libfx/RVR Backwards.fx
+  [150] blk=  6731 off=0x0349600 size=     192 md5a=BAD md5b=BAD libs/libfx/SEH Punch.fx
+  [151] blk=  6732 off=0x0349800 size=     198 md5a=BAD md5b=BAD libs/libfx/SGA Crunch.fx
+  [152] blk=  6733 off=0x0349a00 size=     194 md5a=BAD md5b=BAD libs/libfx/STE The Voice.fx
+  [153] blk=  6734 off=0x0349c00 size=     197 md5a=BAD md5b=BAD libs/libfx/STI A Step Back.fx
+  [154] blk=  6735 off=0x0349e00 size=     203 md5a=BAD md5b=BAD libs/libfx/STS Punchito.fx
+  [155] blk=  6736 off=0x034a000 size=     212 md5a=BAD md5b=BAD libs/libfx/TJ Fat Horns.efx
+  [156] blk=  6737 off=0x034a200 size=     219 md5a=BAD md5b=BAD libs/libfx/TJ Horn Verb&Dly.efx
+  [157] blk=  6738 off=0x034a400 size=     215 md5a=BAD md5b=BAD libs/libfx/TJ Ping Pong.efx
+  [158] blk=  6739 off=0x034a600 size=     217 md5a=BAD md5b=BAD libs/libfx/TJ Vox Plate.efx
+  [159] blk=  6740 off=0x034a800 size=     194 md5a=BAD md5b=BAD libs/libfx/TRP Dyno Trem.fx
+  [160] blk=  6741 off=0x034aa00 size=     205 md5a=BAD md5b=BAD libs/libfx/VRR Cathedral.fx
+  [161] blk=  6742 off=0x034ac00 size=     208 md5a=BAD md5b=BAD libs/libfx/VRR Echo Hangar.fx
+  [162] blk=  6743 off=0x034ae00 size=     208 md5a=BAD md5b=BAD libs/libfx/VRV Drum Treat.fx
+  [163] blk=  6744 off=0x034b000 size=     199 md5a=BAD md5b=BAD libs/libfx/WDS Stereorizer.fx
+  [164] blk=  6745 off=0x034b200 size=      79 md5a=BAD md5b=BAD libs/libmon.idx
+  [165] blk=  6746 off=0x034b400 size=     325 md5a=BAD md5b=BAD libs/libmon/12 Mono.mon
+  [166] blk=  6747 off=0x034b600 size=     328 md5a=BAD md5b=BAD libs/libmon/12 Stereo.mon
+  [167] blk=  6748 off=0x034b800 size=     375 md5a=BAD md5b=BAD libs/libmon/Credits.mon
+  [168] blk=  6749 off=0x034ba00 size=     322 md5a=BAD md5b=BAD libs/libmon/Empty.mon
+  [169] blk=  6750 off=0x034bc00 size=     325 md5a=BAD md5b=BAD libs/libmon/Ultranet 12.mon
+  [170] blk=  6751 off=0x034be00 size=     328 md5a=BAD md5b=BAD libs/libmon/Ultranet 16.mon
+  [171] blk=  6752 off=0x034c000 size=      44 md5a=BAD md5b=BAD libs/librout.idx
+  [172] blk=  6753 off=0x034c200 size=     379 md5a=BAD md5b=BAD libs/librout/aes50a.rou
+  [173] blk=  6754 off=0x034c400 size=     379 md5a=BAD md5b=BAD libs/librout/aes50b.rou
+  [174] blk=  6755 off=0x034c600 size=     394 md5a=BAD md5b=BAD libs/librout/cardpb.rou
+  [175] blk=  6756 off=0x034c800 size=     381 md5a=BAD md5b=BAD libs/librout/local.rou
+  [176] blk=  6757 off=0x034ca00 size=  150190 md5a=BAD md5b=BAD logo/M32.bmp
+  [177] blk=  7051 off=0x0371600 size=  204978 md5a=BAD md5b=BAD logo/M32R.bmp
+  [178] blk=  7452 off=0x03a3800 size=   69570 md5a=BAD md5b=BAD logo/TZ.bmp
+  [179] blk=  7588 off=0x03b4800 size=  139878 md5a=BAD md5b=BAD logo/X32.bmp
+  [180] blk=  7862 off=0x03d6c00 size=  139878 md5a=BAD md5b=BAD logo/X32C.bmp
+  [181] blk=  8136 off=0x03f9000 size=  139878 md5a=BAD md5b=BAD logo/X32P.bmp
+  [182] blk=  8410 off=0x041b400 size=  139878 md5a=BAD md5b=BAD logo/X32RACK.bmp
+  [183] blk=  8684 off=0x043d800 size=   78394 md5a=BAD md5b=BAD logo/splash33.bmp
+  [184] blk=  8838 off=0x0450c00 size=   99846 md5a=BAD md5b=BAD logo/splashm33.bmp
+  [185] blk=  9034 off=0x0469400 size=   46138 md5a=BAD md5b=BAD prefs/M32.init
+  [186] blk=  9125 off=0x0474a00 size=   46058 md5a=BAD md5b=BAD prefs/M32C.init
+  [187] blk=  9215 off=0x047fe00 size=   46128 md5a=BAD md5b=BAD prefs/M32R.init
+  [188] blk=  9306 off=0x048b400 size=   46138 md5a=BAD md5b=BAD prefs/X32.init
+  [189] blk=  9397 off=0x0496a00 size=   46128 md5a=BAD md5b=BAD prefs/X32C.init
+  [190] blk=  9488 off=0x04a2000 size=   46058 md5a=BAD md5b=BAD prefs/X32CORE.init
+  [191] blk=  9578 off=0x04ad400 size=   46128 md5a=BAD md5b=BAD prefs/X32P.init
+  [192] blk=  9669 off=0x04b8a00 size=   46128 md5a=BAD md5b=BAD prefs/X32RACK.init
+  [193] blk=  9760 off=0x04c4000 size=     101 md5a=BAD md5b=BAD prefs/eq4band.init
+  [194] blk=  9761 off=0x04c4200 size=     136 md5a=BAD md5b=BAD prefs/eq6band.init
+  [195] blk=  9762 off=0x04c4400 size=    2026 md5a=BAD md5b=BAD prefs/sysprefs
+  [196] blk=  9766 off=0x04c4c00 size= 2829090 md5a=BAD md5b=BAD styles/ablesque.rsrc.z
+verified 0/197 files; 197 mismatches

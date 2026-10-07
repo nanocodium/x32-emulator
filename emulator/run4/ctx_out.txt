@@ -1,0 +1,18 @@
+--- probe minimal on 1234 ---
+stop: b'+$T05thread:01;#07'
+bp: b'+$OK#9a'
+>> continue
+[1] PC=0x8011d060 r1(buf)=0x80242adc
+      handle=0x80242ad4 entry=0x802421cc
+      name=b'logo/X32.bmp'
+      start=1020 size=139878
+      ctx=0x80243ae8
+      ctx words: rounds=4 key=['0x4ccfc5ff', '0x2a8b046d', '0xd324f95e', '0x91392b88'] base=['0x4ccfc5ff', '0x2a8b046d', '0xd324f35e', '0x91373388'] seed=1020
+[2] PC=0x8011d060 r1(buf)=0x80242adc
+      handle=0x80242ad4 entry=0x802421cc
+      name=b'logo/X32.bmp'
+      start=1020 size=139878
+      ctx=0x80243ae8
+      ctx words: rounds=4 key=['0x4ccfc5ff', '0x2a8b046d', '0xd324f95e', '0x91392b88'] base=['0x4ccfc5ff', '0x2a8b046d', '0xd324f35e', '0x91373388'] seed=1020
+done, hits: 2
+done

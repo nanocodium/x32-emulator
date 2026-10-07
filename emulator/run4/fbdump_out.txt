@@ -1,0 +1,34 @@
+(qemu) 
+--- xp/16wx 0x53fbc0c0 ---
+x[K[Dxp[K[D[Dxp/[K[D[D[Dxp/1[K[D[D[D[Dxp/16[K[D[D[D[D[Dxp/16w[K[D[D[D[D[D[Dxp/16wx[K[D[D[D[D[D[D[Dxp/16wx [K[D[D[D[D[D[D[D[Dxp/16wx 0[K[D[D[D[D[D[D[D[D[Dxp/16wx 0x[K[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x5[K[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53[K[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53f[K[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53fb[K[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53fbc[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53fbc0[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53fbc0c[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/16wx 0x53fbc0c0[K
+0000000053fbc0c0: Cannot access memory
+(qemu) 
+(qemu) 
+(qemu) 
+(qemu) 
+ls: cannot access 'fb_e.bin': No such file or directory
+ls: cannot access 'fb_f.bin': No such file or directory
+--- serial ---
+!X32 4.13-0-g2e3bea4e:release
+Pfactory uses 3210076 bytes
+Resources use 24119416 bytes
+FPGA ID: 41111043
+FPGA STAT: 00000000
+Dfactory uses 1118084 bytes
+Restoring console status FAILED
+ 21689 nodes
+ 33377676 bytes available, 54107 fragments allocated
+Board #0: 4.13
+Board #1: n/a
+Board #2: n/a
+Board #3: n/a
+Board #4: n/a
+Board #5: n/a
+Board #6: n/a
+Board #7: n/a
+Board #8: n/a
+Board #9: n/a
+Board #10: n/a
+Board #11: n/a
+Board #12: n/a
+Board #13: EVALUATION

@@ -1,0 +1,111 @@
+Firmware:      4.13
+Revision:      4.13-0-g2e3bea4e
+Members:       197
+Image size:    15292 blocks (7829504 bytes)
+Model:         X32 full-size (surface hw rev A)
+Main ARM:      binary/dcpapp.bin
+Mix DSP:       present (binary/mixdsp_image_48k_2)
+FX DSP:        present (binary/fxdsp_image_48k_2)
+FPGA Xilinx:   present
+FPGA Lattice:  present
+Surface MCUs:  8 present
+               binary/core_A.bin
+               binary/userctrl_A.bin
+               binary/mcu_ui_A.bin
+               binary/chedit_A.bin
+               binary/chedit_C.bin
+               binary/fader_l_A.bin
+               binary/fader_m_A.bin
+               binary/fader_r_A.bin
+dcpapp.bin:    1491840 bytes, ARM entry 0x80000000
+QEMU:          /root/qemu/build/qemu-system-arm
+Boot config:   LCD=800,480,0,80:MDL=X32:MAC=00,11,22,33,44,55
+SD card:       /mnt/d/x32/emulator/run/sd_native.img
+VNC:           0.0.0.0:0 (port 5900 for :0)
+OSC:           udp localhost:10023 -> guest
+command:       "/root/qemu/build/qemu-system-arm" -M imx25-pdk -kernel "/mnt/d/x32/emulator/runNative/dcpapp.elf" -vnc 0.0.0.0:0 -monitor tcp:127.0.0.1:4590,server,nowait -serial file:"/mnt/d/x32/emulator/runNative/serial.log" -nic user,hostfwd=udp::10023-:10023 -d guest_errors,unimp -D "/mnt/d/x32/emulator/runNative/qemu.log" -no-reboot -drive if=sd,index=0,format=raw,file=/mnt/d/x32/emulator/run/sd_native.img
+exit:          31744 (timeout; expected for a running console)
+guest serial (first 2 KB):
+!X32 4.13-0-g2e3bea4e:release
+Pfactory uses 3210076 bytes
+Resources use 24119416 bytes
+FPGA ID: 41111043
+FPGA STAT: 00000000
+Dfactory uses 1118084 bytes
+Restoring console status FAILED
+ 21689 nodes
+ 33377676 bytes available, 54107 fragments allocated
+Board #0: 4.13
+Board #1: n/a
+Board #2: n/a
+Board #3: n/a
+Board #4: n/a
+Board #5: n/a
+Board #6: n/a
+Board #7: n/a
+Board #8: n/a
+Board #9: n/a
+Board #10: n/a
+Board #11: n/a
+Board #12: n/a
+Board #13: EVALUATION
+
+qemu trace (unimplemented/guest errors, first 4 KB):
+lan9118_phy_write: reg 18 not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: Trying to read without specifying the slave address
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: Trying to read without specifyi

@@ -1,0 +1,8 @@
+--- probe minimal on 1234 ---
+>> b'?'  << b'+$T05thread:01;#07'
+>> b'Z0,80133b0c,4'  << b'+$OK#9a'
+>> b'Z0,80133b90,4'  << b'+$OK#9a'
+>> continue, waiting for panic ...
+<< b'+'
+done
+done

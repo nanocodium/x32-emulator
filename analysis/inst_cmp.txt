@@ -1,0 +1,3569 @@
+7 COMPUTATIONS REFERENCE
+ Figure 7-0.
+ Table 7-0.
+ Listing 7-0.
+
+
+
+
+Compute Field
+ Compute operations execute in the multiplier, the ALU, and the shifter.
+ The 23-bit compute field is a mini instruction within the ADSP-21000
+ instruction and can be specified for a variety of compute operations. This
+ chapter describes each compute operation in detail, including its assembly
+ language syntax and opcode field. A compute operation is one of the
+ following:
+    • Single-function operations involve a single computation unit.
+    • Multifunction operations specify parallel operation of the multiplier
+      and the ALU or two operations in the ALU.
+    • The MR register transfer is a special type of compute operation used
+      to access the fixed-point accumulator in the multiplier.
+ For each operation, the assembly language syntax, the function, and the
+ opcode format and contents are specified. For an explanation of the nota-
+ tion and abbreviations, see “Instruction Summary” on page 2-1.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference             7-1
+Compute Field
+
+
+
+
+     In single-function operations, the compute field of a single-function oper-
+     ation is made up of the following bit fields:
+
+22 21 20 19 18 17 16 15 14 13 12 11 10                 9    8   7   6        5   4   3   2        1   0
+
+
+       CU            Opcode                       Rn                    Rx                   Ry
+
+
+
+Bits            Description
+
+CU              Specifies the computation unit for the compute operation, where: 00=ALU,
+                01=Multiplier, and 10=Shifter
+
+Opcode          Specifies the compute operation
+
+Rn              Specifies register for the compute result
+
+Rx              Specifies register for the compute’s X-operand
+
+Ry              Specifies register for the compute’s Y-operand
+
+
+     The compute operation (Opcode) is executed in the computation unit (CU).
+     The x-operand and y-operands are input from data registers (Rx and Ry).
+     The compute result goes to a data register (Rn). Note that in some shifter
+     operations, the result register (Rn) serves as a result destination and as
+     source for a third input operand.
+     The available compute operations (Opcode) appear in Table 7-1,
+     Table 7-2, Table 7-3 on page 7-51, Table 7-4 on page 7-52, and
+     Table 7-8 on page 7-64. These tables are organized by computation unit:
+     ALU on page 7-3, Multiplier on page 7-51, and Shifter on page 7-64. Fol-
+     lowing each table, each compute operation is described in detail.
+
+
+
+
+7-2         ADSP-21160 SHARC DSP Instruction Set Reference
+                                              Computations Reference
+
+
+
+
+ALU Operations
+   This section describes the ALU operations. Table 7-1 and Table 7-2 sum-
+   marize the syntax and opcodes for the fixed-point and floating-point ALU
+   operations, respectively.
+
+   Table 7-1. Fixed point ALU operations
+
+Syntax                   Opcode                   Reference page
+
+Rn = Rx + Ry              0000 0001                page 7-6
+
+Rn = Rx – Ry              0000 0010                page 7-7
+
+Rn = Rx + Ry + CI         0000 0101                page 7-8
+
+Rn = Rx – Ry + CI – 1     0000 0110                page 7-9
+
+Rn = (Rx + Ry)/2          0000 1001                page 7-10
+
+COMP(Rx, Ry)              0000 1010                page 7-11
+
+COMPU(Rx, Ry)             0000 1011                page 7-12
+
+Rn = Rx + CI              0010 0101                page 7-13
+
+Rn = Rx + CI – 1          0010 0110                page 7-14
+
+Rn = Rx + 1               0010 1001                page 7-15
+
+Rn = Rx – 1               0010 1010                page 7-16
+
+Rn = – Rx                 0010 0010                page 7-17
+
+Rn = ABS Rx               0011 0000                page 7-18
+
+Rn = PASS Rx              0010 0001                page 7-19
+
+Rn = Rx AND Ry            0100 0000                page 7-20
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference         7-3
+ALU Operations
+
+
+
+
+   Table 7-1. Fixed point ALU operations (Cont’d)
+
+Syntax                   Opcode                     Reference page
+
+Rn = Rx OR Ry            0100 0001                  page 7-21
+
+Rn = Rx XOR Ry           0100 0010                  page 7-22
+
+Rn = NOT Rx              0100 0011                  page 7-23
+
+Rn = MIN(Rx, Ry)         0110 0001                  page 7-24
+
+Rn = MAX(Rx, Ry)         0110 0010                  page 7-25
+
+Rn = CLIP Rx BY Ry       0110 0011                  page 7-26
+
+
+   Table 7-2. Floating-point ALU operations
+
+Syntax                   Opcode                     Reference page
+
+Fn = Fx + Fy             1000 0001                  page 7-27
+
+Fn = Fx – Fy             1000 0010                  page 7-28
+
+Fn = ABS (Fx + Fy)       1001 0001                  page 7-29
+
+Fn = ABS (Fx – Fy)       1001 0010                  page 7-30
+
+Fn = (Fx + Fy)/2         1000 1001                  page 7-31
+
+Fn = COMP(Fx, Fy)        1000 1010                  page 7-32
+
+Fn = –Fx                 1010 0010                  page 7-33
+
+Fn = ABS Fx              1011 0000                  page 7-34
+
+Fn = PASS Fx             1010 0001                  page 7-35
+
+Fn = RND Fx              1010 0101                  page 7-36
+
+
+
+
+7-4        ADSP-21160 SHARC DSP Instruction Set Reference
+                                              Computations Reference
+
+
+
+
+   Table 7-2. Floating-point ALU operations (Cont’d)
+
+Syntax                     Opcode                 Reference page
+
+Fn = SCALB Fx BY Ry         1011 1101             page 7-37
+
+Rn = MANT Fx                1010 1101             page 7-38
+
+Rn = LOGB Fx                1100 0001             page 7-39
+
+Rn = FIX Fx BY Ry           1101 1001             page 7-40
+
+Rn = FIX Fx                 1100 1001             page 7-40
+
+Rn = TRUNC Fx BY Ry         1101 1101             page 7-40
+
+Rn = TRUNC Fx               1100 1101             page 7-40
+
+Fn = FLOAT Rx BY Ry         1101 1010             page 7-42
+
+Fn = FLOAT Rx               1100 1010             page 7-42
+
+Fn = RECIPS Fx              1100 0100             page 7-43
+
+Fn = RSQRTS Fx              1100 0101             page 7-45
+
+Fn = Fx COPYSIGN Fy         1110 0000             page 7-47
+
+Fn = MIN(Fx, Fy)            1110 0001             page 7-48
+
+Fn = MAX(Fx, Fy)            1110 0010             page 7-49
+
+Fn = CLIP Fx BY Fy          1110 0011             page 7-50
+
+
+
+
+                 ADSP-21160 SHARC DSP Instruction Set Reference    7-5
+ALU Operations
+
+
+
+
+Rn = Rx + Ry
+
+  Function
+  Adds the fixed-point fields in registers Rx and Ry. The result is placed in
+  the fixed-point field in register Rn. The floating-point extension field in
+  Rn is set to all 0s. In saturation mode (the ALU saturation mode bit in
+  MODE1 set) positive overflows return the maximum positive number
+  (0x7FFF FFFF), and negative overflows return the minimum negative
+  number (0x8000 0000).
+
+  Status Flags
+      AZ           Set if the fixed-point output is all 0s, otherwise cleared
+
+      AU           Cleared
+
+      AN           Set if the most significant output bit is 1, otherwise cleared
+
+      AV           Set if the XOR of the carries of the two most significant adder stages is 1,
+                   otherwise cleared
+
+      AC           Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+      AS           Cleared
+
+      AI           Cleared
+
+
+
+
+7-6        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rx – Ry
+
+  Function
+  Subtracts the fixed-point field in register Ry from the fixed-point field in
+  register Rx. The result is placed in the fixed-point field in register Rn. The
+  floating-point extension field in Rn is set to all 0s. In saturation mode (the
+  ALU saturation mode bit in MODE1 set) positive overflows return the maxi-
+  mum positive number (0x7FFF FFFF), and negative overflows return the
+  minimum negative number (0x8000 0000).
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Set if the XOR of the carries of the two most significant adder stages is 1,
+                  otherwise cleared
+
+   AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                                7-7
+ALU Operations
+
+
+
+
+Rn = Rx + Ry + CI
+
+  Function
+  Adds with carry (AC from ASTAT) the fixed-point fields in registers Rx and
+  Ry. The result is placed in the fixed-point field in register Rn. The float-
+  ing-point extension field in Rn is set to all 0s. In saturation mode (the
+  ALU saturation mode bit in MODE1 set) positive overflows return the maxi-
+  mum positive number (0x7FFF FFFF), and negative overflows return the
+  minimum negative number (0x8000 0000).
+
+  Status Flags
+      AZ           Set if the fixed-point output is all 0s, otherwise cleared
+
+      AU           Cleared
+
+      AN           Set if the most significant output bit is 1, otherwise cleared
+
+      AV           Set if the XOR of the carries of the two most significant adder stages is 1,
+                   otherwise cleared
+
+      AC           Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+      AS           Cleared
+
+      AI           Cleared
+
+
+
+
+7-8        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rx – Ry + CI – 1
+
+  Function
+  Subtracts with borrow (AC – 1 from ASTAT) the fixed-point field in register
+  Ry from the fixed-point field in register Rx. The result is placed in the
+  fixed-point field in register Rn. The floating-point extension field in Rn is
+  set to all 0s. In saturation mode (the ALU saturation mode bit in MODE1
+  set) positive overflows return the maximum positive number
+  (0x7FFF FFFF), and negative overflows return the minimum negative
+  number (0x8000 0000).
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Set if the XOR of the carries of the two most significant adder stages is 1,
+                  otherwise cleared
+
+   AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                                7-9
+ALU Operations
+
+
+
+
+Rn = (Rx + Ry)/2
+
+   Function
+   Adds the fixed-point fields in registers Rx and Ry and divides the result by
+   2. The result is placed in the fixed-point field in register Rn. The float-
+   ing-point extension field in Rn is set to all 0s. Rounding is to nearest
+   (IEEE) or by truncation, as defined by the rounding mode bit in the MODE1
+   register.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Cleared
+
+    AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+    AS             Cleared
+
+    AI             Cleared
+
+
+
+
+7 - 10    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                         Computations Reference
+
+
+
+
+COMP(Rx, Ry)
+
+  Function
+  Compares the fixed-point field in register Rx with the fixed-point field in
+  register Ry. Sets the AZ flag if the two operands are equal, and the AN flag if
+  the operand in register Rx is smaller than the operand in register Ry.
+  The ASTAT register stores the results of the previous eight ALU compare
+  operations in bits 24-31. These bits are shifted right (bit 24 is overwritten)
+  whenever a fixed-point or floating-point compare instruction is executed.
+  The MSB of ASTAT is set if the X operand is greater than the Y operand (its
+  value is the AND of AZ and AN); it is otherwise cleared.
+
+  Status Flags
+   AZ              Set if the operands in registers Rx and Ry are equal, otherwise cleared
+
+   AU              Cleared
+
+   AN              Set if the operand in the Rx register is smaller than the operand in the Ry
+                   register, otherwise cleared
+
+   AV              Cleared
+
+   AC              Cleared
+
+   AS              Cleared
+
+   AI              Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 11
+ALU Operations
+
+
+
+
+COMPU(Rx, Ry)
+
+   Function
+   Compares the fixed-point field in register Rx with the fixed-point field in
+   register Ry, Sets the AZ flag if the two operands are equal, and the AN flag if
+   the operand in register Rx is smaller than the operand in register Ry. This
+   operation compares the magnitude of the contents of Rx and Ry. The sign
+   bit is ignored in the comparison.
+   The ASTAT register stores the results of the previous eight ALU compare
+   operations in bits 24-31. These bits are shifted right (bit 24 is overwritten)
+   whenever a fixed-point or floating-point compare instruction is executed.
+   The MSB of ASTAT is set if the X operand is greater than the Y operand (its
+   value is the AND of AZ and AN); it is otherwise cleared.
+
+   Status flags:
+    AZ              Is set if the operands in registers Rx and Ry are equal, otherwise cleared
+
+    AU              Is cleared
+
+    AN              Is set if the operand in the Rx register is smaller than the operand in the Ry
+                    register, otherwise cleared
+
+    AV              Is cleared
+
+    AC              Is cleared
+
+    AS              Is cleared
+
+    AI              Is cleared
+
+
+
+
+7 - 12     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rx + CI
+
+  Function
+  Adds the fixed-point field in register Rx with the carry flag from the ASTAT
+  register (AC). The result is placed in the fixed-point field in register Rn.
+  The floating-point extension field in Rn is set to all 0s. In saturation mode
+  (the ALU saturation mode bit in MODE1 set) positive overflows return the
+  maximum positive number (0x7FFF FFFF).
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Set if the XOR of the carries of the two most significant adder stages is 1,
+                  otherwise cleared
+
+   AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 13
+ALU Operations
+
+
+
+
+Rn = Rx + CI – 1
+
+   Function
+   Adds the fixed-point field in register Rx with the borrow from the ASTAT
+   register (AC – 1). The result is placed in the fixed-point field in register Rn.
+   The floating-point extension field in Rn is set to all 0s. In saturation mode
+   (the ALU saturation mode bit in MODE1 set) positive overflows return the
+   maximum positive number (0x7FFF FFFF).
+
+   Status Flags
+    AZ              Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU              Cleared
+
+    AN              Set if the most significant output bit is 1, otherwise cleared
+
+    AV              Set if the XOR of the carries of the two most significant adder stages is 1,
+                    otherwise cleared
+
+    AC              Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+    AS              Cleared
+
+    AI              Cleared
+
+
+
+
+7 - 14     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rx + 1
+
+  Function
+  Increments the fixed-point operand in register Rx. The result is placed in
+  the fixed-point field in register Rn. The floating-point extension field in
+  Rn is set to all 0s. In saturation mode (the ALU saturation mode bit in
+  MODE1 set), overflow causes the maximum positive number (0x7FFF FFFF)
+  to be returned.
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Set if the XOR of the carries of the two most significant adder, stages is 1,
+                  otherwise cleared
+
+   AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 15
+ALU Operations
+
+
+
+
+Rn = Rx – 1
+
+   Function
+   Decrements the fixed-point operand in register Rx. The result is placed in
+   the fixed-point field in register Rn. The floating-point extension field in
+   Rn is set to all 0s. In saturation mode (the ALU saturation mode bit in
+   MODE1 set), underflow causes the minimum negative number
+   (0x8000 0000) to be returned.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Set if the XOR of the carries of the two most significant adder stages is 1,
+                   otherwise cleared
+
+    AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+    AS             Cleared
+
+    AI             Cleared
+
+
+
+
+7 - 16    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                            Computations Reference
+
+
+
+
+Rn = –Rx
+
+  Function
+  Negates the fixed-point operand in Rx by twos complement. The result is
+  placed in the fixed-point field in register Rn. The floating-point extension
+  field in Rn is set to all 0s. Negation of the minimum negative number
+  (0x8000 0000) causes an overflow. In saturation mode (the ALU satura-
+  tion mode bit in MODE1 set), overflow causes the maximum positive
+  number (0x7FFF FFFF) to be returned.
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1
+
+   AV             Set if the XOR of the carries of the two most significant adder stages is 1
+
+   AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 17
+ALU Operations
+
+
+
+
+Rn = ABS Rx
+
+   Function
+   Determines the absolute value of the fixed-point operand in Rx. The
+   result is placed in the fixed-point field in register Rn. The floating-point
+   extension field in Rn is set to all 0s. ABS of the minimum negative num-
+   ber (0x8000 0000) causes an overflow. In saturation mode (the ALU
+   saturation mode bit in MODE1 set), overflow causes the maximum positive
+   number (0x7FFF FFFF) to be returned.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Set if the XOR of the carries of the two most significant adder stages is 1,
+                   otherwise cleared
+
+    AC             Set if the carry from the most significant adder stage is 1, otherwise cleared
+
+    AS             Set if the fixed-point operand in Rx is negative, otherwise cleared
+
+    AI             Cleared
+
+
+
+
+7 - 18    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                           Computations Reference
+
+
+
+
+Rn = PASS Rx
+
+  Function
+  Passes the fixed-point operand in Rx through the ALU to the fixed-point
+  field in register Rn. The floating-point extension field in Rn is set to all 0s.
+
+  Status Flags
+   AZ              Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU              Cleared
+
+   AN              Set if the most significant output bit is 1, otherwise cleared
+
+   AV              Cleared
+
+   AC              Cleared
+
+   AS              Cleared
+
+   AI              Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                           7 - 19
+ALU Operations
+
+
+
+
+Rn = Rx AND Ry
+
+   Function
+   Logically ANDs the fixed-point operands in Rx and Ry. The result is
+   placed in the fixed-point field in Rn. The floating-point extension field in
+   Rn is set to all 0s.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Cleared
+
+
+
+
+7 - 20    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rx OR Ry
+
+  Function
+  Logically ORs the fixed-point operands in Rx and Ry. The result is placed
+  in the fixed-point field in Rn. The floating-point extension field in Rn is
+  set to all 0s.
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                          7 - 21
+ALU Operations
+
+
+
+
+Rn = Rx XOR Ry
+
+   Function
+   Logically XORs the fixed-point operands in Rx and Ry. The result is
+   placed in the fixed-point field in Rn. The floating-point extension field in
+   Rn is set to all 0s.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Cleared
+
+
+
+
+7 - 22    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = NOT Rx
+
+  Function
+  Logically complements the fixed-point operand in Rx. The result is placed
+  in the fixed-point field in Rn. The floating-point extension field in Rn is
+  set to all 0s.
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                          7 - 23
+ALU Operations
+
+
+
+
+Rn = MIN(Rx, Ry)
+
+   Function
+   Returns the smaller of the two fixed-point operands in Rx and Ry. The
+   result is placed in the fixed-point field in register Rn. The floating-point
+   extension field in Rn is set to all 0s.
+
+   Status Flags
+    AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the most significant output bit is 1, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Cleared
+
+
+
+
+7 - 24     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = MAX(Rx, Ry)
+
+  Function
+  Returns the larger of the two fixed-point operands in Rx and Ry. The
+  result is placed in the fixed-point field in register Rn. The floating-point
+  extension field in Rn is set to all 0s.
+
+  Status Flags
+   AZ             Set if the fixed-point output is all 0s, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the most significant output bit is 1, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                          7 - 25
+ALU Operations
+
+
+
+
+Rn = CLIP Rx BY Ry
+
+   Function
+   Returns the fixed-point operand in Rx if the absolute value of the operand
+   in Rx is less than the absolute value of the fixed-point operand in Ry. Oth-
+   erwise, returns |Ry| if Rx is positive, and –|Ry| if Rx is negative. The result
+   is placed in the fixed-point field in register Rn. The floating-point exten-
+   sion field in Rn is set to all 0s.
+
+   Status Flags
+    AZ              Set if the fixed-point output is all 0s, otherwise cleared
+
+    AU              Cleared
+
+    AN              Set if the most significant output bit is 1, otherwise cleared
+
+    AV              Cleared
+
+    AC              Cleared
+
+    AS              Cleared
+
+    AI              Cleared
+
+
+
+
+7 - 26     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = Fx + Fy
+
+  Function
+  Adds the floating-point operands in registers Fx and Fy. The normalized
+  result is placed in register Fn. Rounding is to nearest (IEEE) or by trunca-
+  tion, to a 32-bit or to a 40-bit boundary, as defined by the rounding mode
+  and rounding boundary bits in MODE1. Post-rounded overflow returns
+  ±Infinity (round-to-nearest) or ±NORM.MAX (round-to-zero).
+  Post-rounded denormal returns ±Zero. Denormal inputs are flushed to
+  ±Zero. A NAN input returns an all 1s result.
+
+  Status Flags
+   AZ             Set if the post-rounded result is a denormal (unbiased exponent < –126) or
+                  zero, otherwise cleared
+
+   AU             Set if the post-rounded result is a denormal, otherwise cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Set if the post-rounded result overflows (unbiased exponent > +127), other-
+                  wise cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if either of the input operands is a NAN, or if they are opposite-signed
+                  Infinities, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                               7 - 27
+ALU Operations
+
+
+
+
+Fn = Fx – Fy
+
+   Function
+   Subtracts the floating-point operand in register Fy from the floating-point
+   operand in register Fx. The normalized result is placed in register Fn.
+   Rounding is to nearest (IEEE) or by truncation, to a 32-bit or to a 40-bit
+   boundary, as defined by the rounding mode and rounding boundary bits
+   in MODE1. Post-rounded overflow returns ±Infinity (round-to-nearest) or
+   ±NORM.MAX (round-to-zero). Post-rounded denormal returns ±Zero.
+   Denormal inputs are flushed to ±Zero. A NAN input returns an all 1s
+   result.
+
+   Status Flags
+    AZ             Set if the post-rounded result is a denormal (unbiased exponent < –126) or
+                   zero, otherwise cleared
+
+    AU             Set if the post-rounded result is a denormal, otherwise cleared
+
+    AN             Set if the floating-point result is negative, otherwise cleared
+
+    AV             Set if the post-rounded result overflows (unbiased exponent > +127), other-
+                   wise cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if either of the input operands is a NAN, or if they are like-signed Infini-
+                   ties, otherwise cleared
+
+
+
+
+7 - 28    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                        Computations Reference
+
+
+
+
+Fn = ABS (Fx + Fy)
+
+  Function
+  Adds the floating-point operands in registers Fx and Fy, and places the
+  absolute value of the normalized result in register Fn. Rounding is to near-
+  est (IEEE) or by truncation, to a 32-bit or to a 40-bit boundary, as defined
+  by the rounding mode and rounding boundary bits in MODE1.
+  Post-rounded overflow returns +Infinity (round-to-nearest) or
+  +NORM.MAX (round-to-zero). Post-rounded denormal returns +Zero.
+  Denormal inputs are flushed to ±Zero. A NAN input returns an all 1s
+  result.
+
+  Status Flags
+   AZ             Set if the post-rounded result is a denormal (unbiased exponent < –126) or
+                  zero, otherwise cleared
+
+   AU             Set if the post-rounded result is a denormal, otherwise cleared
+
+   AN             Cleared
+
+   AV             Set if the post-rounded result overflows (unbiased exponent > +127), other-
+                  wise cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if either of the input operands is a NAN, or if they are opposite-signed
+                  Infinities, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                               7 - 29
+ALU Operations
+
+
+
+
+Fn = ABS (Fx – Fy)
+
+   Function
+   Subtracts the floating-point operand in Fy from the floating-point oper-
+   and in Fx and places the absolute value of the normalized result in register
+   Fn. Rounding is to nearest (IEEE) or by truncation, to a 32-bit or to a
+   40-bit boundary, as defined by the rounding mode and rounding bound-
+   ary bits in MODE1. Post-rounded overflow returns +Infinity
+   (round-to-nearest) or +NORM.MAX (round-to-zero). Post-rounded
+   denormal returns +Zero. Denormal inputs are flushed to ±Zero. A NAN
+   input returns an all 1s result.
+
+   Status Flags
+    AZ             Set if the post-rounded result is a denormal (unbiased exponent < –126) or
+                   zero, otherwise cleared
+
+    AU             Set if the post-rounded result is a denormal, otherwise cleared
+
+    AN             Cleared
+
+    AV             Set if the post-rounded result overflows (unbiased exponent > +127), other-
+                   wise cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if either of the input operands is a NAN, or if they are like-signed Infini-
+                   ties, otherwise cleared
+
+
+
+
+7 - 30    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Computations Reference
+
+
+
+
+Fn = (Fx + Fy)/2
+
+  Function
+  Adds the floating-point operands in registers Fx and Fy and divides the
+  result by 2, by decrementing the exponent of the sum before rounding.
+  The normalized result is placed in register Fn. Rounding is to nearest
+  (IEEE) or by truncation, to a 32-bit or to a 40-bit boundary, as defined by
+  the rounding mode and rounding boundary bits in MODE1. Post-rounded
+  overflow returns ±Infinity (round-to-nearest) or ±NORM.MAX
+  (round-to-zero). Post-rounded denormal results return ±Zero. A denormal
+  input is flushed to ±Zero. A NAN input returns an all 1s result.
+
+  Status Flags
+   AZ        Set if the post-rounded result is a denormal (unbiased exponent < –126) or zero, oth-
+             erwise cleared
+
+   AU        Set if the post-rounded result is a denormal, otherwise cleared
+
+   AN        Set if the floating-point result is negative, otherwise cleared
+
+   AV        Set if the post-rounded result overflows (unbiased exponent > +127), otherwise
+             cleared
+
+   AC        Cleared
+
+   AS        Cleared
+
+   AI        Set if either of the input operands is a NAN, or if they are opposite-signed Infinities,
+             otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                    7 - 31
+ALU Operations
+
+
+
+
+COMP(Fx, Fy)
+
+   Function
+   Compares the floating-point operand in register Fx with the float-
+   ing-point operand in register Fy. Sets the AZ flag if the two operands are
+   equal, and the AN flag if the operand in register Fx is smaller than the oper-
+   and in register Fy.
+   The ASTAT register stores the results of the previous eight ALU compare
+   operations in bits 24-31. These bits are shifted right (bit 24 is overwritten)
+   whenever a fixed-point or floating-point compare instruction is executed.
+   The MSB of ASTAT is set if the X operand is greater than the Y operand (its
+   value is the AND of AZ and AN); it is otherwise cleared.
+
+   Status Flags
+    AZ             Set if the operands in registers Fx and Fy are equal, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the operand in the Fx register is smaller than the operand in the Fy reg-
+                   ister, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if either of the input operands is a NAN, otherwise cleared
+
+
+
+
+7 - 32     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = –Fx
+
+  Function
+  Complements the sign bit of the floating-point operand in Fx. The com-
+  plemented result is placed in register Fn. A denormal input is flushed to
+  ±Zero. A NAN input returns an all 1s result.
+
+  Status Flags
+   AZ             Set if the result operand is a ±Zero, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if the input operand is a NAN, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                           7 - 33
+ALU Operations
+
+
+
+
+Fn = ABS Fx
+
+   Function
+   Returns the absolute value of the floating-point operand in register Fx by
+   setting the sign bit of the operand to 0. Denormal inputs are flushed to
+   +Zero. A NAN input returns an all 1s result.
+
+   Status Flags
+    AZ             Set if the result operand is +Zero, otherwise cleared
+
+    AU             Cleared
+
+    AN             Cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Set if the input operand is negative, otherwise cleared
+
+    AI             Set if the input operand is a NAN, otherwise cleared
+
+
+
+
+7 - 34    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = PASS Fx
+
+  Function
+  Passes the floating-point operand in Fx through the ALU to the float-
+  ing-point field in register Fn. Denormal inputs are flushed to ±Zero. A
+  NAN input returns an all 1s result.
+
+  Status Flags
+   AZ             Set if the result operand is a ±Zero, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if the input operand is a NAN, otherwise cleared
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                            7 - 35
+ALU Operations
+
+
+
+
+Fn = RND Fx
+
+   Function
+   Rounds the floating-point operand in register Fx to a 32 bit boundary.
+   Rounding is to nearest (IEEE) or by truncation, as defined by the round-
+   ing mode bit in MODE1. Post-rounded overflow returns ±Infinity
+   (round-to-nearest) or ±NORM.MAX (round-to-zero). A denormal input
+   is flushed to ±Zero. A NAN input returns an all 1s result.
+
+   Status Flags
+    AZ            Set if the result operand is a ±Zero, otherwise cleared
+
+    AU            Cleared
+
+    AN            Set if the floating-point result is negative, otherwise cleared
+
+    AV            Set if the post-rounded result overflows (unbiased exponent > +127), other-
+                  wise cleared
+
+    AC            Cleared
+
+    AS            Cleared
+
+    AI            Set if the input operand is a NAN, otherwise cleared
+
+
+
+
+7 - 36    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = SCALB Fx BY Ry
+
+  Function
+  Scales the exponent of the floating-point operand in Fx by adding to it the
+  fixed-point twos-complement integer in Ry. The scaled floating-point
+  result is placed in register Fn. Overflow returns ±Infinity (round-to-near-
+  est) or ±NORM.MAX (round-to-zero). Denormal returns ±Zero.
+  Denormal inputs are flushed to ±Zero. A NAN input returns an all 1s
+  result.
+
+  Status Flags
+   AZ             Set if the result is a denormal (unbiased exponent < –126) or zero, otherwise
+                  cleared
+
+   AU             Set if the post-rounded result is a denormal, otherwise cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Set if the result overflows (unbiased exponent > +127), otherwise cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if the input is a NAN, an otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                              7 - 37
+ALU Operations
+
+
+
+
+Rn = MANT Fx
+
+   Function
+   Extracts the mantissa (fraction bits with explicit hidden bit, excluding the
+   sign bit) from the floating-point operand in Fx. The unsigned-magnitude
+   result is left-justified (1.31 format) in the fixed-point field in Rn. Round-
+   ing modes are ignored and no rounding is performed because all results
+   are inherently exact. Denormal inputs are flushed to ±Zero. A NAN or an
+   Infinity input returns an all 1s result (–1 in signed fixed-point format).
+
+   Status Flags
+    AZ             Set if the result is zero, otherwise cleared
+
+    AU             Cleared
+
+    AN             Cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Set if the input is negative, otherwise cleared
+
+    AI             Set if the input operands is a NAN or an Infinity, otherwise cleared
+
+
+
+
+7 - 38     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = LOGB Fx
+
+  Function
+  Converts the exponent of the floating-point operand in register Fx to an
+  unbiased twos-complement fixed-point integer. The result is placed in the
+  fixed-point field in register Rn. Unbiasing is done by subtracting 127
+  from the floating-point exponent in Fx. If saturation mode is not set, a
+  ±Infinity input returns a floating-point +Infinity and a ±Zero input
+  returns a floating-point –Infinity. If saturation mode is set, a ±Infinity
+  input returns the maximum positive value (0x7FFF FFFF), and a ±Zero
+  input returns the maximum negative value (0x8000 0000). Denormal
+  inputs are flushed to ±Zero. A NAN input returns an all 1s result.
+
+  Status Flags
+   AZ             Set if the fixed-point result is zero, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the result is negative, otherwise cleared
+
+   AV             Set if the input operand is an Infinity or a Zero, otherwise cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if the input is a NAN, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 39
+ALU Operations
+
+
+
+
+Rn = FIX Fx
+Rn = TRUNC Fx
+Rn = FIX Fx BY Ry
+Rn = TRUNC Fx BY Ry
+
+   Function
+   Converts the floating-point operand in Fx to a twos-complement 32-bit
+   fixed-point integer result.
+   If the MODE1 register TRUNC bit=1, the Fix operation truncates the mantissa
+   towards –Infinity. If the TRUNC bit=0, the Fix operation rounds the man-
+   tissa towards the nearest integer.
+   The Trunc operation always truncates toward 0. The TRUNC bit does not
+   influence operation of the Trunc instruction.
+   If a scaling factor (Ry) is specified, the fixed-point twos-complement inte-
+   ger in Ry is added to the exponent of the floating-point operand in Fx
+   before the conversion.
+   The result of the conversion is right-justified (32.0 format) in the
+   fixed-point field in register Rn. The floating-point extension field in Rn is
+   set to all 0s.
+   In saturation mode (the ALU saturation mode bit in MODE1 set) positive
+   overflows and +Infinity return the maximum positive number
+   (0x7FFF FFFF), and negative overflows and –Infinity return the mini-
+   mum negative number (0x8000 0000).
+   For the Fix operation, rounding is to nearest (IEEE) or by truncation, as
+   defined by the rounding mode bit in MODE1. A NAN input returns a float-
+   ing-point all 1s result. If saturation mode is not set, an Infinity input or a
+   result that overflows returns a floating-point result of all 1s.
+
+
+
+
+7 - 40     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                       Computations Reference
+
+
+
+
+All positive underflows return zero. Negative underflows that are
+rounded-to-nearest return zero, and negative underflows that are rounded
+by truncation return –1 (0xFF FFFF FF00).
+
+Status Flags
+ AZ            Set if the fixed-point result is Zero, otherwise cleared
+
+ AU            Set if the pre-rounded result is a denormal, otherwise cleared
+
+ AN            Set if the fixed-point result is negative, otherwise cleared
+
+ AV            Set if the conversion causes the floating-point mantissa to be shifted left, i.e.
+               if the floating-point exponent + scale bias is >157 (127 + 31 – 1) or if the
+               input is ±Infinity, otherwise cleared
+
+ AC            Cleared
+
+ AS            Cleared
+
+ AI            Set if the input operand is a NAN or, when saturation mode is not set, either
+               input is an Infinity or the result overflows, otherwise cleared
+
+
+
+
+        ADSP-21160 SHARC DSP Instruction Set Reference                                  7 - 41
+ALU Operations
+
+
+
+
+Fn = FLOAT Rx BY Ry
+Fn = FLOAT Rx
+
+   Function
+   Converts the fixed-point operand in Rx to a floating-point result. If a scal-
+   ing factor (Ry) is specified, the fixed-point twos-complement integer in
+   Ry is added to the exponent of the floating-point result. The final result is
+   placed in register Fn. Rounding is to nearest (IEEE) or by truncation, as
+   defined by the rounding mode, to a 40-bit boundary, regardless of the val-
+   ues of the rounding boundary bits in MODE1. The exponent scale bias may
+   cause a floating-point overflow or a floating-point underflow. Overflow
+   generates a return of ±Infinity (round-to-nearest) or ±NORM.MAX
+   (round-to-zero); underflow generates a return of ±Zero.
+
+   Status Flags
+    AZ      Set if the result is a denormal (unbiased exponent < –126) or zero, otherwise cleared
+
+    AU      Set if the post-rounded result is a denormal, otherwise cleared
+
+    AN      Set if the floating-point result is negative, otherwise cleared
+
+    AV      Set if the result overflows (unbiased exponent >127)
+
+    AC      Cleared
+
+    AS      Cleared
+
+    AI      Cleared
+
+
+
+
+7 - 42    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Computations Reference
+
+
+
+
+Fn = RECIPS Fx
+
+  Function
+  Creates an 8-bit accurate seed for 1/Fx, the reciprocal of Fx. The mantissa
+  of the seed is determined from a ROM table using the 7 MSBs (excluding
+  the hidden bit) of the Fx mantissa as an index. The unbiased exponent of
+  the seed is calculated as the twos complement of the unbiased Fx expo-
+  nent, decremented by one; i.e., if e is the unbiased exponent of Fx, then
+  the unbiased exponent of Fn = –e – 1. The sign of the seed is the sign of
+  the input. ±Zero returns ±Infinity and sets the overflow flag. If the unbi-
+  ased exponent of Fx is greater than +125, the result is ±Zero. A NAN
+  input returns an all 1s result.
+  The following code performs floating-point division using an iterative
+  convergence algorithm.* The result is accurate to one LSB in whichever
+  format mode, 32-bit or 40-bit, is set (32-bit only for ADSP-21010). The
+  following inputs are required: F0=numerator, F12=denominator,
+  F11=2.0. The quotient is returned in F0. (The two highlighted instruc-
+  tions can be removed if only a ±1 LSB accurate single-precision result is
+  necessary.)
+        F0=RECIPS F12, F7=F0;   {Get 8 bit seed R0=1/D}
+        F12=F0*F12;   {D' = D*R0}
+        F7=F0*F7, F0=F11-F12;   {F0=R1=2-D', F7=N*R0}
+        F12=F0*F12;   {F12=D'-D'*R1}
+        F7=F0*F7, F0=F11-F12;   {F7=N*R0*R1, F0=R2=2-D'}
+        F12=F0*F12;   {F12=D'=D'*R2}
+        F7=F0*F7, F0=F11-F12;   {F7=N*R0*R1*R2, F0=R3=2-D'}
+        F0=F0*F7;   {F7=N*R0*R1*R2*R3}
+
+  To make this code segment a subroutine, add an RTS(DB) clause to the
+  third-to-last instruction.
+
+
+
+  *   Cavanagh, J. 1984. Digital Computer Arithmetic. McGraw-Hill. Page 284.
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference                  7 - 43
+ALU Operations
+
+
+
+
+   Status Flags
+    AZ            Set if the floating-point result is ±Zero (unbiased exponent of Fx is greater
+                  than +125), otherwise cleared
+
+    AU            Cleared
+
+    AN            Set if the input operand is negative, otherwise cleared
+
+    AV            Set if the input operand is ±Zero, otherwise cleared
+
+    AC            Cleared
+
+    AS            Cleared
+
+    AI            Set if the input operand is a NAN, otherwise cleared
+
+
+
+
+7 - 44    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                            Computations Reference
+
+
+
+
+Fn = RSQRTS Fx
+
+  Function
+
+  Creates a 4-bit accurate seed for 1/(Fx)½, the reciprocal square root of Fx.
+  The mantissa of the seed is determined from a ROM table, using the LSB
+  of the biased exponent of Fx concatenated with the six MSBs (excluding
+  the hidden bit of the mantissa) of Fx’s an index.
+  The unbiased exponent of the seed is calculated as the twos complement
+  of the unbiased Fx exponent, shifted right by one bit and decremented by
+  one; that is, if e is the unbiased exponent of Fx, then the unbiased expo-
+  nent of Fn = –INT[e/2] – 1.
+  The sign of the seed is the sign of the input. The input ±Zero returns
+  ±Infinity and sets the overflow flag. The input +Infinity returns +Zero. A
+  NAN input or a negative nonzero input returns a result of all 1s.
+  The following code calculates a floating-point reciprocal square root
+  (1/(x)½) using a Newton-Raphson iteration algorithm.* The result is accu-
+  rate to one LSB in whichever format mode, 32-bit or 40-bit, is set (32-bit
+  only for ADSP-21010).
+  To calculate the square root, simply multiply the result by the original
+  input. The following inputs are required: F0=input, F8=3.0, F1=0.5. The
+  result is returned in F4. (The four highlighted instructions can be
+  removed if only a ±1 LSB accurate single-precision result is necessary.)
+       F4=RSQRTS F0;    {Fetch 4-bit seed}
+       F12=F4*F4;    {F12=X0^2}
+       F12=F12*F0;    {F12=C*X0^2}
+       F4=F1*F4, F12=F8-F12;    {F4=.5*X0, F12=3-C*X0^2}
+       F4=F4*F12;    {F4=X1=.5*X0(3-C*X0^2)}
+       F12=F4*F4;    {F12=X1^2}
+       F12=F12*F0;    {F12=C*X1^2}
+
+  *   Cavanagh, J. 1984. Digital Computer Arithmetic. McGraw-Hill. Page 278.
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                   7 - 45
+ALU Operations
+
+
+
+
+         F4=F1*F4, F12=F8-F12;   {F4=.5*X1, F12=3-C*X1^2}
+         F4=F4*F12;   {F4=X2=.5*X1(3-C*X1^2)}
+         F12=F4*F4;   {F12=X2^2}
+         F12=F12*F0;   {F12=C*X2^2}
+         F4=F1*F4, F12=F8-F12;   {F4=.5*X2, F12=3-C*X2^2}
+         F4=F4*F12;   {F4=X3=.5*X2(3-C*X2^2)}
+
+   Note that this code segment can be made into a subroutine by adding an
+   RTS(DB) clause to the third-to-last instruction.
+
+   Status Flags
+    AZ             Set if the floating-point result is +Zero (Fx = +Infinity), otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the input operand is –Zero, otherwise cleared
+
+    AV             Set if the input operand is ±Zero, otherwise cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if the input operand is negative and nonzero, or a NAN, otherwise
+                   cleared
+
+
+
+
+7 - 46      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = Fx COPYSIGN Fy
+
+  Function
+  Copies the sign of the floating-point operand in register Fy to the float-
+  ing-point operand from register Fx without changing the exponent or the
+  mantissa. The result is placed in register Fn. A denormal input is flushed
+  to ±Zero. A NAN input returns an all 1s result.
+
+  Status Flags
+   AZ             Set if the floating-point result is ±Zero, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if either of the input operands is a NAN, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                           7 - 47
+ALU Operations
+
+
+
+
+Fn = MIN(Fx, Fy)
+
+   Function
+   Returns the smaller of the floating-point operands in register Fx and Fy. A
+   NAN input returns an all 1s result. MIN of +Zero and –Zero returns –
+   Zero. Denormal inputs are flushed to ±Zero.
+
+   Status Flags
+    AZ             Set if the floating-point result is ±Zero, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the floating-point result is negative, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if either of the input operands is a NAN, otherwise cleared
+
+
+
+
+7 - 48    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Fn = MAX(Fx, Fy)
+
+  Function
+  Returns the larger of the floating-point operands in registers Fx and Fy. A
+  NAN input returns an all 1s result. MAX of +Zero and –Zero returns
+  +Zero. Denormal inputs are flushed to ±Zero.
+
+  Status Flags
+   AZ             Set if the floating-point result is ±Zero, otherwise cleared
+
+   AU             Cleared
+
+   AN             Set if the floating-point result is negative, otherwise cleared
+
+   AV             Cleared
+
+   AC             Cleared
+
+   AS             Cleared
+
+   AI             Set if either of the input operands is a NAN, otherwise cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                           7 - 49
+ALU Operations
+
+
+
+
+Fn = CLIP Fx BY Fy
+
+   Function
+   Returns the floating-point operand in Fx if the absolute value of the oper-
+   and in Fx is less than the absolute value of the floating-point operand in
+   Fy. Else, returns | Fy | if Fx is positive, and –| Fy | if Fx is negative. A
+   NAN input returns an all 1s result. Denormal inputs are flushed to ±Zero.
+
+   Status Flags
+    AZ             Set if the floating-point result is ±Zero, otherwise cleared
+
+    AU             Cleared
+
+    AN             Set if the floating-point result is negative, otherwise cleared
+
+    AV             Cleared
+
+    AC             Cleared
+
+    AS             Cleared
+
+    AI             Set if either of the input operands is a NAN, otherwise cleared
+
+
+
+
+7 - 50    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                  Computations Reference
+
+
+
+
+Multiplier Operations
+   This section describes the multiplier operations. Table 7-3 and Table 7-4
+   summarize the syntax and opcodes for the fixed-point and floating-point
+   multiplier operations, respectively. These tables use the following symbols
+   to indicate location of operands and other features:
+         • y = y-input (1 = signed, 0 = unsigned)
+         • x = x-input (1 = signed, 0 = unsigned)
+         • f = format (1 = fractional, 0 = integer)
+         • r = rounding (1 = yes, 0 = no).
+
+   Table 7-3. Fixed-point multiplier operations
+
+Syntax                      Opcode                    Reference page
+
+Rn = Rx*Ry   mod2            01yx    f00r             page 7-55
+
+MRF = Rx*Ry mod2             01yx    f10r             page 7-55
+
+MRB = Rx*Ry mod2             01yx    f11r             page 7-55
+
+Rn = MRF +Rx*Ry mod2         10yx    f00r             page 7-56
+
+Rn = MRB +Rx*Ry mod2         10yx    f01r             page 7-56
+
+MRF = MRF +Rx*Ry mod2        10yx    f10r             page 7-56
+
+MRB = MRB +Rx*Ry mod2        10yx    f11r             page 7-56
+
+Rn = MRF –Rx*Ry mod2         11yx    f00r             page 7-57
+
+Rn = MRB –Rx*Ry mod2         11yx    f01r             page 7-57
+
+MRF = MRF –Rx*Ry mod2        11yx    f10r             page 7-57
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference           7 - 51
+Multiplier Operations
+
+
+
+
+   Table 7-3. Fixed-point multiplier operations (Cont’d)
+
+Syntax                     Opcode                    Reference page
+
+ MRB = MRB –Rx*Ry mod2     11yx     f11r             page 7-57
+
+ Rn = SAT MRF mod1         0000     f00x             page 7-58
+
+ Rn = SAT MRB mod1         0000     f01x             page 7-58
+
+ MRF = SAT MRF mod1        0000     f10x             page 7-58
+
+ MRB = SAT MRB mod1        0000     f11x             page 7-58
+
+ Rn =RND MRF mod1          0001     100x             page 7-59
+
+ Rn = RND MRB mod1         0001     101x             page 7-59
+
+ MRF = RND MRF mod1        0001     110x             page 7-59
+
+ MRB = RND MRB mod1        0001     111x             page 7-59
+
+ MRF = 0                   0001     0100             page 7-60
+
+ MRB = 0                   0001     0110r            page 7-60
+
+ MR = Rn                                             page 7-61
+
+ Rn = MR                                             page 7-61
+
+
+   Table 7-4. Floating-point multiplier operations
+
+Syntax                     Opcode                    Reference page
+
+ Fn = Fx*Fy                0011     0000             page 7-63
+
+
+
+
+7 - 52        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                    Computations Reference
+
+
+
+
+   Mod2 in Table 7-3 is an optional modifier. It is enclosed in parentheses
+   and consists of three or four letters that indicate whether:
+         • The x-input is signed (S) or unsigned (U)
+         • The y-input is signed or unsigned
+         • The inputs are in integer (I) or fractional (F) format
+         • The result written to the register file will be rounded-to-nearest (R).
+   Table 7-5 lists the options for mod2 and the corresponding opcode values.
+
+   Table 7-5. Mode2 options and opcodes
+
+Option                                    Opcode
+
+(SSI)                                      _ _11   0_ _0
+
+(SUI)                                      _ _01   0_ _0
+
+(USI)                                      _ _10   0_ _0
+
+(UUI)                                      _ _00   0_ _0
+
+(SSF)                                      _ _11   1_ _0
+
+(SUF)                                      _ _01   1_ _0
+
+(USF)                                      _ _10   1_ _0
+
+(UUF)                                      _ _00   1_ _0
+
+(SSFR)                                     _ _11   1_ _1
+
+(SUFR)                                     _ _01   1_ _1
+
+(USFR)                                     _ _10   1_ _1
+
+(UUFR)                                     _ _00   1_ _1
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference               7 - 53
+Multiplier Operations
+
+
+
+
+    Similarly, mod1 in Table 7-3 is an optional modifier, enclosed in paren-
+    theses, consisting of two letters that indicate whether the input is signed
+    (S) or unsigned (U) and whether the input is in integer (I) or fractional
+    (F) format. The options for mod1 and the corresponding opcode values
+    are listed in Table 7-6.
+
+    Table 7-6. Mode1 options and opcodes
+
+Option                                   Opcode
+
+ (SI) (for SAT only)                     ____     0__1
+
+ (UI) (for SAT only)                     ____     0__0
+
+ (SF)                                    ____     1__1
+
+ (UF)                                    ____     1__0
+
+
+
+
+7 - 54        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Computations Reference
+
+
+
+
+Rn = Rx * Ry mod2
+MRF = Rx * Ry mod2
+MRB Rx * Ry mod2
+
+  Function
+  Multiplies the fixed-point fields in registers Rx and Ry.
+  If rounding is specified (fractional data only), the result is rounded. The
+  result is placed either in the fixed-point field in register Rn or one of the
+  MR accumulation registers.
+
+  If Rn is specified, only the portion of the result that has the same format
+  as the inputs is transferred (bits 31-0 for integers, bits 63-32 for frac-
+  tional). The floating-point extension field in Rn is set to all 0s. If MRF or
+  MRB is specified, the entire 80-bit result is placed in MRF or MRB.
+
+
+  Status Flags
+   MN            Set if the result is negative, otherwise cleared
+
+   MV            Set if the upper bits are not all zeros (signed or unsigned result) or ones (signed
+                 result); Number of upper bits depends on format; For a signed result, frac-
+                 tional=33, integer=49; For an unsigned result, fractional=32, integer=48
+
+   MU            Set if the upper 48 bits of a fractional result are all zeros (signed or unsigned
+                 result) or ones (signed result) and the lower 32 bits are not all zeros; Integer
+                 results do not underflow
+
+   MI            Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                      7 - 55
+Multiplier Operations
+
+
+
+
+Rn = MRF + Rx * Ry mod2
+Rn = MRB + Rx * Ry mod2
+MRF = MRF + Rx * Ry mod2
+MRB = MRB + Rx * Ry mod2
+
+   Function
+   Multiplies the fixed-point fields in registers Rx and Ry, and adds the prod-
+   uct to the specified MR register value. If rounding is specified (fractional
+   data only), the result is rounded. The result is placed either in the
+   fixed-point field in register Rn or one of the MR accumulation registers,
+   which must be the same MR register that provided the input. If Rn is speci-
+   fied, only the portion of the result that has the same format as the inputs is
+   transferred (bits 31-0 for integers, bits 63-32 for fractional). The float-
+   ing-point extension field in Rn is set to all 0s. If MRF or MRB is specified, the
+   entire 80-bit result is placed in MRF or MRB.
+
+   Status Flags
+    MN            Set if the result is negative, otherwise cleared
+
+    MV            Set if the upper bits are not all zeros (signed or unsigned result) or ones (signed
+                  result); Number of upper bits depends on format; For a signed result, frac-
+                  tional=33, integer=49; For an unsigned result, fractional=32, integer=48
+
+    MU            Set if the upper 48 bits of a fractional result are all zeros (signed or unsigned
+                  result) or ones (signed result) and the lower 32 bits are not all zeros; Integer
+                  results do not underflow
+
+    MI            Cleared
+
+
+
+
+7 - 56     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Computations Reference
+
+
+
+
+Rn = MRF – Rx * Ry mod2
+Rn = MRB – Rx * Ry mod2
+MRF = MRF – Rx * Ry mod2
+MRB = MRB – Rx * Ry mod2
+
+  Function
+  Multiplies the fixed-point fields in registers Rx and Ry, and subtracts the
+  product from the specified MR register value. If rounding is specified (frac-
+  tional data only), the result is rounded. The result is placed either in the
+  fixed-point field in register Rn or in one of the MR accumulation registers,
+  which must be the same MR register that provided the input. If Rn is speci-
+  fied, only the portion of the result that has the same format as the inputs is
+  transferred (bits 31-0 for integers, bits 63-32 for fractional). The float-
+  ing-point extension field in Rn is set to all 0s. If MRF or MRB is specified, the
+  entire 80-bit result is placed in MRF or MRB.
+
+  Status Flags
+   MN            Set if the result is negative, otherwise cleared
+
+   MV            Set if the upper bits are not all zeros (signed or unsigned result) or ones (signed
+                 result); Number of upper bits depends on format; For a signed result, frac-
+                 tional=33, integer=49; For an unsigned result, fractional=32, integer=48
+
+   MU            Set if the upper 48 bits of a fractional result are all zeros (signed or unsigned
+                 result) or ones (signed result) and the lower 32 bits are not all zeros; Integer
+                 results do not underflow
+
+   MI            Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                      7 - 57
+Multiplier Operations
+
+
+
+
+Rn = SAT MRF mod1
+Rn = SAT MRB mod1
+MRF = SAT MRF mod1
+MRB = SAT MRB mod1
+
+   Function
+   If the value of the specified MR register is greater than the maximum value
+   for the specified data format, the multiplier sets the result to the maxi-
+   mum value. Otherwise, the MR value is unaffected. The result is placed
+   either in the fixed-point field in register Rn or one of the MR accumulation
+   registers, which must be the same MR register that provided the input. If
+   Rn is specified, only the portion of the result that has the same format as
+   the inputs is transferred (bits 31-0 for integers, bits 63-32 for fractional).
+   The floating-point extension field in Rn is set to all 0s. If MRF or MRB is
+   specified, the entire 80-bit result is placed in MRF or MRB.
+
+   Status Flags
+    MN            Set if the result is negative, otherwise cleared
+
+    MV            Cleared
+
+    MU            Set if the upper 48 bits of a fractional result are all zeros (signed or unsigned
+                  result) or ones (signed result) and the lower 32 bits are not all zeros; Integer
+                  results do not underflow
+
+    MI            Cleared
+
+
+
+
+7 - 58     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                             Computations Reference
+
+
+
+
+Rn = RND MRF mod1
+Rn = RND MRB mod1
+MRF = RND MRF mod1
+MRB = RND MRB mod1
+
+ Function
+ Rounds the specified MR value to nearest at bit 32 (the MR1-MR0 bound-
+ ary). The result is placed either in the fixed-point field in register Rn or
+ one of the MR accumulation registers, which must be the same MR register
+ that provided the input. If Rn is specified, only the portion of the result
+ that has the same format as the inputs is transferred (bits 31-0 for integers,
+ bits 63-32 for fractional). The floating-point extension field in Rn is set to
+ all 0s. If MRF or MRB is specified, the entire 80-bit result is placed in MRF or
+ MRB.
+
+
+ Status Flags
+  MN            Set if the result is negative, otherwise cleared
+
+  MV            Set if the upper bits are not all zeros (signed or unsigned result) or ones (signed
+                result); Number of upper bits depends on format; For a signed result, frac-
+                tional=33, integer=49; For an unsigned result, fractional=32, integer=48
+
+  MU            Set if the upper 48 bits of a fractional result are all zeros (signed or unsigned
+                result) or ones (signed result) and the lower 32 bits are not all zeros; Integer
+                results do not underflow
+
+  MI            Cleared
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                                      7 - 59
+Multiplier Operations
+
+
+
+
+MRF = 0
+MRB = 0
+
+   Function
+   Sets the value of the specified MR register to zero. All 80 bits (MR2, MR1, MR0)
+   are cleared.
+
+   Status Flags
+    MN            Cleared
+
+    MV            Cleared
+
+    MU            Cleared
+
+    MI            Cleared
+
+
+
+
+7 - 60     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                        Computations Reference
+
+
+
+
+MRxF/B = Rn/Rn = MRxF/B
+
+     Function
+     A transfer to an MR register places the fixed-point field of register Rn in the
+     specified MR register. The floating-point extension field in Rn is ignored. A
+     transfer from an MR register places the specified MR register in the
+     fixed-point field in register Rn. The floating-point extension field in Rn is
+     set to all 0s.
+
+     Syntax Variations
+        MR0F = Rn          Rn = MR0F
+        MR1F = Rn          Rn = MR1F
+        MR2F = Rn          Rn = MR2F
+        MR0B = Rn          Rn = MR0B
+        MR1B = Rn          Rn = MR1B
+        MR2B = Rn          Rn = MR2B
+
+     Compute Field
+
+22 21 20 19 18 17 16 15 14 13 12 11 10          9   8   7   6   5   4   3   2   1   0
+
+
+        100000         T        Ai         Rk
+
+
+
+     Table 7-7 indicates how Ai specifies the MR register, and Rk specifies the
+     data register. T determines the direction of the transfer (0=to register file,
+     1=to MR register).
+
+     Table 7-7. Ai values and MR registers
+
+Ai                                         MR Register
+
+0000                                        MR0F
+
+0001                                        MR1F
+
+
+
+
+                 ADSP-21160 SHARC DSP Instruction Set Reference                         7 - 61
+Multiplier Operations
+
+
+
+
+     Table 7-7. Ai values and MR registers
+
+Ai                                      MR Register
+
+ 0010                                   MR2F
+
+ 0100                                   MR0B
+
+ 0101                                   MR1B
+
+ 0110                                   MR2B
+
+
+     Status Flags
+      MN            Cleared
+
+      MV            Cleared
+
+      MU            Cleared
+
+      MI            Cleared
+
+
+
+
+7 - 62      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                              Computations Reference
+
+
+
+
+Fn = Fx * Fy
+
+  Function
+  Multiplies the floating-point operands in registers Fx and Fy and places
+  the result in the register Fn.
+
+  Status Flags
+   MN            Set if the result is negative, otherwise cleared
+
+   MV            Set if the unbiased exponent of the result is greater than 127, otherwise cleared
+
+   MU            Set if the unbiased exponent of the result is less than –126, otherwise cleared
+
+   MI            Set if either input is a NAN or if the inputs are ±Infinity and ±Zero, otherwise
+                 cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                   7 - 63
+Shifter Operations
+
+
+
+
+Shifter Operations
+   Shifter operations are described in this section. Table 7-8 lists the syntax
+   and opcodes for the shifter operations. The succeeding pages provide
+   detailed descriptions of each operation. Some of the instructions in
+   Table 7-8 accept the following modifiers:
+         • (SE) = Sign extension of deposited or extracted field.
+         • (EX) = Extended exponent extract.
+   The shifter operates on the register file’s 32-bit fixed-point fields (bits
+   39-8). Two-input shifter operations can take their y-input from the regis-
+   ter file or from immediate data provided in the instruction. Either form
+   uses the same opcode. However, the latter case, called an immediate shift
+   or shifter immediate operation, is allowed only with instruction type 6,
+   which has an immediate data field in its opcode for this purpose. All other
+   instruction types must obtain the y-input from the register file when the
+   compute operation is a two-input shifter operation.
+
+   Table 7-8. Shifter operations
+
+Syntax                                   Opcode              Reference page
+
+ Rn = LSHIFT Rx BY Ry|<data8>            0000 0000           page 7-66
+
+ Rn = Rn OR LSHIFT Rx BY Ry|<data8>      0010 0000           page 7-67
+
+ Rn = ASHIFT Rx BY Ry|<data8>            0000 0100           page 7-68
+
+ Rn = Rn OR ASHIFT Rx BY Ry|<data8>      0010 0100           page 7-69
+
+ Rn = ROT Rx BY Ry|<data8>               0000 1000           page 7-70
+
+ Rn = BCLR Rx BY Ry|<data8>              1100 0100           page 7-71
+
+ Rn =BSET Rx BY Ry|<data8>               1100 0000           page 7-72
+
+
+
+
+7 - 64      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                      Computations Reference
+
+
+
+
+   Table 7-8. Shifter operations (Cont’d)
+
+Syntax                                       Opcode           Reference page
+
+Rn = BTGL Rx BY Ry|<data8>                   1100 1000        page 7-73
+
+BTST Rx BY Ry|<data8>                        1100 1100        page 7-74
+
+Rn = FDEP Rx BY Ry|<bit6>:<len6>             0100 0100        page 7-75
+
+Rn = Rn OR FDEP Rx BY Ry|<bit6>:<len6>       0110 0100        page 7-77
+
+Rn = FDEP Rx BY Ry|<bit6>:<len6> (SE)        0100 1100        page 7-79
+
+Rn = Rn OR FDEP Rx BY Ry|<bit6>:<len6>(SE)   0110 1100        page 7-81
+
+Rn = FEXT RX BY Ry|<bit6>:<len6>             0100 0000        page 7-83
+
+Rn = FEXT Rx BY Ry|<bit6>:<len6> (SE)        0100 1000        page 7-85
+
+Rn = EXP Rx                                  1000 0000        page 7-87
+
+Rn = EXP Rx (EX)                             1000 0100        page 7-88
+
+Rn = LEFTZ Rx                                1000 1000        page 7-89
+
+Rn = LEFTO Rx                                1000 1100        page 7-90
+
+Rn = FPACK Fx                                1001 0000        page 7-91
+
+Fn = FUNPACK Rx                              1001 0100        page 7-92
+
+
+
+
+              ADSP-21160 SHARC DSP Instruction Set Reference                   7 - 65
+Shifter Operations
+
+
+
+
+Rn = LSHIFT Rx BY Ry
+Rn = LSHIFT Rx BY <data8>
+
+   Function
+   Logically shifts the fixed-point operand in register Rx by the 32-bit value
+   in register Ry or by the 8-bit immediate value in the instruction. The
+   shifted result is placed in the fixed-point field of register Rn. The float-
+   ing-point extension field of Rn is set to all 0s. The shift values are
+   twos-complement numbers. Positive values select a left shift, negative val-
+   ues select a right shift. The 8-bit immediate data can take values between –
+   128 and 127 inclusive, allowing for a shift of a 32-bit field from off-scale
+   right to off-scale left.
+
+   Status Flags
+    SZ             Set if the shifted result is zero, otherwise cleared
+
+    SV             Set if the input is shifted to the left by more than 0, otherwise cleared
+
+    SS             Cleared
+
+
+
+
+7 - 66    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rn OR LSHIFT Rx BY Ry
+Rn = Rn OR LSHIFT Rx BY <data8>
+
+  Function
+  Logically shifts the fixed-point operand in register Rx by the 32-bit value
+  in register Ry or by the 8-bit immediate value in the instruction. The
+  shifted result is logically ORed with the fixed-point field of register Rn
+  and then written back to register Rn. The floating-point extension field of
+  Rn is set to all 0s. The shift values are twos-complement numbers. Positive
+  values select a left shift, negative values select a right shift. The 8-bit
+  immediate data can take values between –128 and 127 inclusive, allowing
+  for a shift of a 32-bit field from off-scale right to off-scale left.
+
+  Status Flags
+   SZ             Set if the shifted result is zero, otherwise cleared
+
+   SV             Set if the input is shifted left by more than 0, otherwise cleared
+
+   SS             Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                              7 - 67
+Shifter Operations
+
+
+
+
+Rn = ASHIFT Rx BY Ry
+Rn = ASHIFT Rx BY <data8>
+
+   Function
+   Arithmetically shifts the fixed-point operand in register Rx by the 32-bit
+   value in register Ry or by the 8-bit immediate value in the instruction.
+   The shifted result is placed in the fixed-point field of register Rn. The
+   floating-point extension field of Rn is set to all 0s. The shift values are
+   twos-complement numbers. Positive values select a left shift, negative val-
+   ues select a right shift. The 8-bit immediate data can take values between –
+   128 and 127 inclusive, allowing for a shift of a 32-bit field from off-scale
+   right to off-scale left.
+
+   Status Flags
+    SZ             Set if the shifted result is zero , otherwise cleared
+
+    SV             Set if the input is shifted left by more than 0, otherwise cleared
+
+    SS             Cleared
+
+
+
+
+7 - 68    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = Rn OR ASHIFT Rx BY Ry
+Rn = Rn OR ASHIFT Rx BY <data8>
+
+  Function
+  Arithmetically shifts the fixed-point operand in register Rx by the 32-bit
+  value in register Ry or by the 8-bit immediate value in the instruction.
+  The shifted result is logically ORed with the fixed-point field of register
+  Rn and then written back to register Rn. The floating-point extension
+  field of Rn is set to all 0s. The shift values are twos-complement numbers.
+  Positive values select a left shift, negative values select a right shift. The
+  8-bit immediate data can take values between –128 and 127 inclusive,
+  allowing for a shift of a 32-bit field from off-scale right to off-scale left.
+
+  Status Flags
+   SZ             Set if the shifted result is zero, otherwise cleared
+
+   SV             Set if the input is shifted left by more than 0, otherwise cleared
+
+   SS              Cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                              7 - 69
+Shifter Operations
+
+
+
+
+Rn = ROT Rx BY Ry
+Rn = ROT Rx BY <data8>
+
+   Function
+   Rotates the fixed-point operand in register Rx by the 32-bit value in regis-
+   ter Ry or by the 8-bit immediate value in the instruction. The rotated
+   result is placed in the fixed-point field of register Rn. The floating-point
+   extension field of Rn is set to all 0s. The shift values are twos-complement
+   numbers. Positive values select a rotate left; negative values select a rotate
+   right. The 8-bit immediate data can take values between –128 and 127
+   inclusive, allowing for a rotate of a 32-bit field from full right wrap
+   around to full left wrap around.
+
+   Status Flags
+    SZ             Set if the rotated result is zero, otherwise cleared
+
+    SV             Cleared
+
+    SS             Cleared
+
+
+
+
+7 - 70     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = BCLR Rx BY Ry
+Rn = BCLR Rx BY <data8>
+
+  Function
+  Clears a bit in the fixed-point operand in register Rx. The result is placed
+  in the fixed-point field of register Rn. The floating-point extension field
+  of Rn is set to all 0s. The position of the bit is the 32-bit value in register
+  Ry or the 8-bit immediate value in the instruction. The 8-bit immediate
+  data can take values between 31 and 0 inclusive, allowing for any bit
+  within a 32-bit field to be cleared. If the bit position value is greater than
+  31 or less than 0, no bits are cleared.
+
+  Status Flags
+   SZ              Set if the output operand is 0, otherwise cleared
+
+   SV              Set if the bit position is greater than 31, otherwise cleared
+
+   SS              Cleared
+
+
+  Note: This compute operation affects a bit in a register file location. There
+  is also a bit manipulation instruction that affects one or more bits in a sys-
+  tem register. This Bit Clr instruction should not be confused with the Bclr
+  shifter operation. For more information on BIT CLR, see “Type 18: Sys-
+  tem Register Bit Manipulation” on page 6-2.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                          7 - 71
+Shifter Operations
+
+
+
+
+Rn = BSET Rx BY Ry
+Rn = BSET Rx BY <data8>
+
+   Function
+   Sets a bit in the fixed-point operand in register Rx. The result is placed in
+   the fixed-point field of register Rn. The floating-point extension field of
+   Rn is set to all 0s. The position of the bit is the 32-bit value in register Ry
+   or the 8-bit immediate value in the instruction. The 8-bit immediate data
+   can take values between 31 and 0 inclusive, allowing for any bit within a
+   32-bit field to be set. If the bit position value is greater than 31 or less
+   than 0, no bits are set.
+
+   Status Flags
+    SZ              Set if the output operand is 0, otherwise cleared
+
+    SV              Set if the bit position is greater than 31, otherwise cleared
+
+    SS              Cleared
+
+
+   Note: This compute operation affects a bit in a register file location. There
+   is also a bit manipulation instruction that affects one or more bits in a sys-
+   tem register. This Bit Set instruction should not be confused with the Bset
+   shifter operation. For more information on Bit Set, see “Type 18: System
+   Register Bit Manipulation” on page 6-2.
+
+
+
+
+7 - 72     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                          Computations Reference
+
+
+
+
+Rn = BTGL Rx BY Ry
+Rn = BTGL Rx BY <data8>
+
+  Function
+  Toggles a bit in the fixed-point operand in register Rx. The result is placed
+  in the fixed-point field of register Rn. The floating-point extension field
+  of Rn is set to all 0s. The position of the bit is the 32-bit value in register
+  Ry or the 8-bit immediate value in the instruction. The 8-bit immediate
+  data can take values between 31 and 0 inclusive, allowing for any bit
+  within a 32-bit field to be toggled. If the bit position value is greater than
+  31 or less than 0, no bits are toggled.
+
+  Status Flags
+   SZ              Set if the output operand is 0, otherwise cleared
+
+   SV              Set if the bit position is greater than 31, otherwise cleared
+
+   SS              Cleared
+
+
+  Note: This compute operation affects a bit in a register file location. There
+  is also a bit manipulation instruction that affects one or more bits in a sys-
+  tem register. This Bit Tgl instruction should not be confused with the
+  Btgl shifter operation. For more information on Bit Tgl, see “Type 18:
+  System Register Bit Manipulation” on page 6-2.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                          7 - 73
+Shifter Operations
+
+
+
+
+BTST Rx BY Ry
+BTST Rx BY <data8>
+
+   Function
+   Tests a bit in the fixed-point operand in register Rx. The SZ flag is set if
+   the bit is a 0 and cleared if the bit is a 1. The position of the bit is the
+   32-bit value in register Ry or the 8-bit immediate value in the instruction.
+   The 8-bit immediate data can take values between 31 and 0 inclusive,
+   allowing for any bit within a 32-bit field to be tested. If the bit position
+   value is greater than 31 or less than 0, no bits are tested.
+
+   Status Flags
+    SZ             Cleared if the tested bit is a 1, is set if the tested bit is a 0 or if the bit posi-
+                   tion is greater than 31
+
+    SV             Set if the bit position is greater than 31, otherwise cleared
+
+    SS             Cleared
+
+
+   Note: This compute operation tests a bit in a register file location. There
+   is also a bit manipulation instruction that tests one or more bits in a sys-
+   tem register. This Bit Tst instruction should not be confused with the Btst
+   shifter operation. For more information on Bit Tst, see “Type 18: System
+   Register Bit Manipulation” on page 6-2.
+
+
+
+
+7 - 74    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                          Computations Reference
+
+
+
+
+Rn = FDEP Rx BY Ry
+Rn = FDEP Rx BY <bit6>:<len6>
+
+   Function
+   Deposits a field from register Rx to register Rn. The input field is
+   right-aligned within the fixed-point field of Rx. Its length is determined
+   by the len6 field in register Ry or by the immediate len6 field in the
+   instruction. The field is deposited in the fixed-point field of Rn, starting
+   from a bit position determined by the bit6 field in register Ry or by the
+   immediate bit6 field in the instruction. Bits to the left and to the right of
+   the deposited field are set to 0. The floating-point extension field of Rn
+   (bits 7-0 of the 40-bit word) is set to all 0s. Bit6 and len6 can take values
+   between 0 and 63 inclusive, allowing for deposit of fields ranging in
+   length from 0 to 32 bits, and to bit positions ranging from 0 to off-scale
+   left.
+
+         39                                                   19            13            7            0
+    Ry                                                             len6          bit6
+
+
+
+         39                                                                               7            0
+    Rx
+ len6 = number of bits to take from Rx, starting from LSB of 32-bit field
+
+         39                                                                               7            0
+    Rn                                deposit field
+
+
+ bit6 = starting bit position for deposit,
+        referenced from LSB of 32-bit field
+                                                       bit6                       reference point
+
+
+   Figure 7-1. Field alignment
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                                      7 - 75
+Shifter Operations
+
+
+
+
+   Example
+   If len6=14 and bit6=13, then the 14 bits of Rx are deposited in Rn bits
+   34-21 (of the 40-bit word).
+         39       31       23       15        7       0
+         |--------|--------|--abcdef|ghijklmn|--------|                                      Rx
+                              \-------------/
+                                     14 bits
+
+         39       31       23         15       7        0
+         |00000abc|defghijk|lmn00000|00000000|00000000|            Rn
+               \--------------/
+                                |
+                                  bit position 13 (from reference point)
+
+   Status Flags
+    SZ              Set if the output operand is 0, otherwise cleared
+
+    SV              Set if any bits are deposited to the left of the 32-bit fixed-point output field
+                    (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS              Cleared
+
+
+
+
+7 - 76      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Computations Reference
+
+
+
+
+Rn = Rn OR FDEP Rx BY Ry
+Rn = Rn OR FDEP Rx BY <bit6>:<len6>
+
+  Function
+  Deposits a field from register Rx to register Rn. The field value is logically
+  ORed bitwise with the specified field of register Rn and the new value is
+  written back to register Rn. The input field is right-aligned within the
+  fixed-point field of Rx. Its length is determined by the len6 field in regis-
+  ter Ry or by the immediate len6 field in the instruction. The field is
+  deposited in the fixed-point field of Rn, starting from a bit position deter-
+  mined by the bit6 field in register Ry or by the immediate bit6 field in the
+  instruction. Bit6 and len6 can take values between 0 and 63 inclusive,
+  allowing for deposit of fields ranging in length from 0 to 32 bits, and to
+  bit positions ranging from 0 to off-scale left.
+
+  Example
+     39       31       23       15        7       0
+     |--------|--------|--abcdef|ghijklmn|--------|                 Rx
+                          \--------------/
+                                len6 bits
+
+     39       31       23       15       7        0
+     |abcdefgh|ijklmnop|qrstuvwx|yzabcdef|ghijklmn|      Rn old
+           \--------------/
+                          |
+                          bit position bit6 (from reference point)
+
+     39       31       23       15       7        0
+     |abcdeopq|rstuvwxy|zabtuvwx|yzabcdef|ghijklmn|                 Rn new
+                   |
+                   OR result
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference               7 - 77
+Shifter Operations
+
+
+
+
+   Status Flags
+    SZ            Set if the output operand is 0, otherwise cleared
+
+    SV            Set if any bits are deposited to the left of the 32-bit fixed-point output field
+                  (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS            Cleared
+
+
+
+
+7 - 78    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                          Computations Reference
+
+
+
+
+Rn = FDEP Rx BY Ry (SE)
+Rn = FDEP Rx BY <bit6>:<len6> (SE)
+
+   Function
+   Deposits and sign-extends a field from register Rx to register Rn. The
+   input field is right-aligned within the fixed-point field of Rx. Its length is
+   determined by the len6 field in register Ry or by the immediate len6 field
+   in the instruction. The field is deposited in the fixed-point field of Rn,
+   starting from a bit position determined by the bit6 field in register Ry or
+   by the immediate bit6 field in the instruction. The MSBs of Rn are
+   sign-extended by the MSB of the deposited field, unless the MSB of the
+   deposited field is off-scale left. Bits to the right of the deposited field are
+   set to 0. The floating-point extension field of Rn (bits 7-0 of the 40-bit
+   word) is set to all 0s. Bit6 and len6 can take values between 0 and 63
+   inclusive, allowing for deposit of fields ranging in length from 0 to 32 bits
+   into bit positions ranging from 0 to off-scale left.
+
+         39                                                   19            13            7            0
+    Ry                                                             len6          bit6
+
+
+         39                                                                               7            0
+    Rx
+ len6 = number of bits to take from Rx, starting from LSB of 32-bit field
+
+         39                                                                               7            0
+    Rn        sign bit extension      deposit field
+
+
+ bit6 = starting bit position for deposit,
+        referenced from LSB of 32-bit field
+                                                       bit6                       reference point
+
+
+   Figure 7-2. Field alignment
+
+
+
+
+                  ADSP-21160 SHARC DSP Instruction Set Reference                                    7 - 79
+Shifter Operations
+
+
+
+
+   Example
+         39       31       23        15       7       0
+         |--------|--------|--abcdef|ghijklmn|--------|                                     Rx
+                              \---------------/
+                                    len6 bits
+
+         39       31       23       15       7        0
+         |aaaaaabc|defghijk|lmn00000|00000000|00000000|                                     Rn
+         \----/\--------------/
+          sign                |
+          extension           bit position bit6
+                              (from reference point)
+
+   Status Flags
+    SZ             Set if the output operand is 0, otherwise cleared
+
+    SV             Set if any bits are deposited to the left of the 32-bit fixed-point output field
+                   (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS             Cleared
+
+
+
+
+7 - 80      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Computations Reference
+
+
+
+
+Rn = Rn OR FDEP Rx BY Ry (SE)
+Rn = Rn OR FDEP Rx BY <bit6>:<len6> (SE)
+
+  Function
+  Deposits and sign-extends a field from register Rx to register Rn. The
+  sign-extended field value is logically ORed bitwise with the value of regis-
+  ter Rn and the new value is written back to register Rn. The input field is
+  right-aligned within the fixed-point field of Rx. Its length is determined
+  by the len6 field in register Ry or by the immediate len6 field in the
+  instruction. The field is deposited in the fixed-point field of Rn, starting
+  from a bit position determined by the bit6 field in register Ry or by the
+  immediate bit6 field in the instruction. Bit6 and len6 can take values
+  between 0 and 63 inclusive, allowing for deposit of fields ranging in
+  length from 0 to 32 bits into bit positions ranging from 0 to off-scale left.
+
+  Example
+     39       31       23       15        7       0
+     |--------|--------|--abcdef|ghijklmn|--------|                     Rx
+                          \-------------/
+                                len6 bits
+
+     39        31      23        15       7       0
+     |aaaaaabc|defghijk|lmn00000|00000000|00000000|
+     \----/\--------------/
+        sign              |
+     extension              bit position bit6
+                          (from reference point)
+
+     39       31       23       15       7        0
+     |abcdefgh|ijklmnop|qrstuvwx|yzabcdef|ghijklmn|                 Rn old
+
+     39       31        23      15       7        0
+     |vwxyzabc|defghijk|lmntuvwx|yzabcdef|ghijklmn|                 Rn new
+               |
+                 OR result
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference              7 - 81
+Shifter Operations
+
+
+
+
+   Status Flags
+    SZ            Set if the output operand is 0, otherwise cleared
+
+    SV            Set if any bits are deposited to the left of the 32-bit fixed-point output field
+                  (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS            Cleared
+
+
+
+
+7 - 82    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                                          Computations Reference
+
+
+
+
+Rn = FEXT Rx BY Ry
+Rn = FEXT Rx BY <bit6>:<len6>
+
+   Function
+   Extracts a field from register Rx to register Rn. The output field is placed
+   right-aligned in the fixed-point field of Rn. Its length is determined by the
+   len6 field in register Ry or by the immediate len6 field in the instruction.
+   The field is extracted from the fixed-point field of Rx starting from a bit
+   position determined by the bit6 field in register Ry or by the immediate
+   bit6 field in the instruction. Bits to the left of the extracted field are set to
+   0 in register Rn. The floating-point extension field of Rn (bits 7-0 of the
+   40-bit word) is set to all 0s. Bit6 and len6 can take values between 0 and
+   63 inclusive, allowing for extraction of fields ranging in length from 0 to
+   32 bits, and from bit positions ranging from 0 to off-scale left.
+         39                                                   19            13             7            0
+    Ry                                                             len6           bit6
+
+
+
+         39                                                                                7            0
+    Rx                                extract field
+
+
+ bit6 = starting bit position for extract,
+        referenced from LSB of 32-bit field
+                                                       bit6                        reference point
+
+         39                                                                                7            0
+    Rn
+                   extracted bits placed in Rn, starting at LSB of 32-bit field
+
+
+   Figure 7-3. Field alignment
+
+
+
+
+                ADSP-21160 SHARC DSP Instruction Set Reference                                       7 - 83
+Shifter Operations
+
+
+
+
+   Example
+         39       31       23        15       7       0
+         |-----abc|defghijk|lmn-----|--------|--------|                                        Rx
+               \--------------/
+               len6 bits      |
+                              bit position bit6
+                              (from reference point)
+
+         39       31       23       15       7        0
+         |00000000|00000000|00abcdef|ghijklmn|00000000|                                      Rn
+
+   Status Flags
+    SZ             Set if the output operand is 0, otherwise cleared
+
+    SV             Set if any bits are extracted from the left of the 32-bit fixed-point, input field
+                   (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS             Cleared
+
+
+
+
+7 - 84      ADSP-21160 SHARC DSP Instruction Set Reference
+                                                 Computations Reference
+
+
+
+
+Rn = FEXT Rx BY Ry (SE)
+Rn = FEXT Rx BY <bit6>:<len6> (SE)
+
+  Function
+  Extracts and sign-extends a field from register Rx to register Rn. The out-
+  put field is placed right-aligned in the fixed-point field of Rn. Its length is
+  determined by the len6 field in register Ry or by the immediate len6 field
+  in the instruction. The field is extracted from the fixed-point field of Rx
+  starting from a bit position determined by the bit6 field in register Ry or
+  by the immediate bit6 field in the instruction. The MSBs of Rn are
+  sign-extended by the MSB of the extracted field, unless the MSB is
+  extracted from off-scale left. The floating-point extension field of Rn (bits
+  7-0 of the 40-bit word) is set to all 0s. Bit6 and len6 can take values
+  between 0 and 63 inclusive, allowing for extraction of fields ranging in
+  length from 0 to 32 bits and from bit positions ranging from 0 to off-scale
+  left.
+
+  Example
+     39       31        23       15       7       0
+     |-----abc|defghijk|lmn-----|--------|--------|                       Rx
+           \--------------/
+              len6 bits    |
+                           bit position bit6
+                           (from reference point)
+
+     39       31        23      15       7        0
+     |aaaaaaaa|aaaaaaaa|aaabcdef|ghijklmn|00000000|                       Rn
+     \-------------------/
+         sign extension
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                7 - 85
+Shifter Operations
+
+
+
+
+   Status Flags
+    SZ            Set if the output operand is 0, otherwise cleared
+
+    SV            Set if any bits are extracted from the left of the 32-bit fixed-point input field
+                  (i.e., if len6 + bit6 > 32), otherwise cleared
+
+    SS            Cleared
+
+
+
+
+7 - 86    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                         Computations Reference
+
+
+
+
+Rn = EXP Rx
+
+  Function
+  Extracts the exponent of the fixed-point operand in Rx. The exponent is
+  placed in the shf8 field in register Rn. The exponent is calculated as the
+  twos complement of:
+             # leading sign bits in Rx – 1
+
+
+  Status Flags
+   SZ             Set if the extracted exponent is 0, otherwise cleared
+
+   SV             Cleared
+
+   SS             Set if the fixed-point operand in Rx is negative (bit 31 is a 1), otherwise
+                  cleared
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference                                7 - 87
+Shifter Operations
+
+
+
+
+Rn = EXP Rx (EX)
+
+   Function
+   Extracts the exponent of the fixed-point operand in Rx, assuming that the
+   operand is the result of an ALU operation. The exponent is placed in the
+   shf8 field in register Rn. If the AV status bit is set, a value of +1 is placed in
+   the shf8 field to indicate an extra bit (the ALU overflow bit). If the AV sta-
+   tus bit is not set, the exponent is calculated as the twos complement of:
+              # leading sign bits in Rx – 1
+
+
+   Status Flags
+    SZ              Set if the extracted exponent is 0, otherwise cleared
+
+    SV              Cleared
+
+    SS              Set if the exclusive OR of the AV status bit and the sign bit (bit 31) of the
+                    fixed-point operand in Rx is equal to 1, otherwise cleared
+
+
+
+
+7 - 88     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                         Computations Reference
+
+
+
+
+Rn = LEFTZ Rx
+
+  Function
+  Extracts the number of leading 0s from the fixed-point operand in Rx.
+  The extracted number is placed in the bit6 field in Rn.
+
+  Status Flags
+   SZ            Set if the MSB of Rx is 1, otherwise cleared
+
+   SV            Set if the result is 32, otherwise cleared
+
+   SS            Cleared
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                  7 - 89
+Shifter Operations
+
+
+
+
+Rn = LEFTO Rx
+
+   Function
+   Extracts the number of leading 1s from the fixed-point operand in Rx.
+   The extracted number is placed in the bit6 field in Rn.
+
+   Status Flags
+    SZ            Set if the MSB of Rx is 0, otherwise cleared
+
+    SV            Set if the result is 32, otherwise cleared
+
+    SS            Cleared
+
+
+
+
+7 - 90    ADSP-21160 SHARC DSP Instruction Set Reference
+                                                               Computations Reference
+
+
+
+
+Rn = FPACK Fx
+
+  Function
+  Converts the IEEE 32-bit floating-point value in Fx to a 16-bit float-
+  ing-point value stored in Rn. The short float data format has an 11-bit
+  mantissa with a four-bit exponent plus sign bit. The 16-bit floating-point
+  numbers reside in the lower 16 bits of the 32-bit floating-point field.
+  The result of the FPACK operation is:
+      135 < exp1              Largest magnitude representation.
+
+      120 < exp ≤ 135         Exponent is MSB of source exponent concatenated with the three LSBs
+                              of source exponent. The packed fraction is the rounded upper 11 bits
+                              of the source fraction.
+
+      109 < exp ≤ 120         Exponent=0. Packed fraction is the upper bits (source exponent – 110)
+                              of the source fraction prefixed by zeros and the “hidden” 1. The packed
+                              fraction is rounded.
+
+      exp < 110               Packed word is all zeros.
+  1    exp = source exponent sign bit remains the same in all cases
+
+  The short float type supports gradual underflow. This method sacrifices
+  precision for dynamic range. When packing a number which would have
+  underflowed, the exponent is set to zero and the mantissa (including “hid-
+  den” 1) is right-shifted the appropriate amount. The packed result is a
+  denormal which can be unpacked into a normal IEEE floating-point
+  number.
+
+  Status Flags
+      SZ                 Cleared
+
+      SV                 Set if overflow occurs, cleared otherwise
+
+      SS                 Cleared
+
+
+
+
+                  ADSP-21160 SHARC DSP Instruction Set Reference                             7 - 91
+Shifter Operations
+
+
+
+
+Fn = FUNPACK Rx
+
+   Function
+   Converts the 16-bit floating-point value in Rx to an IEEE 32-bit float-
+   ing-point value stored in Fx.
+
+   Result
+       0 < exp1 ≤ 15           Exponent is the three LSBs of the source exponent prefixed by the MSB
+                               of the source exponent and four copies of the complement of the MSB.
+                               The unpacked fraction is the source fraction with 12 zeros appended.
+
+       exp = 0                 Exponent is (120 – N) where N is the number of leading zeros in the
+                               source fraction. The unpacked fraction is the remainder of the source
+                               fraction with zeros appended to pad it and the “hidden” 1 stripped
+                               away.
+   1     exp = source exponent sign bit remains the same in all cases
+
+   The short float type supports gradual underflow. This method sacrifices
+   precision for dynamic range. When packing a number that would have
+   underflowed, the exponent is set to 0 and the mantissa (including “hid-
+   den” 1) is right-shifted the appropriate amount. The packed result is a
+   denormal, which can be unpacked into a normal IEEE floating-point
+   number.
+
+   Status Flags
+       SZ                  Cleared
+
+       SV                  Cleared
+
+       SS                  Cleared
+
+
+
+
+7 - 92           ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Computations Reference
+
+
+
+
+Multifunction Computations
+ Multifunction computations are operations that occur simultaneously
+ within the DSP’s computational unit. The syntax for these operations
+ consists of combinations of instructions, delimited with commas and
+ ended with a semi-colon. The three types of multifunction computations
+ appear below. Each type has a different format for the compute field:
+    • “Parallel Add & Subtract” on page 7-95
+    • “Parallel Multiplier & ALU” on page 7-98
+    • “Parallel Multiplier With Add & Subtract” on page 7-101
+ Each of the four input operands for multifunction computations are con-
+ strained to a different set of four register file locations, as shown in Figure
+ B.1. For example, the X-input to the ALU must be R8, R9, R10 or R11. In
+ all other compute operations, the input operands can be any register file
+ location.
+
+
+
+
+          ADSP-21160 SHARC DSP Instruction Set Reference                 7 - 93
+Multifunction Computations
+
+
+
+
+                                        Register File
+
+                                           R 0 - F0
+                                           R 1 - F1
+                                           R 2 - F2
+                                           R 3 - F3
+               M ultiplier
+                                           R 4 - F4
+                                           R 5 - F5
+                                           R 6 - F6
+                      A ny R egis ter      R 7 - F7
+
+
+                                           R 8 - F8     A ny R egis ter
+                                           R 9 - F9
+                                          R 10 - F 10
+                                          R 11 - F 11
+                                                                      AL U
+                                          R 12 - F 12
+                                          R 13 - F 13
+                                          R 14 - F 14
+                                          R 15 - F 15
+
+
+
+
+    Figure 7-4. Permitted input registers for multifunction computations
+
+
+
+
+7 - 94     ADSP-21160 SHARC DSP Instruction Set Reference
+                                                Computations Reference
+
+
+
+
+Parallel Add & Subtract
+
+  Function (fixed-point)
+  Completes a dual add/subtract of the fixed-point fields in registers Rx and
+  Ry. The sum is placed in the fixed-point field of register Ra and the differ-
+  ence in the fixed-point field of Rs. The floating-point extension fields of
+  Ra and Rs are set to all 0s. In saturation mode (the ALU saturation mode
+  bit in MODE1 set) positive overflows return the maximum positive number
+  (0x7FFF FFFF), and negative overflows return the minimum negative
+  number (0x8000 0000).
+
+  Function (floating-point
+  Completes a dual add/subtract of the floating-point operands in registers
+  Fx and Fy. The normalized results are placed in registers Fa and Fs: the
+  sum in Fa and the difference in Fs. Rounding is to nearest (IEEE) or by
+  truncation, to a 32-bit or to a 40-bit boundary, as defined by the rounding
+  mode and rounding boundary bits in MODE1. Post-rounded overflow
+  returns ±Infinity (round-to-nearest) or ±NORM.MAX (round-to-zero).
+  Post-rounded denormal returns ±Zero. Denormal inputs are flushed to
+  ±Zero. A NAN input returns an all 1s result.
+
+
+
+
+           ADSP-21160 SHARC DSP Instruction Set Reference               7 - 95
+Multifunction Computations
+
+
+
+
+     Syntax
+     Table 7-9 shows the fixed- and floating- point syntax for multifunction
+     add and subtract instructions.
+
+     Table 7-9. Multifunction, Parallel Add & Subtract
+
+Syntax                                                                             Opcode
+                                                                                   (bits 19-16)
+
+ Ra = Rx + Ry, Rs = Rx – Ry                                                            0111
+
+ Fa = Fx + Fy, Fs = Fx – Fy                                                            1111
+
+
+     Compute Field (fixed-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10                    9   8   7   6        5   4     3    2        1   0
+
+
+ 0    00         0111               Rs               Ra                   Rx                      Ry
+
+
+
+      AZ        Set if an output is 0s, otherwise cleared
+
+      AU        Cleared
+
+      AN        Set if the most significant output bit is 1 of either of the outputs, otherwise cleared
+
+      AV        Set if the XOR of the carries of the two most significant adder stages of either of the
+                outputs is 1, otherwise cleared
+
+      AC        Set if the carry from the most significant adder stage of either of the outputs is 1, oth-
+                erwise cleared
+
+      AS        Cleared
+
+      AI        Cleared
+
+
+
+
+7 - 96        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                               Computations Reference
+
+
+
+
+    Compute Field (floating-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10                 9   8   7   6        5   4   3   2        1   0
+
+
+0    00      1111               Fs                Fa                   Fx                   Fy
+
+
+
+     AZ     Set if either of the post-rounded results is a denormal (unbiased exponent < –126) or
+            zero, otherwise cleared
+
+     AU     Set if either post-rounded result is a denormal, otherwise cleared
+
+     AN     Set if either of the floating-point results is negative, otherwise cleared
+
+     AV     Set if a post-rounded result overflows (unbiased exponent > +127), otherwise cleared
+
+     AC     Cleared
+
+     AS     Cleared
+
+     AI     Set if an input is a NAN, or if both inputs are Infinities, otherwise cleared
+
+
+
+
+            ADSP-21160 SHARC DSP Instruction Set Reference                                               7 - 97
+Multifunction Computations
+
+
+
+
+Parallel Multiplier & ALU
+
+    Function
+    The parallel multiplier/ALU operation performs a multiply or multi-
+    ply/accumulate and one of the following ALU operations: Add, Subtract,
+    Average, Fixed-point to floating-point conversion or floating-point to
+    fixed-point conversion, and/or Floating-point Abs, Min or Max
+    The multiplier and ALU operations are determined by OPCODE. The selec-
+    tions for the 6-bit OPCODE field are listed in Table 7-11 on page 7-99. The
+    multiplier x- and y-operands are received from data registers RXM (FXM)
+    and RYM (FYM). The multiplier result operand is returned to data regis-
+    ter RM (FM). The ALU x- and y-operands are received from data registers
+    RXA (FXA) and RYA (FYA). The ALU result operand is returned to data
+    register RA (FA).
+    The result operands can be returned to any registers within the register
+    file. Each of the four input operands is restricted to a particular set of four
+    data registers.
+
+    Table 7-10. Valid data registers for input operands
+
+Input                 Valid Sources
+
+ Multiplier X          R3-R0 (F3-F0)
+
+ Multiplier Y          R7-R4 (F7-F4)
+
+ ALU X                 R11-R8 (F11-F8)
+
+ ALU Y                 R15-R12 (F15-F12)
+
+
+
+
+7 - 98          ADSP-21160 SHARC DSP Instruction Set Reference
+                                                         Computations Reference
+
+
+
+
+   Syntax
+   Table 7-11 provides the syntax and opcode for each of the parallel multi-
+   plier and ALU instructions for both fixed point and floating point
+   versions.
+
+   Table 7-11. Multifunction, Multiplier & ALU
+
+Syntax                                                             Opcode
+                                                                   (bits 22-16)
+
+Rm = R3-0 * R7-4 (SSFR), Ra = R11-8 + R15-12                       1000100
+
+Rm = R3-0 * R7-4 (SSFR), Ra = R11-8 – R15-12                       1000101
+
+Rm = R3-0 * R7-4 (SSFR), Ra = (R11-8 + R15-12)/2                   1000110
+
+MRF = MRF + R3-0 * R7-4 (SSF), Ra = R11-8 + R15-12                 1001000
+
+MRF = MRF + R3-0 * R7-4 (SSF), Ra = R11-8 – R15-12                 1001001
+
+MRF = MRF + R3-0 * R7-4 (SSF), Ra = (R11-8 + R15-12)/2             1001010
+
+Rm = MRF + R3-0 * R7-4 (SSFR), Ra = R11-8 + R15-12                 1001100
+
+Rm = MRF + R3-0 * R7-4 (SSFR), Ra = R11-8 – R15-12                 1001101
+
+Rm = MRF + R3-0 * R7-4 (SSFR), Ra =(R11-8 + R15-12)/2              1001110
+
+MRF = MRF – R3-0 * R7-4 (SSF), Ra = R11-8 + R15-12                 1010000
+
+MRF = MRF – R3-0 * R7-4 (SSF), Ra = R11-8 – R15-12                 1010001
+
+MRF = MRF – R3-0 * R7-4 (SSF), Ra = (R11-8 + R15-12)/2             1010010
+
+Rm = MRF – R3-0 * R7-4 (SSFR), Ra = R11-8 + R15-12                 1010100
+
+Rm = MRF – R3-0 * R7-4 (SSFR), Ra = R11-8 – R15-12                 1010101
+
+Rm = MRF – R3-0 * R7-4 (SSFR), Ra =(R11-8 + R15-12)/2              1010110
+
+
+
+
+             ADSP-21160 SHARC DSP Instruction Set Reference                       7 - 99
+Multifunction Computations
+
+
+
+
+     Table 7-11. Multifunction, Multiplier & ALU (Cont’d)
+
+Syntax                                                                           Opcode
+                                                                                 (bits 22-16)
+
+ Fm = F3-0 * F7-4, Fa = F11-8 + F15-12                                           1011000
+
+ Fm = F3-0 * F7-4, Fa = F11-8 – F15-12                                           1011001
+
+ Fm = F3-0 * F7-4, Fa = FLOAT R11-8 by R15-12                                    1011010
+
+ Fm = F3-0 * F7-4, Fa = FIX F11-8 by R15-122                                     1011011
+
+ Fm = F3-0 * F7-4, Fa = ABS F11-8                                                1011101
+
+ Fm = F3-0 * F7-4, Fa = MAX (F11-8, F15-12)                                      1011110
+
+ Fm = F3-0 * F7-4, Fa = MIN (F11-8, F15-12)                                      1011111
+
+
+     Compute Field (fixed-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10               9   8   7   6   5   4   3     2   1   0
+
+
+ 0   Opcode (Table 7-11)         Rs             Ra           Rxm     Rym     Rxa       Rya
+
+
+
+     Compute Field (floating-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10               9   8   7   6   5   4   3     2   1   0
+
+
+ 0   Opcode (Table 7-11)         Fs             Fa           Fxm     Fym     Fxa        Fya
+
+
+
+
+7 - 100        ADSP-21160 SHARC DSP Instruction Set Reference
+                                                   Computations Reference
+
+
+
+
+Parallel Multiplier With Add & Subtract
+
+   Function
+   The parallel multiplier and dual add/subtract operation performs a multi-
+   ply or multiply/accumulate and computes the sum and the difference of
+   the ALU inputs.
+   The multiplier x- and y-operands are received from data registers RXM
+   (FXM) and RYM (FYM). The multiplier result operand is returned to
+   data register RM (FM). The ALU x- and y-operands are received from
+   data registers RXA (FXA) and RYA (FYA). The ALU result operands are
+   returned to data register RA (FA) and RS (FS).
+   The result operands can be returned to any registers within the register
+   file. Each of the four input operands is restricted to a different set of four
+   data registers.
+
+   Table 7-12. Valid sources of the input operands
+
+Input                                    Valid Sources
+
+Multiplier X                             R3-R0 (F3-F0)
+
+Multiplier Y                             R7-R4 (f7-f4)
+
+ALU X                                    R11-R8 (F11-F8)
+
+ALU Y                                    R15-R12(F15-F12)
+
+
+
+
+               ADSP-21160 SHARC DSP Instruction Set Reference            7 - 101
+Multifunction Computations
+
+
+
+
+     Syntax
+     Table 7-13 provides the syntax and opcode for each of the parallel multi-
+     plier and add/subtract instructions for both fixed point and floating point
+     versions.
+
+     Table 7-13. Multifunction, Multiplier & Dual Add & Subtract
+
+Syntax                                                                           Opcode
+                                                                                 (bits 22-20)
+
+ Rm=R3-0 * R7-4 (SSFR), Ra=R11-8 + R15-12, Rs=R11-8 – R15-12                     110
+
+ Fm=F3-0 * F7-4, Fa=F11-8 + F15-12, Fs=F11-8 – F15-12                            111
+
+
+     Compute Field (fixed-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7   6   5   4   3   2    1    0
+
+
+ 0    10         Rs            Rm             Ra           Rxm     Rym     Rxa         Rya
+                                                            M
+
+
+
+     Compute Field (floating-point)
+
+22 21 20 19 18 17 16 15 14 13 12 11 10             9   8   7   6   5   4   3   2    1    0
+
+
+ 0    11         Fs            Fm             Fa           Fxm     Fym     Fxa         Fya
+
+
+
+
+7 - 102       ADSP-21160 SHARC DSP Instruction Set Reference
+

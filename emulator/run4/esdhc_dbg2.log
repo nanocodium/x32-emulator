@@ -1,0 +1,2 @@
+  auto CMD12 (cmd=18)
+qemu-system-arm: terminating on signal 15 from pid 561 (timeout)

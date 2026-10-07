@@ -1,0 +1,82 @@
+LIT 80000218: CSPI1
+LIT 80135408: CSPI1
+LIT 80135514: CSPI1
+LIT 80135668: CSPI1
+LIT 80135714: CSPI1
+LIT 80135bc0: CSPI2
+LIT 80135cbc: CSPI2
+LIT 80135e94: CSPI2
+---- code refs near dspio (0x8012B21C) ----
+8012b21c: push     {r4, r5, r6, r7, r8, sb, sl, lr}
+8012b220: sub      sp, sp, #0x10
+8012b224: mov      r6, r0
+8012b228: mov      r7, r1
+8012b22c: mov      r8, r2
+8012b230: mov      sb, r3
+8012b234: ldr      sl, [pc, #0x98]
+8012b238: mov      r0, sl
+8012b23c: bl       #0x801419e8
+8012b240: mov      r4, #0
+8012b244: strb     r4, [sp, #9]
+8012b248: strb     r4, [sp, #0xa]
+8012b24c: strb     r4, [sp, #0xb]
+8012b250: mov      r3, #0xb
+8012b254: strb     r3, [sp, #0xc]
+8012b258: mov      r5, #1
+8012b25c: strb     r5, [sp, #8]
+8012b260: str      r4, [sp]
+8012b264: mov      r3, #0x21
+8012b268: mov      r2, r5
+8012b26c: mov      r1, r4
+8012b270: add      r0, sp, #8
+8012b274: bl       #0x80135cd0
+8012b278: strb     r4, [sp, #0xb]
+8012b27c: strb     r4, [sp, #0xa]
+8012b280: strb     r4, [sp, #9]
+8012b284: strb     r4, [sp, #8]
+8012b288: ldrb     r3, [sp, #0x30]
+8012b28c: strb     r3, [sp, #0xc]
+8012b290: str      r4, [sp]
+8012b294: mov      r3, #0x21
+8012b298: mov      r2, r5
+8012b29c: mov      r1, r4
+8012b2a0: add      r0, sp, #8
+8012b2a4: bl       #0x80135cd0
+8012b2a8: str      r5, [sp]
+8012b2ac: mov      r3, sb
+8012b2b0: mov      r2, r8
+8012b2b4: mov      r1, r7
+8012b2b8: mov      r0, r6
+8012b2bc: bl       #0x80135cd0
+8012b2c0: mov      r0, sl
+8012b2c4: bl       #0x801419f8
+8012b2c8: add      sp, sp, #0x10
+8012b2cc: pop      {r4, r5, r6, r7, r8, sb, sl, lr}
+8012b2d0: bx       lr
+8012b2d4: andshi   r6, sl, r8, lsr #13
+8012b2d8: push     {r4, r5, r6, lr}
+8012b2dc: sub      sp, sp, #0x10
+8012b2e0: mov      r5, r0
+8012b2e4: mov      r6, r1
+8012b2e8: mov      r4, r2
+8012b2ec: cmp      r2, #4
+8012b2f0: bgt      #0x8012b340
+8012b2f4: mvn      r3, #0x61
+8012b2f8: strb     r3, [sp, #8]
+8012b2fc: sub      r5, r5, #0x80
+8012b300: strb     r5, [sp, #9]
+8012b304: mov      r2, r4
+8012b308: mov      r1, r6
+8012b30c: add      r0, sp, #0xa
+8012b310: bl       #0x80145f14
+8012b314: add      r3, r4, #2
+8012b318: mov      r2, #2
+8012b31c: str      r2, [sp]
+8012b320: lsl      r3, r3, #3
+8012b324: mov      r2, #1
+8012b328: mov      r1, #0
+8012b32c: add      r0, sp, #8
+8012b330: bl       #0x8012b21c
+8012b334: add      sp, sp, #0x10
+8012b338: pop      {r4, r5, r6, lr}
+8012b33c: bx       lr

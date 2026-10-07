@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/mnt/d/x32/emulator/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

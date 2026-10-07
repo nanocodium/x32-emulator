@@ -1,0 +1,17 @@
+rev '"1.15 6f5719c36d97 (Fri, 26 Jul 2013 10:50:17 +0200) (clean)"' nfiles 71 pack 35195 blocks 35195
+md5 ok 0 bad 71
+(0, 'binary/cheditC_C.bin', 18, 4640, 'fb4925c1c7159c4f11670c33d727d4d9')
+(1, 'binary/cheditP_P.bin', 28, 4864, 'adf6fa9f0e3fbd002f111d748fefe6ae')
+(2, 'binary/chedit_A.bin', 38, 4576, '3b95f1e38789af955ed7e25a4136dc4d')
+(3, 'binary/chedit_C.bin', 47, 4608, '91808d35231426872b6e64a1d7e092e2')
+(4, 'binary/core_A.bin', 56, 43648, '4cc028790ee94f5f3832bc49c2dcd26a')
+(5, 'binary/dcpapp.bin', 142, 965584, '1ead197792f70c9b788a1719e727e83e')
+(6, 'binary/faderC_l_C.bin', 2028, 44576, '282c0ec1a9d46163019b3239819fa712')
+(7, 'binary/faderC_r_C.bin', 2116, 44736, '6476d0551ee518878026d182ce7a798c')
+(8, 'binary/faderP_l_P.bin', 2204, 5216, 'aea2376269706333adb23b7cfdd83c49')
+(9, 'binary/faderP_r_P.bin', 2215, 5280, '194adb03d1eba0d0b05087ff0865539d')
+(10, 'binary/fader_l_A.bin', 2226, 44576, '0454ef1520a94781c6eec4ebb9fa8ddd')
+(11, 'binary/fader_m_A.bin', 2314, 44544, '3533be6e91595f147f163245fb16eec7')
+(12, 'binary/fader_r_A.bin', 2401, 44640, 'b6c207a87dccf66ac7565f9baf96a3f7')
+(13, 'binary/fpga_image_48k', 2489, 510616, '0930724f95b4c9940b177fcbf59fcead')
+(14, 'binary/fxdsp_image_48k', 3487, 29880, '5fda92ef12988facb8758f55666083f1')

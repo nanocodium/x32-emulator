@@ -1,0 +1,21 @@
+--- xp/32wx 0x801a7e04 ---
+x[K[Dxp[K[D[Dxp/[K[D[D[Dxp/3[K[D[D[D[Dxp/32[K[D[D[D[D[Dxp/32w[K[D[D[D[D[D[Dxp/32wx[K[D[D[D[D[D[D[Dxp/32wx [K[D[D[D[D[D[D[D[Dxp/32wx 0[K[D[D[D[D[D[D[D[D[Dxp/32wx 0x[K[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x8[K[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x80[K[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801[K[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801a[K[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801a7[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801a7e[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801a7e0[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/32wx 0x801a7e04[K
+00000000801a7e04: 0x8015ee8c 0x801a7b48 0x00000001 0x00000000
+00000000801a7e14: 0x726f6301 0x00736665 0x00000000 0x00000000
+00000000801a7e24: 0x00000000 0x00000000 0x00000000 0x00000000
+00000000801a7e34: 0x00000000 0x00000000 0x00000000 0x00000000
+00000000801a7e44: 0x00000000 0x00000000 0x00000000 0x00000000
+00000000801a7e54: 0x00000000 0x00000000 0x00000000 0x00000000
+00000000801a7e64: 0x00000000 0x00000000 0x00000000 0x00000000
+00000000801a7e74: 0x00000100 0x000000a5 0x00002214 0x8023d644
+(qemu) 
+(qemu) 
+--- xp/8wx 0x801a7b48 ---
+x[K[Dxp[K[D[Dxp/[K[D[D[Dxp/8[K[D[D[D[Dxp/8w[K[D[D[D[D[Dxp/8wx[K[D[D[D[D[D[Dxp/8wx [K[D[D[D[D[D[D[Dxp/8wx 0[K[D[D[D[D[D[D[D[Dxp/8wx 0x[K[D[D[D[D[D[D[D[D[Dxp/8wx 0x8[K[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x80[K[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801[K[D[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801a[K[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801a7[K[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801a7b[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801a7b4[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Dxp/8wx 0x801a7b48[K
+00000000801a7b48: 0x80161264 0x00000001 0x00000800 0x00002000
+00000000801a7b58: 0x00003000 0x00024000 0x00027800 0x00014000
+(qemu) 
+(qemu) 
+--- serial ---
+!X32 4.13-0-g2e3bea4e:release
+Pfactory uses 3210076 bytes

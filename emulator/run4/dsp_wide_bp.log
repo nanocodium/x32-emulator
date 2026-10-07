@@ -1,0 +1,10 @@
+bp 0x8013541c: OK
+bp 0x8013551c: OK
+bp 0x8012b58c: OK
+bp 0x80135720: OK
+bp 0x801356ac: OK
+bp 0x80036f2c: OK
+bp 0x80037660: OK
+bp 0x80015e84: OK
+bp 0x80015ec0: OK
+done, hits: 0

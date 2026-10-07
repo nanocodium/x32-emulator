@@ -1,0 +1,149 @@
+==== 80135674-801357c0 ====
+80135674: push     {r4, lr}
+80135678: ldr      r3, [pc, #0x28]
+8013567c: ldrb     r4, [r3]
+80135680: mov      r2, #0
+80135684: strb     r2, [r3]
+80135688: bl       #0x80000270
+8013568c: mov      r0, #0xe
+80135690: bl       #0x8013bb38
+80135694: mov      r0, #1
+80135698: bl       #0x80140bc4
+8013569c: mov      r0, r4
+801356a0: pop      {r4, lr}
+801356a4: bx       lr
+801356a8: andshi   r8, sl, r8, lsl #30
+801356ac: push     {r4, lr}
+801356b0: ldr      r3, [pc, #0x58]
+801356b4: ldrb     r3, [r3]
+801356b8: cmp      r3, #0
+801356bc: bne      #0x80135708
+801356c0: mov      r3, #1
+801356c4: ldr      r2, [pc, #0x44]
+801356c8: strb     r3, [r2]
+801356cc: ldr      r2, [pc, #0x40]
+801356d0: ldr      r1, [pc, #0x40]
+801356d4: str      r1, [r2, #8]
+801356d8: mov      r1, #0x80
+801356dc: str      r1, [r2, #0x14]
+801356e0: mov      r2, #8
+801356e4: mov      r1, #0
+801356e8: mov      r0, #0xe
+801356ec: bl       #0x8013ba14
+801356f0: mov      r0, #0xe
+801356f4: bl       #0x8013bb04
+801356f8: ldr      r0, [pc, #0x1c]
+801356fc: bl       #0x8000023c
+80135700: pop      {r4, lr}
+80135704: bx       lr
+80135708: bl       #0x80135674
+8013570c: b        #0x801356c0
+80135710: andshi   r8, sl, r8, lsl #30
+80135714: .byte    0x00, 0x40, 0xfa, 0x43
+80135718: mvnseq   r0, r3, ror r0
+8013571c: andshi   r8, sl, ip, lsl #30
+80135720: push     {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+80135724: sub      sp, sp, #0x2c
+80135728: mov      r4, r0
+8013572c: str      r0, [sp, #0x14]
+80135730: bl       #0x80135674
+80135734: str      r0, [sp, #0x18]
+80135738: ldrb     r8, [r4, #0xc]
+8013573c: cmp      r8, #0
+80135740: beq      #0x8013587c
+80135744: add      r1, r4, #0x10
+80135748: mov      r7, #1
+8013574c: ldr      r2, [r1, #-0x10]
+80135750: ldr      r3, [r2, #0xc]
+80135754: cmp      r3, #0
+80135758: beq      #0x8013577c
+8013575c: cmp      r3, #0
+80135760: rsblt    r3, r3, #0
+80135764: cmp      r7, r3
+80135768: movlt    r7, r3
+8013576c: add      r2, r2, #0x10
+80135770: ldr      r3, [r2, #0xc]
+80135774: cmp      r3, #0
+80135778: bne      #0x8013575c
+8013577c: add      r1, r1, #0x10
+80135780: ldrb     r3, [r1, #-4]
+80135784: cmp      r3, #0
+80135788: bne      #0x8013574c
+8013578c: mov      sb, #0
+80135790: b        #0x801357f8
+80135794: mov      sl, #0
+80135798: mov      r2, #0x2000
+8013579c: mov      r1, #0
+801357a0: ldr      r0, [pc, #0x288]
+801357a4: bl       #0x8014618c
+801357a8: cmp      sb, #0
+801357ac: ble      #0x80135a10
+801357b0: mov      r0, sb
+801357b4: bl       #0x80148084
+801357b8: mov      r1, r0
+801357bc: mov      r0, #0x3f800000
+==== 8012b540-8012b640 ====
+8012b540: bxeq     lr
+8012b544: ldr      r1, [r3]
+8012b548: cmp      r1, r0
+8012b54c: beq      #0x8012b574
+8012b550: add      r2, r2, #1
+8012b554: add      r3, r3, #0x10
+8012b558: cmp      r2, #3
+8012b55c: bne      #0x8012b538
+8012b560: push     {r4, lr}
+8012b564: ldr      r0, [pc, #0x1c]
+8012b568: bl       #0x80135720
+8012b56c: pop      {r4, lr}
+8012b570: bx       lr
+8012b574: ldr      r3, [pc, #0xc]
+8012b578: add      r3, r3, r2, lsl #4
+8012b57c: mov      r2, #0
+8012b580: strb     r2, [r3, #0xc]
+8012b584: bx       lr
+8012b588: ldrsbhi  r7, [sl], -r8
+8012b58c: push     {r4, r5, r6, r7, r8, lr}
+8012b590: mov      r8, r0
+8012b594: mov      r6, r1
+8012b598: mov      r7, r2
+8012b59c: mov      r4, #0
+8012b5a0: ldr      r5, [pc, #0x74]
+8012b5a4: b        #0x8012b5b4
+8012b5a8: mov      r0, r8
+8012b5ac: bl       #0x8012b530
+8012b5b0: mov      r4, #1
+8012b5b4: add      r3, r5, r4, lsl #4
+8012b5b8: ldrb     r3, [r3, #0xc]
+8012b5bc: cmp      r3, #0
+8012b5c0: beq      #0x8012b5ec
+8012b5c4: ldr      r3, [r5, r4, lsl #4]
+8012b5c8: cmp      r3, r8
+8012b5cc: beq      #0x8012b5a8
+8012b5d0: add      r4, r4, #1
+8012b5d4: cmp      r4, #2
+8012b5d8: ble      #0x8012b5b4
+8012b5dc: mov      r1, #0x37
+8012b5e0: ldr      r0, [pc, #0x38]
+8012b5e4: bl       #0x801326cc
+8012b5e8: b        #0x8012b5f4
+8012b5ec: cmp      r4, #2
+8012b5f0: bgt      #0x8012b5dc
+8012b5f4: ldr      r0, [pc, #0x20]
+8012b5f8: str      r8, [r0, r4, lsl #4]
+8012b5fc: add      r4, r0, r4, lsl #4
+8012b600: str      r7, [r4, #8]
+8012b604: str      r6, [r4, #4]
+8012b608: mov      r3, #1
+8012b60c: strb     r3, [r4, #0xc]
+8012b610: bl       #0x80135720
+8012b614: pop      {r4, r5, r6, r7, r8, lr}
+8012b618: bx       lr
+8012b61c: ldrsbhi  r7, [sl], -r8
+8012b620: andshi   r0, r6, r0, ror r2
+8012b624: push     {r4, r5, r6, r7, lr}
+8012b628: sub      sp, sp, #0x14
+8012b62c: bl       #0x8012a538
+8012b630: cmp      r0, #1
+8012b634: beq      #0x8012b768
+8012b638: mov      r1, #0x4000000
+8012b63c: mov      r0, #0

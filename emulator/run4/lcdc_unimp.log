@@ -1,0 +1,3 @@
+lan9118_phy_write: reg 18 not implemented
+[imx.i2c]imx_i2c_read: slave mode not implemented
+[imx.i2c]imx_i2c_read: slave mode not implemented

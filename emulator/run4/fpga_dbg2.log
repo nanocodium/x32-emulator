@@ -1,0 +1,35 @@
+CSPI tx (ctrl=02040073) 01
+FPGA in 01
+CSPI tx (ctrl=02040073) 0b
+FPGA in 0b
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 01
+FPGA in 01
+CSPI tx (ctrl=01741073) ff
+FPGA in ff
+CSPI tx (ctrl=02040073) 01
+FPGA in 01
+CSPI tx (ctrl=02040073) 0e
+FPGA in 0e
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 01
+FPGA in 01
+CSPI tx (ctrl=02040073) 0e
+FPGA in 0e
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 01
+FPGA in 01
+CSPI tx (ctrl=02040073) 0e
+FPGA in 0e
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+CSPI tx (ctrl=02040073) 00
+FPGA in 00
+qemu-system-arm: terminating on signal 15 from pid 8623 (timeout)
