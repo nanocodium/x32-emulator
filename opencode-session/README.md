@@ -1,5 +1,8 @@
 # Opencode session data (kept for session pickup)
 
+Restore on any OS with: `python restore_session.py` (stdlib only; safe to
+re-run — identical files are skipped, differing ones are backed up).
+
 - `session_diff/` — verbatim copy of the assistant's per-session diff files
   (`%LOCALAPPDATA%`-adjacent opencode storage, `storage/session_diff/`)
   as of 2026-10-07. These belong to multiple sessions; the current X32
