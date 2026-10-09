@@ -30,7 +30,20 @@ Docs of record: `emulator/BRINGUP_NOTES.md`, `emulator/EMULATION_STATUS.md`.
 4. **Graphics fixed.** 800×480 indexed framebuffer + LCDC palette
    (`emulator/run4/graphics_fixed.png`).
 
-## Immediate next step (was in progress)
+## UPDATE 2026-10-08 (latest; supersedes "Verified state" items 2/3 below)
+
+- ARM→DSP path FIXED: QEMU CSPI had no IRQ + QEMU AVIC dropped level
+  sources on vector reads. ARM FIQ streaming engine now runs continuously.
+- Real SHARC SPI-slave boot works for both images (`dsp_spiboot_regress.sh`).
+- Fader proof chain: OSC → ARM → CSPI1 (DM 0xC088E 0.998875→0.0994389,
+  bit-exact X32 law) → DSP ISR writes DM → DSP smoother 0.99887→0.09999.
+- NEXT: implement SIMD (PEy lane) in `src/dsp/sharc_core.cpp`; then rerun
+  `x32emu dsp-replay emulator/run4/rec_fader.txt 0 --mark-ms 70000` and
+  expect an output TX slot to drop ~20 dB. Then live QEMU<->DSP co-sim.
+- 3 earlier conclusions retracted (dormant chain, SP1B parking, SP4A
+  baseline) — see BRINGUP_NOTES.md "2026-10-08".
+
+## (older) Immediate next step
 
 Find the node→DSP-sync trigger: callers of the node-sync methods at
 `0x80036F2C` / `0x80037660` (enclosing funcs `0x80036EDC` / `0x80037614`,

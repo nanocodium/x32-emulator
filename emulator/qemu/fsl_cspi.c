@@ -107,6 +107,21 @@ static void cspi_push_rx(FslCspiState *s, uint32_t rx)
 }
 
 /* Shift one 32-bit word MSB-first over the SSI bus. */
+static FILE *cspi_rec_file(void)
+{
+    /* X32_CSPI_REC=path: record CSPI1 words as "t_ns cs word reply". */
+    static FILE *f;
+    static bool tried;
+    if (!tried) {
+        const char *p = getenv("X32_CSPI_REC");
+        tried = true;
+        if (p) {
+            f = fopen(p, "w");
+        }
+    }
+    return f;
+}
+
 static void cspi_shift_word(FslCspiState *s, uint32_t val)
 {
     s->last_tx = val;
@@ -122,6 +137,11 @@ static void cspi_shift_word(FslCspiState *s, uint32_t val)
                  (ssi_transfer(s->spi, (val >> (i * 8)) & 0xff) & 0xff);
         }
         cspi_push_rx(s, rx);
+        if (s->cspi_index == 0 && cspi_rec_file()) {
+            fprintf(cspi_rec_file(), "%" PRId64 " %u %08x %08x\n",
+                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL),
+                    (s->ctrl >> 12) & 3, val, rx);
+        }
     } else if (getenv("X32_CSPI_RX0")) {
         /* bring-up probe aid only: zero responses on a childless bus */
         cspi_push_rx(s, 0);
@@ -140,19 +160,30 @@ static uint64_t cspi_word_ns(FslCspiState *s)
     return (uint64_t)bits * 1000000000ull / hz;
 }
 
-/* Burst finished: shift the queued words, then raise TC. */
+/*
+ * One word has finished shifting: move it over the bus, then continue with
+ * the next queued word or complete the burst (XCH clears, TC sets).
+ * Words leave the TX FIFO at the wire rate, which paces the firmware (its
+ * boot sender only waits for "TX FIFO half empty").
+ */
 static void cspi_xfer_done(void *opaque)
 {
     FslCspiState *s = opaque;
-    unsigned i;
 
-    for (i = 0; i < s->tx_count; i++) {
-        cspi_shift_word(s, s->tx_fifo[i]);
+    if (s->tx_count) {
+        cspi_shift_word(s, s->tx_fifo[0]);
+        memmove(s->tx_fifo, s->tx_fifo + 1,
+                (s->tx_count - 1) * sizeof(uint32_t));
+        s->tx_count--;
     }
-    s->tx_count = 0;
-    s->busy = false;
-    s->ctrl &= ~CON_XCH;
-    s->tc = true;
+    if (s->tx_count && (s->ctrl & CON_EN)) {
+        timer_mod(s->xfer_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+                  cspi_word_ns(s));
+    } else {
+        s->busy = false;
+        s->ctrl &= ~CON_XCH;
+        s->tc = true;
+    }
     cspi_update_irq(s);
 }
 
@@ -165,8 +196,9 @@ static void cspi_start_burst(FslCspiState *s)
         return;
     }
     s->busy = true;
+    s->tc = false;
     timer_mod(s->xfer_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
-              cspi_word_ns(s) * s->tx_count);
+              cspi_word_ns(s));
 }
 
 static uint64_t fsl_cspi_read(void *opaque, hwaddr offset, unsigned size)
@@ -220,22 +252,18 @@ static void fsl_cspi_write(void *opaque, hwaddr offset, uint64_t value,
 
     switch (offset) {
     case CSPI_TXDATA:
-        if (s->ctrl & CON_SMC) {
-            /*
-             * SMC: the burst starts as soon as data is written. Shift
-             * synchronously (the firmware's polled boot loader relies on
-             * RXCNT updating immediately).
-             */
-            cspi_shift_word(s, val);
-            s->tc = true;
-        } else if (s->tx_count < FSL_CSPI_FIFO_LEN) {
+        /* Queue; SMC starts shifting as soon as data is in the FIFO. */
+        if (s->tx_count < FSL_CSPI_FIFO_LEN) {
             s->tx_fifo[s->tx_count++] = val;
+        }
+        if (s->ctrl & CON_SMC) {
+            cspi_start_burst(s);
         }
         cspi_update_irq(s);
         break;
     case CSPI_CTRL:
         s->ctrl = val;
-        if (val & CON_XCH) {
+        if ((val & CON_XCH) || ((val & CON_SMC) && s->tx_count)) {
             cspi_start_burst(s);
         }
         if (!(val & CON_EN)) {

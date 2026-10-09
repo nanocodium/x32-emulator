@@ -964,6 +964,237 @@ int cmd_run(int argc, char** argv) {
     return 0;
 }
 
+// dsp-replay <rec.txt> <cs> --mark-ms T
+//
+// Replays a CSPI1 recording made by the patched QEMU (X32_CSPI_REC: lines
+// "t_ns cs word reply") into one real SHARC core:
+//  1. boot from the boot-ROM reset state with the recorded boot stream at
+//     its recorded timing (this is the LDR image the ARM actually sent),
+//     followed by the recorded verify frame;
+//  2. runtime FIQ-engine frames recorded before T: every WRITE frame that
+//     changes DSP memory (vs. a shadow of earlier writes) is clocked into
+//     the DSP's own SPI ISR at the CONREG wire rate (16.6 MHz, 512 SHARC
+//     cycles per word). Read frames (meters) and identical rewrites are
+//     skipped and long idle gaps are compressed (documented caveat);
+//  3. audio: a 1 kHz sine at -12 dBFS on every SPORT RX slot, SPORT frames
+//     every 5541 cycles (266 MHz / 48 kHz); the TX of every slot is
+//     measured (RMS) in a window W1 after settling;
+//  4. the frames recorded at/after T (the parameter change) are clocked in
+//     the same way, the audio settles, and window W2 is measured.
+// Output: per TX slot, RMS in W1 and W2 and the change in dB.
+int cmd_dsp_replay(int argc, char** argv) {
+    if (argc < 4) { usage(); return 2; }
+    const char* path = argv[2];
+    const unsigned want_cs = static_cast<unsigned>(std::atoi(argv[3]));
+    const char* mark_arg = arg_value(argc, argv, "--mark-ms");
+    const double mark_ns = mark_arg ? std::strtod(mark_arg, nullptr) * 1e6 : 1e30;
+    const double settle_s = arg_value(argc, argv, "--settle-s")
+        ? std::strtod(arg_value(argc, argv, "--settle-s"), nullptr) : 0.25;
+    const double win_s = arg_value(argc, argv, "--window-s")
+        ? std::strtod(arg_value(argc, argv, "--window-s"), nullptr) : 0.1;
+    const double freq = arg_value(argc, argv, "--freq")
+        ? std::strtod(arg_value(argc, argv, "--freq"), nullptr) : 1000.0;
+    constexpr double kCclk = 266.0e6;           // SHARC core clock
+    constexpr std::uint64_t kSampleSteps = 5541; // 266 MHz / 48 kHz
+    constexpr std::uint64_t kWireSteps = 512;    // 32 bits @ 16.6 MHz
+
+    std::FILE* f = std::fopen(path, "r");
+    if (!f) { std::fprintf(stderr, "cannot open %s\n", path); return 1; }
+    std::vector<std::pair<std::int64_t, std::uint32_t>> rec;
+    {
+        long long t; unsigned cs; unsigned w, rep;
+        while (std::fscanf(f, "%lld %u %x %x", &t, &cs, &w, &rep) == 4)
+            if (cs == want_cs) rec.push_back({t, w});
+        std::fclose(f);
+    }
+    // Boot stream ends with the verify frame (last occurrence).
+    const std::uint32_t kMagic = 0xFEDCBA98u;
+    std::size_t boot_end = 0;
+    for (std::size_t i = 0; i + 5 < rec.size(); ++i) {
+        if (rec[i].second == kMagic && rec[i + 1].second == 0x0009800Cu &&
+            rec[i + 2].second == 2 && rec[i + 3].second == 0 &&
+            rec[i + 4].second == 0 && rec[i + 5].second == 0) {
+            boot_end = i + 6;
+            break; // the first verify frame terminates the boot phase
+        }
+    }
+    if (!boot_end) { std::fprintf(stderr, "no verify frame for cs%u\n", want_cs); return 1; }
+
+    // Decode runtime frames; keep memory-changing write frames.
+    struct Frame { std::int64_t t; std::vector<std::uint32_t> words; std::uint32_t addr; std::uint32_t cnt; };
+    std::vector<Frame> phase_a, phase_b;
+    std::unordered_map<std::uint32_t, std::uint32_t> shadow;
+    std::size_t total_frames = 0, read_frames = 0, dup_frames = 0;
+    for (std::size_t i = boot_end; i + 2 < rec.size();) {
+        if (rec[i].second != kMagic) { ++i; continue; }
+        const std::uint32_t hdr = rec[i + 1].second, cnt = rec[i + 2].second;
+        const bool write = hdr & (1u << 30);
+        const std::size_t j = i + 3 + (write ? 0 : 1);
+        ++total_frames;
+        if (j + cnt > rec.size()) break;
+        if (!write) { ++read_frames; i = j + cnt; continue; }
+        bool changes = false;
+        const std::uint32_t base = hdr & 0xFFFFF;
+        for (std::uint32_t k = 0; k < cnt; ++k) {
+            std::uint32_t v = rec[j + k].second;
+            if (v == 0xFEDCBA97u) v = kMagic;
+            auto it = shadow.find(base + k);
+            if (it == shadow.end() || it->second != v) { changes = true; shadow[base + k] = v; }
+        }
+        if (!changes) { ++dup_frames; i = j + cnt; continue; }
+        Frame fr{rec[i].first, {}, base, cnt};
+        for (std::size_t k = i; k < j + cnt; ++k) fr.words.push_back(rec[k].second);
+        (static_cast<double>(rec[i].first) < mark_ns ? phase_a : phase_b).push_back(std::move(fr));
+        i = j + cnt;
+    }
+    std::printf("cs%u: %zu words; boot %zu words; runtime frames %zu "
+                "(reads %zu, identical rewrites %zu, applied: %zu before mark, "
+                "%zu at/after mark)\n", want_cs, rec.size(), boot_end,
+                total_frames, read_frames, dup_frames, phase_a.size(),
+                phase_b.size());
+    for (const auto& fr : phase_b)
+        std::printf("  mark frame t=%.3f ms addr %05x x%u\n", fr.t / 1e6, fr.addr, fr.cnt);
+
+    x32::dsp::SharcCore core;
+    core.boot_reset_spi_slave();
+    if (const char* wa = arg_value(argc, argv, "--watch-rd"))
+        core.watch_addr = static_cast<std::uint32_t>(std::strtoul(wa, nullptr, 16));
+    struct Probe {
+        double freq = 1000.0;
+        bool measure = false;
+        double sumsq[8][2][16] = {};
+        std::uint64_t n[8][2][16] = {};
+    };
+    static Probe pr;
+    pr = Probe{};
+    pr.freq = freq;
+    core.io_ctx = &pr;
+    core.rx_source = [](void* ctx, unsigned, unsigned, unsigned,
+                        std::uint64_t frame) -> std::uint32_t {
+        auto* p = static_cast<Probe*>(ctx);
+        const double v = 0.25 * std::sin(2.0 * 3.14159265358979 * p->freq *
+                                         static_cast<double>(frame) / 48000.0);
+        return static_cast<std::uint32_t>(static_cast<std::int32_t>(v * 2147483647.0));
+    };
+    core.tx_sink = [](void* ctx, unsigned n, unsigned ch, unsigned slot,
+                      std::uint64_t, std::uint32_t value) {
+        auto* p = static_cast<Probe*>(ctx);
+        if (!p->measure || slot >= 16) return;
+        const double s = static_cast<std::int32_t>(value) / 2147483648.0;
+        p->sumsq[n][ch][slot] += s * s;
+        ++p->n[n][ch][slot];
+    };
+
+    std::uint64_t ran = 0;
+    std::uint64_t unsupported_stop = 0;
+    auto run_until = [&](std::uint64_t target) {
+        while (ran < target && !unsupported_stop) {
+            if (ran && ran % kSampleSteps == 0) core.sport_frame();
+            core.check_interrupts(nullptr);
+            auto r = core.step(nullptr);
+            ++ran;
+            if (r == x32::dsp::SharcCore::Result::unsupported ||
+                r == x32::dsp::SharcCore::Result::fault) {
+                std::printf("  core stopped (%s) at pc=%06x after %llu steps\n",
+                            r == x32::dsp::SharcCore::Result::fault ? "fault" : "unsupported",
+                            core.pc, static_cast<unsigned long long>(ran));
+                unsupported_stop = ran;
+            }
+        }
+    };
+    // 1. boot at recorded timing
+    const std::int64_t t0 = rec[0].first;
+    std::uint32_t last_reply = 0;
+    for (std::size_t i = 0; i < boot_end && !unsupported_stop; ++i) {
+        const std::uint64_t target = static_cast<std::uint64_t>(
+            static_cast<double>(rec[i].first - t0) * kCclk / 1e9);
+        run_until(target);
+        last_reply = core.spi_feed(rec[i].second);
+    }
+    std::printf("boot done at %.3f s DSP time, verify reply %08x, P1I %012llx\n",
+                ran / kCclk, last_reply, static_cast<unsigned long long>(core.pm[0x90030]));
+    auto dump_sports = [&]() {
+        for (unsigned n = 0; n < 8; ++n) {
+            const std::uint32_t b = x32::dsp::SharcCore::sport_base(n);
+            const std::uint32_t spctl = core.dm[b + (n & 1)];
+            const std::uint32_t spm = core.dm[(n & 1) ? b + 0x17 : b + 4];
+            const std::uint32_t cs = core.dm[b + ((n & 1) ? 9 : 5)];
+            std::printf("  SPORT%u: SPCTL=%08x (SPTRAN=%u) SPMCTL=%08x CS0=%08x\n",
+                        n, spctl, (spctl >> 25) & 1, spm, cs);
+        }
+    };
+    if (has_flag(argc, argv, "--dump-sports")) {
+        run_until(ran + static_cast<std::uint64_t>(0.05 * kCclk));
+        dump_sports();
+    }
+    auto apply = [&](const std::vector<Frame>& frames) {
+        for (const auto& fr : frames)
+            for (std::uint32_t w : fr.words) {
+                run_until(ran + kWireSteps);
+                core.spi_feed(w);
+            }
+    };
+    // --peek A,B,..: DSP memory words to print at both measurement windows
+    std::vector<std::uint32_t> peeks;
+    if (const char* pk = arg_value(argc, argv, "--peek")) {
+        const char* p = pk;
+        while (*p) {
+            peeks.push_back(static_cast<std::uint32_t>(std::strtoul(p, nullptr, 16)));
+            while (*p && *p != ',') ++p;
+            if (*p == ',') ++p;
+        }
+    }
+    auto show_peeks = [&](const char* tag) {
+        for (auto a : peeks) {
+            const std::uint32_t v = core.read_dm(a);
+            float fv;
+            std::memcpy(&fv, &v, 4);
+            std::printf("  [%s] DSP DM[%05x] = %08x (%g)\n", tag, a, v, fv);
+        }
+    };
+    // let main() finish init before runtime frames (ARM is far later anyway)
+    run_until(ran + static_cast<std::uint64_t>(0.05 * kCclk));
+    apply(phase_a);
+    run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
+    pr.measure = true;
+    run_until(ran + static_cast<std::uint64_t>(win_s * kCclk));
+    pr.measure = false;
+    show_peeks("W1");
+    Probe w1 = pr;
+    for (auto& a : pr.sumsq) for (auto& b : a) for (auto& c : b) c = 0;
+    for (auto& a : pr.n) for (auto& b : a) for (auto& c : b) c = 0;
+    apply(phase_b);
+    run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
+    pr.measure = true;
+    run_until(ran + static_cast<std::uint64_t>(win_s * kCclk));
+    pr.measure = false;
+    show_peeks("W2");
+    if (core.watch_addr != 0xFFFFFFFFu) {
+        std::printf("  watch-rd %05x: %llu reads from", core.watch_addr,
+                    static_cast<unsigned long long>(core.watch_hits));
+        for (const auto& kv : core.watch_pcs)
+            std::printf(" %06x(%llu)", kv.first,
+                        static_cast<unsigned long long>(kv.second));
+        std::printf("\n");
+    }
+    std::printf("DSP time %.3f s, steps %llu, P6I taken %llu, unsupported %llu\n",
+                ran / kCclk, static_cast<unsigned long long>(ran),
+                static_cast<unsigned long long>(core.interrupts_taken),
+                static_cast<unsigned long long>(core.unsupported));
+    std::printf("TX slots with signal (input: %.0f Hz sine, -12.04 dBFS on all RX slots):\n", freq);
+    for (unsigned n = 0; n < 8; ++n)
+        for (unsigned ch = 0; ch < 2; ++ch)
+            for (unsigned sl = 0; sl < 16; ++sl) {
+                const double r1 = w1.n[n][ch][sl] ? std::sqrt(w1.sumsq[n][ch][sl] / w1.n[n][ch][sl]) : 0;
+                const double r2 = pr.n[n][ch][sl] ? std::sqrt(pr.sumsq[n][ch][sl] / pr.n[n][ch][sl]) : 0;
+                if (r1 < 1e-7 && r2 < 1e-7) continue;
+                auto db = [](double x) { return x > 0 ? 20.0 * std::log10(x) : -999.0; };
+                std::printf("  SP%u%c slot%-2u  W1 %8.2f dBFS  W2 %8.2f dBFS  delta %+7.2f dB\n",
+                            n, ch ? 'B' : 'A', sl, db(r1), db(r2), db(r2) - db(r1));
+            }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -981,6 +1212,7 @@ int main(int argc, char** argv) {
     if (cmd == "dsp-disasm") return cmd_dsp_disasm(argc, argv);
     if (cmd == "dsp-image") return cmd_dsp_image(argc, argv);
     if (cmd == "dsp-run") return cmd_dsp_run(argc, argv);
+    if (cmd == "dsp-replay") return cmd_dsp_replay(argc, argv);
     if (cmd == "run") return cmd_run(argc, argv);
     usage();
     return 2;

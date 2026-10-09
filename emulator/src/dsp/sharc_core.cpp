@@ -109,6 +109,10 @@ bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
 
 std::uint32_t SharcCore::read_dm(std::uint32_t addr) const {
     if (prof_rd) ++(*prof_rd)[addr >> 6];
+    if (addr == watch_addr) {
+        ++watch_hits;
+        ++watch_pcs[cur_pc];
+    }
     if (addr == 0x1002) return spi_stat();          // SPISTAT
     if (addr == 0x1004) {                           // RXSPI (read clears)
         if (!spi_rx.empty()) {
@@ -479,20 +483,21 @@ void SharcCore::sport_frame() {
     for (unsigned n = 0; n < 8; ++n) {
         const std::uint32_t base = sport_base(n);
         const std::uint32_t spctl = dm[base + (n & 1)];
-        const std::uint32_t even = base;
-        const bool tdm = (dm[even + 4] & 1) ||
-                         (dm[base + 0x17] & 1 && (n & 1));
-        bool tx;
-        unsigned words;
+        // ADSP-2137x HWR ch.7: every SPORT operates independently in
+        // multichannel mode; direction is SPTRAN (SPCTL bit 25) for all
+        // modes. Each SPORT has its own SPMCTL (even: base+4, odd:
+        // base+0x17; MCEA = bit 0) and one channel-select set (even:
+        // MTxCS at base+5..8, odd: MRxCS at base+9..12) that selects the
+        // active slots in whichever direction SPTRAN chooses.
+        const std::uint32_t spmctl = dm[(n & 1) ? base + 0x17 : base + 4];
+        const bool tdm = spmctl & 1;
+        const bool tx = spctl & (1u << 25);
+        unsigned words = 1;
         if (tdm) {
-            tx = !(n & 1);
-            const std::uint32_t cs = even + (tx ? 5 : 9);
+            const std::uint32_t cs = base + ((n & 1) ? 9 : 5);
             words = popcount32(dm[cs]) + popcount32(dm[cs + 1]) +
                     popcount32(dm[cs + 2]) + popcount32(dm[cs + 3]);
             if (!words) words = 1;
-        } else {
-            tx = spctl & (1u << 25);
-            words = 1;
         }
         for (unsigned ch = 0; ch < 2; ++ch) {
             SportDma& d = sport_dma[n][ch];
@@ -1880,6 +1885,7 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         return Result::fault;
     }
     const std::uint32_t pc_now = pc;
+    cur_pc = pc_now;
     const std::uint64_t inst = pm[pc_now];
     const unsigned top3 = static_cast<unsigned>((inst >> 45) & 7);
     const unsigned sub5 = static_cast<unsigned>((inst >> 40) & 0x1F);

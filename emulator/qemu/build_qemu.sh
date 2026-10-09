@@ -28,5 +28,6 @@ python3 /mnt/d/x32/emulator/qemu/patch_gpio.py
 python3 /mnt/d/x32/emulator/qemu/patch_dsp.py
 python3 /mnt/d/x32/emulator/qemu/patch_panel.py
 python3 /mnt/d/x32/emulator/qemu/patch_cspi_index.py
+python3 /mnt/d/x32/emulator/qemu/patch_avic.py
 ninja -C build -j"$(nproc)"
 echo "built: $QEMU_DIR/build/qemu-system-arm"

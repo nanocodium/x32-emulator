@@ -731,3 +731,90 @@ immediately. The parked SP1B end-of-chain raises the masked SP1 interrupt
 (IRPTL bit 14 stays pending, correctly never taken). The regression check
 pins this behavior: P6I count must equal SP0A blocks, and Mix must show
 exactly SP1B=2.
+
+## 2026-10-08: Real ARM->DSP parameter path (supersedes "dormant" above)
+
+### RETRACTIONS (evidence-based; earlier conclusions were emulator bugs)
+1. "ARM-to-DSP runtime path dormant / node-sync trigger never fires" -- WRONG.
+   Root cause was QEMU, not firmware: the CSPI model never raised its IRQ,
+   and QEMU's i.MX25 AVIC cleared level-held sources on vector reads.
+2. "Mix SPORT1B intentionally parks after 2 blocks" -- WRONG. The periodic
+   CPSP1B=0 writes came from a filter loop (PM(I8,M14)<=R10 @0x907B6)
+   whose pointer went wild because Type 18 BOP was decoded as a 4-bit
+   field (BIT CLR executed as TGL). Proven by rebuilding the old core and
+   tracing (`tools/oldcore_c4f.sh`). Regression now requires all channels
+   to keep pace with SP0A.
+3. "SP4A carries a 16:1-decimated unity copy of input ch0" (and the whole
+   default-patch TX baseline) -- WRONG. The SPORT model assumed even=TX /
+   odd=RX in multichannel mode; on the ADSP-2137x every SPORT is
+   independent and direction is SPTRAN (HWR ch.7). Mix: SPORT0-3 RX,
+   SPORT4-7 TX (dumped from the booted firmware, `dsp-replay --dump-sports`).
+
+### ARM side (verified by disassembly + execution)
+- CSPI1 runtime traffic is a FIQ-driven streaming engine in low RAM:
+  FIQ vector 0x8000001C -> 0x800000D0 -> state pointer @0x80000220.
+  State A 0x800000D4 drains RX, takes descriptor {buf,hdr,count,conreg}
+  from a ring (0x80000228), sends FEDCBA98,hdr,count (+1 for reads);
+  TX state 0x80000144 pushes <=8 words/interrupt (escapes magic);
+  RX state 0x800001A0/0x800001E8 clocks dummies, stores replies (meters).
+  Driven ONLY by the CSPI transfer-complete interrupt (INTREG TCEN),
+  AVIC IRQ 14 typed as FIQ (0x8013BA14/0x8013BB04 configure the AVIC).
+- Wire protocol: hdr bit30=1 write / 0 read, bits19-0 = DSP address.
+  `tools/decode_dsp_stream.py`. CS0 = Mix, CS1 = FX.
+- The boot "handshake" FEDCBA98 0009800C 2 0 0 0 is a protocol READ of
+  2 words at 0x9800C (32-bit alias of the IVT); 6th reply must be 0x73E.
+
+### QEMU fixes
+- `fsl_cspi.c`: real CONREG/INTREG/STATREG semantics, 8-deep TX/RX FIFOs,
+  XCH and SMC starts, one word per word-time (DATARATE/BURST_LENGTH from
+  CONREG, ipg 66.5 MHz) so the FIFO paces the firmware, TC/RR/RO status,
+  IRQ = STAT & INTREG. `X32_CSPI_REC=file` records "t_ns cs word reply".
+- `patch_avic.py`: NIVECSR/FIVECSR reads no longer clear level sources.
+Result: continuous runtime stream (5.36M words / 65 s; Mix 4.1M, FX 1.2M).
+
+### DSP side: real SPI-slave boot (`dsp-run --spi-boot`)
+Boot-ROM reset state (SPICTL 0x4D22, SPIDMAC 7, IISPI 0x98000, CSPI 0x180,
+P1I unmasked, IDLE at 0x90004), raw LDR clocked at the ARM's real CSPI1
+rate (DATARATE 4 -> 1.04 MHz -> ~8190 SHARC cycles/word). Wire word =
+bitrev32(file LE word) (12694/12694 match vs captured traffic).
+Kernel final-init mechanism (now executed, not modeled ad hoc):
+FINAL header count/addr fields carry the user's real P1I instruction
+(Mix JUMP 0x9084F, FX JUMP 0x90E75) -> PX = PM(0x90003) via the 32-bit
+alias; SYSCTL IMDW0 set; DO UNTIL EQ loop retargeted by PCSTK=0x90003;
+IDLE in a delay slot; final DMA overwrites the IVT; user reset word
+`DM(I4,M5)=R9; PM(I12,M13)=R11` installs PM(0,I8)=PX at 0x90004 (48-bit
+via IMDW0) while clearing SYSCTL; the loop's pipelined termination test
+re-executes 0x90004 -> P1I = JUMP to the SPI ISR.
+`tools/dsp_spiboot_regress.sh`: both images PASS (P1I correct, verify
+reply 0x0000073E produced by the firmware's own ISR).
+
+ISA/peripheral fixes this round (each PRM/HWR-sourced): Type 18 BOP 3-bit;
+ALU AZ/AN/AC/AV for all fixed ops, float AZ/AN/AV, multiplier MN/MV; FIX
+rounds per MODE1.TRUNC with saturation; PX/PX1/PX2; T15 G=1 uses DAG2;
+secondary register files (SRRFL/H, SRD1L/H, SRD2L/H) incl. via BIT ops;
+Type 13 DO UNTIL; DO loops push/pop the PC stack (PCSTK retargets);
+arithmetic-loop termination at e-4 with pipeline-bubble rule (matches
+PRM short-loop examples); Type 20 push/pop/flush; IDLE resumes after
+RTI incl. inside delay slots; byte-aliased internal RAM for all 4 blocks
+(48-bit at 6(n-B), 32-bit at 4(m-B)); SYSCTL IMDW0-3 latched per
+instruction; SPI slave with DMA (SPIDMAC/IISPI/IMSPI/CSPI/CPSPI, PCI) and
+MSBF bit order; SPORT direction from SPTRAN.
+
+### Parameter-to-DSP proof (fader), record/replay
+`tools/run_rec_fader.sh` records the real ARM stream while OSC moves CH1
+fader 0.75 -> 0.375. `analysis/rec_diff.py`: ARM writes Mix DM 0xC088E
+0.998875 -> 0.0994389 (= X32 law 80f-50 dB, bit-exact). `x32emu
+dsp-replay rec.txt 0 --mark-ms T` boots the core from the RECORDED boot
+stream, applies every value-changing write frame through the DSP's own
+SPI ISR at 16.6 MHz word spacing (read frames + identical rewrites
+skipped, idle gaps compressed: documented replay caveat), sine on all RX
+slots, RMS per TX slot. Verified:
+- DSP memory DM[0xC088E]: 0.998875 (W1) -> 0.0994389 (W2), written by the
+  firmware's ISR; read every block by 0x9074E (gain smoother).
+- DSP working gain DM[0xE0ED3]: 0.99887 -> 0.09999 (smoothed toward the
+  new target) -- the ARM fader changes the DSP's audio math.
+BLOCKER for PCM proof: the smoother runs in SIMD (BIT SET MODE1 PEYEN|
+BDCST1 @0x90747); the PEy lane is not implemented, so odd-index gains
+(e.g. DM[0xE0ED2]) stay 0 and the faded channel never reaches a TX slot.
+Next: implement SIMD (PEx/PEy compute, dual-lane memory moves at I and
+I+1, broadcast loads, ASTATy/STKYy, complementary registers).

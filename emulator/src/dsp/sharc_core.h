@@ -245,6 +245,12 @@ struct SharcCore {
     // DAG post-modify with circular buffering (Ln != 0, MODE1.CBUFEN bit24).
     void post_mod(unsigned i, std::uint32_t delta);
 
+    // Debug read watchpoint: counts reads of one address, remembers PCs.
+    std::uint32_t watch_addr = 0xFFFFFFFFu;
+    mutable std::uint64_t watch_hits = 0;
+    mutable std::unordered_map<std::uint32_t, std::uint64_t> watch_pcs;
+    std::uint32_t cur_pc = 0; // PC of the instruction being executed
+
     std::uint32_t read_dm(std::uint32_t addr) const;
     void write_dm(std::uint32_t addr, std::uint32_t value);
     std::uint64_t read_pm(std::uint32_t addr) const;
