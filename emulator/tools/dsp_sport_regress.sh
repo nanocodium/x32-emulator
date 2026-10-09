@@ -15,15 +15,25 @@ for m in mixdsp_image_48k_2 fxdsp_image_48k_2; do
             split($0, a, "interrupts_taken="); taken = a[2] + 0
         }
         /sport: frames=/ {
-            # SP0A carries PCI -> P6I; other channels must not lose blocks
-            # except SP1B on Mix, which the firmware parks after 2 blocks.
+            # SP0A carries PCI -> P6I. Every active channel must keep pace
+            # with SP0A. (The former "SP1B parks after 2 blocks" exception
+            # was an emulator artifact: a filter-loop PM(I8,M14) store went
+            # wild into CPSP1B because BIT CLR decoded as TGL; see
+            # BRINGUP_NOTES.md.)
             if (match($0, /SP0A=[0-9]+/)) {
                 sp0a = substr($0, RSTART + 5, RLENGTH - 5) + 0
             }
-            parked_ok = ($0 ~ /SP1B=2($| )/) || ($0 !~ /SP1B=/)
+            rest = $0
+            lag = 0
+            while (match(rest, /SP[0-7][AB]=[0-9]+/)) {
+                v = substr(rest, RSTART, RLENGTH)
+                split(v, kv, "=")
+                if (kv[2] + 0 < sp0a) lag = 1
+                rest = substr(rest, RSTART + RLENGTH)
+            }
         }
         END {
-            if (failed || !final || taken < 20 || taken != sp0a || !parked_ok) {
+            if (failed || !final || taken < 20 || taken != sp0a || lag) {
                 print "FAIL: DMA interrupts must continue and all be serviced"
                 exit 1
             }

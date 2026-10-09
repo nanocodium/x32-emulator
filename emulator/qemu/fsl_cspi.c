@@ -1,15 +1,30 @@
 /*
  * Freescale i.MX25 CSPI controller (used by the Behringer X32 firmware).
  *
+ * Register model (i.MX25/i.MX35 CSPI):
+ *   CONREG  bit0 EN, bit1 MODE (master), bit2 XCH (start burst, self-clears),
+ *           bit3 SMC (start immediately on TXDATA write), 16-18 DATARATE
+ *           (ipg_clk / 2^(n+2)), 20-31 BURST_LENGTH-1 (bits per word).
+ *   INTREG  bit0 TEEN, 1 THEN, 2 TFEN, 3 RREN, 4 RHEN, 5 RFEN, 6 ROEN,
+ *           7 TCEN.
+ *   STATREG bit0 TE, 1 TH, 2 TF, 3 RR, 4 RH, 5 RF, 6 RO (W1C),
+ *           7 TC (W1C).
+ *   TESTREG bits[3:0] TXCNT, bits[7:4] RXCNT.
+ *
+ * Transfers take real (virtual) time: each word costs
+ * (BURST_LENGTH bits) / (ipg_clk / 2^(DATARATE+2)). The X32 firmware's
+ * FIQ-driven CSPI1 streaming engine depends on the TC interrupt arriving
+ * after the burst, not instantaneously.
+ *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
+#include "qemu/timer.h"
 #include "hw/irq.h"
 #include "hw/qdev-properties.h"
 #include "migration/vmstate.h"
-#include "hw/qdev-properties.h"
 #include "hw/ssi/fsl_cspi.h"
 
 #define CSPI_RXDATA   0x00
@@ -21,20 +36,137 @@
 #define CSPI_PERIOD   0x18
 #define CSPI_FIFO     0x1C
 
-#define STAT_TX_READY (1u << 1)
-#define STAT_RX_READY (1u << 3)
-#define STAT_TC       (1u << 7)
+#define CON_EN        (1u << 0)
+#define CON_XCH       (1u << 2)
+#define CON_SMC       (1u << 3)
 
-static void cspi_reset_fifos(FslCspiState *s)
+#define ST_TE  (1u << 0)
+#define ST_TH  (1u << 1)
+#define ST_TF  (1u << 2)
+#define ST_RR  (1u << 3)
+#define ST_RH  (1u << 4)
+#define ST_RF  (1u << 5)
+#define ST_RO  (1u << 6)
+#define ST_TC  (1u << 7)
+
+#define CSPI_IPG_CLK_HZ 66500000ull
+
+static uint32_t cspi_stat(FslCspiState *s)
 {
-    s->rx_count = 0;
-    s->busy = false;
+    uint32_t v = 0;
+
+    if (s->tx_count == 0) {
+        v |= ST_TE;
+    }
+    if (s->tx_count <= FSL_CSPI_FIFO_LEN / 2) {
+        v |= ST_TH;
+    }
+    if (s->tx_count >= FSL_CSPI_FIFO_LEN) {
+        v |= ST_TF;
+    }
+    if (s->rx_count > 0) {
+        v |= ST_RR;
+    }
+    if (s->rx_count >= FSL_CSPI_FIFO_LEN / 2) {
+        v |= ST_RH;
+    }
+    if (s->rx_count >= FSL_CSPI_FIFO_LEN) {
+        v |= ST_RF;
+    }
+    if (s->rx_overflow) {
+        v |= ST_RO;
+    }
+    if (s->tc) {
+        v |= ST_TC;
+    }
+    return v;
 }
 
 static void cspi_update_irq(FslCspiState *s)
 {
-    /* RX-ready / TX-empty interrupt wiring is not needed for bring-up. */
-    qemu_set_irq(s->irq, false);
+    qemu_set_irq(s->irq, (cspi_stat(s) & s->intreg & 0xff) != 0);
+}
+
+static void cspi_reset_fifos(FslCspiState *s)
+{
+    s->rx_count = 0;
+    s->tx_count = 0;
+    s->busy = false;
+    if (s->xfer_timer) {
+        timer_del(s->xfer_timer);
+    }
+}
+
+static void cspi_push_rx(FslCspiState *s, uint32_t rx)
+{
+    if (s->rx_count < FSL_CSPI_FIFO_LEN) {
+        s->rx_fifo[s->rx_count++] = rx;
+    } else {
+        s->rx_overflow = true;
+    }
+}
+
+/* Shift one 32-bit word MSB-first over the SSI bus. */
+static void cspi_shift_word(FslCspiState *s, uint32_t val)
+{
+    s->last_tx = val;
+    if (getenv("X32_CSPI_DEBUG")) {
+        fprintf(stderr, "CSPI@%08x tx (ctrl=%08x) %08x\n",
+                (unsigned)s->iomem.addr, s->ctrl, val);
+    }
+    if (!QTAILQ_EMPTY(&BUS(s->spi)->children)) {
+        uint32_t rx = 0;
+        int i;
+        for (i = 3; i >= 0; i--) {
+            rx = (rx << 8) |
+                 (ssi_transfer(s->spi, (val >> (i * 8)) & 0xff) & 0xff);
+        }
+        cspi_push_rx(s, rx);
+    } else if (getenv("X32_CSPI_RX0")) {
+        /* bring-up probe aid only: zero responses on a childless bus */
+        cspi_push_rx(s, 0);
+    }
+}
+
+static uint64_t cspi_word_ns(FslCspiState *s)
+{
+    unsigned rate = (s->ctrl >> 16) & 7;
+    unsigned bits = ((s->ctrl >> 20) & 0xfff) + 1;
+    uint64_t hz = CSPI_IPG_CLK_HZ >> (rate + 2);
+
+    if (!hz) {
+        hz = 1;
+    }
+    return (uint64_t)bits * 1000000000ull / hz;
+}
+
+/* Burst finished: shift the queued words, then raise TC. */
+static void cspi_xfer_done(void *opaque)
+{
+    FslCspiState *s = opaque;
+    unsigned i;
+
+    for (i = 0; i < s->tx_count; i++) {
+        cspi_shift_word(s, s->tx_fifo[i]);
+    }
+    s->tx_count = 0;
+    s->busy = false;
+    s->ctrl &= ~CON_XCH;
+    s->tc = true;
+    cspi_update_irq(s);
+}
+
+static void cspi_start_burst(FslCspiState *s)
+{
+    if (s->busy || s->tx_count == 0 || !(s->ctrl & CON_EN)) {
+        if (!s->tx_count) {
+            s->ctrl &= ~CON_XCH;
+        }
+        return;
+    }
+    s->busy = true;
+    timer_mod(s->xfer_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+              cspi_word_ns(s) * s->tx_count);
 }
 
 static uint64_t fsl_cspi_read(void *opaque, hwaddr offset, unsigned size)
@@ -46,14 +178,11 @@ static uint64_t fsl_cspi_read(void *opaque, hwaddr offset, unsigned size)
     case CSPI_RXDATA:
         if (s->rx_count > 0) {
             v = s->rx_fifo[0];
-            memmove(s->rx_fifo, s->rx_fifo + 1, (s->rx_count - 1) * sizeof(uint32_t));
+            memmove(s->rx_fifo, s->rx_fifo + 1,
+                    (s->rx_count - 1) * sizeof(uint32_t));
             s->rx_count--;
-        } else {
-            v = 0;
+            cspi_update_irq(s);
         }
-        break;
-    case CSPI_TXDATA:
-        v = 0;
         break;
     case CSPI_CTRL:
         v = s->ctrl;
@@ -65,17 +194,15 @@ static uint64_t fsl_cspi_read(void *opaque, hwaddr offset, unsigned size)
         v = s->dmareg;
         break;
     case CSPI_STAT:
-        v = STAT_TX_READY | STAT_TC;
-        if (s->rx_count > 0) {
-            v |= STAT_RX_READY;
-        }
-        v |= s->stat_extra;
+        v = cspi_stat(s);
         break;
     case CSPI_PERIOD:
         v = s->period;
         break;
     case CSPI_FIFO:
-        v = ((uint32_t)s->rx_count << 4);
+        v = ((uint32_t)s->rx_count << 4) | (s->tx_count & 0xf);
+        break;
+    case CSPI_TXDATA:
         break;
     default:
         qemu_log_mask(LOG_UNIMP, "%s: unimplemented read @ 0x%" HWADDR_PRIx
@@ -93,54 +220,52 @@ static void fsl_cspi_write(void *opaque, hwaddr offset, uint64_t value,
 
     switch (offset) {
     case CSPI_TXDATA:
-        s->last_tx = val;
-        if (getenv("X32_CSPI_DEBUG")) {
-            fprintf(stderr, "CSPI@%08x tx (ctrl=%08x) %08x\n",
-                    (unsigned)s->iomem.addr, s->ctrl, val);
-        }
-        /*
-         * Transfer one word. With no slave attached the bus yields nothing;
-         * X32_CSPI_RX0=1 is an explicit bring-up aid that supplies zero
-         * responses so the firmware's next dependency can be observed.
-         */
-        if (!QTAILQ_EMPTY(&BUS(s->spi)->children)) {
-            uint32_t rx = 0;
-            int i;
-            for (i = 3; i >= 0; i--) {
-                rx = (rx << 8) |
-                     (ssi_transfer(s->spi, (val >> (i * 8)) & 0xff) & 0xff);
-            }
-            if (s->rx_count < FSL_CSPI_FIFO_LEN) {
-                s->rx_fifo[s->rx_count++] = rx;
-            }
-        } else if (getenv("X32_CSPI_RX0")) {
-            if (s->rx_count < FSL_CSPI_FIFO_LEN) {
-                s->rx_fifo[s->rx_count++] = 0;
-            }
+        if (s->ctrl & CON_SMC) {
+            /*
+             * SMC: the burst starts as soon as data is written. Shift
+             * synchronously (the firmware's polled boot loader relies on
+             * RXCNT updating immediately).
+             */
+            cspi_shift_word(s, val);
+            s->tc = true;
+        } else if (s->tx_count < FSL_CSPI_FIFO_LEN) {
+            s->tx_fifo[s->tx_count++] = val;
         }
         cspi_update_irq(s);
         break;
-    case CSPI_RXDATA:
-        break;
     case CSPI_CTRL:
         s->ctrl = val;
+        if (val & CON_XCH) {
+            cspi_start_burst(s);
+        }
+        if (!(val & CON_EN)) {
+            cspi_reset_fifos(s);
+        }
+        cspi_update_irq(s);
         break;
     case CSPI_INT:
         s->intreg = val;
+        cspi_update_irq(s);
         break;
     case CSPI_DMA:
         s->dmareg = val;
         break;
     case CSPI_STAT:
-        s->stat_extra &= ~val; /* W1C for status flags */
+        if (val & ST_TC) {
+            s->tc = false;
+        }
+        if (val & ST_RO) {
+            s->rx_overflow = false;
+        }
+        cspi_update_irq(s);
         break;
     case CSPI_PERIOD:
         s->period = val;
         break;
     case CSPI_FIFO:
-        if (val & 1) {
-            cspi_reset_fifos(s);
-        }
+        /* TESTREG: loopback etc. not used by the X32 firmware. */
+        break;
+    case CSPI_RXDATA:
         break;
     default:
         qemu_log_mask(LOG_UNIMP, "%s: unimplemented write @ 0x%" HWADDR_PRIx
@@ -174,6 +299,9 @@ static void fsl_cspi_reset(DeviceState *dev)
     s->stat_extra = 0;
     s->period = 0;
     s->last_tx = 0;
+    s->rx_overflow = false;
+    s->tc = false;
+    qemu_set_irq(s->irq, 0);
 }
 
 static void fsl_cspi_init(Object *obj)
@@ -181,15 +309,17 @@ static void fsl_cspi_init(Object *obj)
     FslCspiState *s = FSL_CSPI(obj);
 
     s->spi = ssi_create_bus(DEVICE(obj), "spi");
-    memory_region_init_io(&s->iomem, obj, &fsl_cspi_ops, s, TYPE_FSL_CSPI, 0x40);
+    memory_region_init_io(&s->iomem, obj, &fsl_cspi_ops, s, TYPE_FSL_CSPI,
+                          0x40);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->iomem);
     sysbus_init_irq(SYS_BUS_DEVICE(s), &s->irq);
+    s->xfer_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, cspi_xfer_done, s);
 }
 
 static const VMStateDescription vmstate_fsl_cspi = {
     .name = TYPE_FSL_CSPI,
-    .version_id = 1,
-    .minimum_version_id = 1,
+    .version_id = 2,
+    .minimum_version_id = 2,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32(ctrl, FslCspiState),
         VMSTATE_UINT32(intreg, FslCspiState),
@@ -199,6 +329,12 @@ static const VMStateDescription vmstate_fsl_cspi = {
         VMSTATE_UINT32(last_tx, FslCspiState),
         VMSTATE_UINT32_ARRAY(rx_fifo, FslCspiState, FSL_CSPI_FIFO_LEN),
         VMSTATE_UINT32(rx_count, FslCspiState),
+        VMSTATE_UINT32_ARRAY(tx_fifo, FslCspiState, FSL_CSPI_FIFO_LEN),
+        VMSTATE_UINT32(tx_count, FslCspiState),
+        VMSTATE_BOOL(rx_overflow, FslCspiState),
+        VMSTATE_BOOL(tc, FslCspiState),
+        VMSTATE_BOOL(busy, FslCspiState),
+        VMSTATE_TIMER_PTR(xfer_timer, FslCspiState),
         VMSTATE_END_OF_LIST()
     }
 };
@@ -212,7 +348,6 @@ static void fsl_cspi_class_init(ObjectClass *klass, void *data)
     DeviceClass *dc = DEVICE_CLASS(klass);
 
     device_class_set_props(dc, fsl_cspi_properties);
-
     device_class_set_legacy_reset(dc, fsl_cspi_reset);
     dc->vmsd = &vmstate_fsl_cspi;
 }

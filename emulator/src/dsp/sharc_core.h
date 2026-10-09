@@ -34,6 +34,17 @@ struct SharcCore {
     std::uint32_t mreg[16] = {};
     std::uint32_t lreg[16] = {};
     std::uint32_t breg[16] = {};
+    // Secondary (alternate) register sets selected by MODE1 SRRFL (bit10,
+    // R0-7), SRRFH (bit7, R8-15), SRD1L (bit4, DAG1 I/M/L/B 0-3), SRD1H
+    // (bit3, 4-7), SRD2L (bit6, 8-11), SRD2H (bit5, 12-15). Inactive sets
+    // are held here; a MODE1 change swaps the affected groups.
+    std::uint64_t alt_r[16] = {};
+    std::uint32_t alt_i[16] = {}, alt_m[16] = {}, alt_l[16] = {},
+                  alt_b[16] = {};
+    void set_mode1(std::uint32_t v);
+    // PX bus-exchange register: PX2 = bits 63-32, PX1 = bits 31-0.
+    // 48-bit memory <-> PX bits 63-16; data register <-> PX bits 63-24.
+    std::uint64_t px = 0;
     std::uint32_t ustat[4] = {};
     std::uint32_t mode1 = 0;
     std::uint32_t mode2 = 0;
@@ -55,7 +66,35 @@ struct SharcCore {
         std::uint32_t start = 0;
         std::uint32_t end = 0;
         std::uint32_t count = 0;
+        int cond = -1; // >=0: Type 13 DO UNTIL <cond> (not counter-based)
+        // Index of this loop's start address on the PC stack. The loop-back
+        // target is read from the PC stack (PRM: DO pushes the start on the
+        // PC stack), so PCSTK writes retarget it, as the boot kernel does.
+        std::size_t pcs = 0;
     };
+    // Delayed-branch state saved when an interrupt is taken from IDLE in a
+    // delay slot; RTI restores it so the branch completes afterwards.
+    struct DelayCtx {
+        unsigned slots = 0;
+        std::uint32_t target = 0;
+    };
+    std::vector<DelayCtx> delay_stack;
+    // Status stack (Type 20 PUSH/POP STS): MODE1 and ASTAT.
+    struct StatusCtx {
+        std::uint32_t mode1 = 0;
+        std::uint32_t astat = 0;
+    };
+    std::vector<StatusCtx> status_stack;
+    // ASTAT after each of the last 8 executed instructions. Arithmetic
+    // (non-LCE) DO UNTIL loops decide termination from the flags after the
+    // instruction executed four before the loop's last instruction (PRM:
+    // 5-stage pipeline, test at e-4 while e is fetched).
+    std::uint32_t astat_ring[8] = {};
+    // Index of the first instruction after the last pipeline flush (taken
+    // non-delayed branch, RTS/RTI, interrupt entry). If the loop-end
+    // instruction is fetched fewer than 4 instructions after a flush, the
+    // e-4 execute slot is a bubble and no termination test occurs.
+    std::uint64_t flush_step = 0;
     std::vector<Loop> loops;
     bool idle = false;
     // Delayed branch (DB): two delay-slot instructions execute first.
@@ -130,11 +169,64 @@ struct SharcCore {
     // writes TXSPI responses. Feed words via spi_feed (master clocks a
     // word in); firmware TXSPI writes accumulate in spi_tx.
     bool spi_log = false;
-    std::deque<std::uint32_t> spi_rx;
-    std::uint32_t spi_last_rx = 0;
+    mutable std::deque<std::uint32_t> spi_rx;
+    mutable std::uint32_t spi_last_rx = 0;
     std::vector<std::uint32_t> spi_tx;
-    void spi_feed(std::uint32_t word);
+    // Clock one 32-bit word in from the SPI master. `wire` is the word as
+    // shifted MSB-first by the master; with SPICTL.MSBF=0 the slave
+    // assembles it LSB-first (bit-reversed). Returns the word the slave
+    // shifted out on MISO (wire order). With SPIDMAC DMA enabled the word
+    // goes to IISPI (P1I on completion if INTEN); otherwise core mode.
+    std::uint32_t spi_feed(std::uint32_t wire);
     std::uint32_t spi_stat() const;
+    bool spi_tx_full = false;
+    std::uint32_t spi_txshift = 0; // last word loaded for transmission
+    std::uint64_t spi_words = 0;
+    // Put the core in SPI-slave boot reset state (boot ROM): empty memory,
+    // SPICTL=0x4D22, SPIDMAC=7, IISPI=0x98000, IMSPI=1, CSPI=0x180, P1I
+    // unmasked, IDLE at the reset vector awaiting the kernel DMA.
+    void boot_reset_spi_slave();
+
+    // Internal RAM (PRM ch.7 "Mixing 32-Bit Words and 48-Bit Words"): each
+    // block k (base B = 0x80000 + k*0x20000) is one byte-addressed array.
+    // Normal-word address a is a 48-bit word at bytes 6(a-B) for
+    // instruction fetches and combined-PX transfers, and a 32-bit word at
+    // bytes 4(a-B) for ordinary data accesses. Evidence: the SPI boot kernel
+    // DMAs 384 normal words to 0x98000 to load 256 instructions at 0x90000,
+    // and the ARM verifies the IVT by reading 0x9800C/D (expects 0x73E).
+    // pm[] / dm[] are coherent decoded caches of the two views.
+    static constexpr std::uint32_t kRamBase = 0x80000;
+    static constexpr std::uint32_t kBlockWords = 0x20000;   // normal words
+    static constexpr std::uint32_t kBlockBytes = kBlockWords * 4;
+    std::vector<std::uint8_t> ram; // 4 blocks
+    static bool in_ram(std::uint32_t a) {
+        return a >= kRamBase && a < kRamBase + 4 * kBlockWords;
+    }
+    static std::uint32_t block_base(std::uint32_t a) {
+        return kRamBase + ((a - kRamBase) / kBlockWords) * kBlockWords;
+    }
+    static bool in_ram48(std::uint32_t a) {
+        return in_ram(a) && (a - block_base(a)) * 6 + 6 <= kBlockBytes;
+    }
+    // SYSCTL (0x30024) IMDW0-3 (bits 9-12): when set, ordinary data
+    // accesses to that block are 3-column (40-bit, bits 47-8) instead of
+    // 32-bit. Latched at the end of each instruction (an IOP write takes
+    // effect after the instruction that issues it; the boot kernel's
+    // handoff relies on a PM write and a SYSCTL write in one instruction).
+    std::uint32_t imdw = 0; // bit k = IMDWk in effect
+    bool wide_data(std::uint32_t a) const {
+        return in_ram(a) && ((imdw >> ((a - kRamBase) / kBlockWords)) & 1) &&
+               in_ram48(a);
+    }
+    void ram_write48(std::uint32_t n, std::uint64_t w);
+    void ram_write32(std::uint32_t m, std::uint32_t v);
+    // 48-bit data access helpers.
+    std::uint64_t read48(std::uint32_t addr) const { return pm[addr]; }
+    void write48(std::uint32_t addr, std::uint64_t w);
+    // Width-aware data moves for a universal register (handles PX/PX1/
+    // PX2 alignment and 48-bit vs 32-bit address ranges).
+    void mem_store_ureg(bool pm_bus, std::uint32_t addr, unsigned ureg);
+    void mem_load_ureg(bool pm_bus, std::uint32_t addr, unsigned ureg);
     static std::uint32_t sport_base(unsigned n);
     static std::uint32_t sport_dma_base(unsigned n, unsigned ch);
     static unsigned sport_vector(unsigned n);

@@ -43,6 +43,14 @@ struct FslCspiState {
     unsigned rx_count;
     uint32_t last_tx;
     bool busy;
+    uint8_t cspi_index;
+
+    /* Transmit FIFO + timed burst (XCH-started or SMC immediate). */
+    uint32_t tx_fifo[FSL_CSPI_FIFO_LEN];
+    unsigned tx_count;
+    bool rx_overflow;   /* STAT.RO */
+    bool tc;            /* STAT.TC (W1C) */
+    QEMUTimer *xfer_timer;
 };
 
 #endif

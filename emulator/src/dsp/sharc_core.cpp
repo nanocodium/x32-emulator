@@ -40,10 +40,23 @@ void SharcCore::reset() {
     for (auto& v : lreg) v = 0;
     for (auto& v : breg) v = 0;
     for (auto& v : ustat) v = 0;
+    for (auto& v : alt_r) v = 0;
+    for (auto& v : alt_i) v = 0;
+    for (auto& v : alt_m) v = 0;
+    for (auto& v : alt_l) v = 0;
+    for (auto& v : alt_b) v = 0;
+    px = 0;
+    ram.assign(4 * kBlockBytes, 0);
     mode1 = mode2 = astat = 0;
     pc = 0;
     pcstack.clear();
     loops.clear();
+    delay_stack.clear();
+    status_stack.clear();
+    delay_slots = 0;
+    flush_step = 0;
+    imdw = 0;
+    for (auto& v : astat_ring) v = 0;
     idle = false;
     steps = 0;
     unsupported = 0;
@@ -51,6 +64,11 @@ void SharcCore::reset() {
         for (auto& d : sp) d = SportDma{};
     frames = 0;
     sport_irqs = 0;
+    spi_rx.clear();
+    spi_tx.clear();
+    spi_tx_full = false;
+    spi_txshift = 0;
+    spi_words = 0;
 }
 
 bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
@@ -64,9 +82,12 @@ bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
         }
         if (seg.word_bytes == 6 && seg.data_size) {
             for (std::uint32_t i = 0; i < seg.count; ++i) {
-                is_code[seg.address + i] = true;
-                pm[seg.address + i] = x32::ldr::sharc_decode_instruction(
+                const std::uint32_t a = seg.address + i;
+                is_code[a] = true;
+                const std::uint64_t w = x32::ldr::sharc_decode_instruction(
                     raw.data() + seg.data_offset + i * 6);
+                if (in_ram48(a)) ram_write48(a, w);
+                else pm[a] = w;
             }
         } else if (seg.data_size) {
             for (std::uint32_t i = 0; i < seg.count; ++i) {
@@ -76,7 +97,9 @@ bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
                              raw[seg.data_offset + i * seg.word_bytes + b])
                          << (8 * b);
                 }
-                dm[seg.address + i] = v;
+                const std::uint32_t a = seg.address + i;
+                if (in_ram(a)) ram_write32(a, v);
+                else dm[a] = v;
             }
         }
     }
@@ -86,6 +109,22 @@ bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
 
 std::uint32_t SharcCore::read_dm(std::uint32_t addr) const {
     if (prof_rd) ++(*prof_rd)[addr >> 6];
+    if (addr == 0x1002) return spi_stat();          // SPISTAT
+    if (addr == 0x1004) {                           // RXSPI (read clears)
+        if (!spi_rx.empty()) {
+            spi_last_rx = spi_rx.front();
+            spi_rx.pop_front();
+        }
+        if (spi_log)
+            std::fprintf(stderr, "[spi] RXSPI => %08x\n", spi_last_rx);
+        return spi_last_rx;
+    }
+    if (wide_data(addr)) return static_cast<std::uint32_t>(pm[addr] >> 16);
+    if (addr == 0x1084) {                           // SPIDMAC + status
+        std::uint32_t v = dm[0x1084] & 0x1FF;
+        if ((dm[0x1084] & 1) && dm[0x1082]) v |= 1u << 15; // SPIDMAS
+        return v;
+    }
     if (addr < kMemWords) return dm[addr];
     const auto it = ext_dm.find(addr);
     return it == ext_dm.end() ? 0 : it->second;
@@ -94,6 +133,14 @@ std::uint32_t SharcCore::read_dm(std::uint32_t addr) const {
 void SharcCore::write_dm(std::uint32_t addr, std::uint32_t value) {
     if (prof_wr) ++(*prof_wr)[addr >> 6];
     if (addr < kMemWords) {
+        if (wide_data(addr)) { // 40-bit data, left-justified (bits 47-8)
+            ram_write48(addr, static_cast<std::uint64_t>(value) << 16);
+            return;
+        }
+        if (in_ram(addr)) {
+            ram_write32(addr, value);
+            return;
+        }
         dm[addr] = value;
         if (addr < 0x80000) iop_write(addr, value);
         return;
@@ -101,16 +148,180 @@ void SharcCore::write_dm(std::uint32_t addr, std::uint32_t value) {
     ext_dm[addr] = value;
 }
 
-void SharcCore::spi_feed(std::uint32_t word) {
-    spi_rx.push_back(word);
-    if (spi_rx.size() > 1024) spi_rx.pop_front(); // ROVF: keep newest
-    raise_interrupt(12); // P1I/SPII latched when RXSPI full (TIMOD=00)
+// ---------------------------------------------------------------------------
+// Block 0 byte-aliased RAM (48-bit and 32-bit views of the same storage)
+
+void SharcCore::ram_write48(std::uint32_t n, std::uint64_t w) {
+    const std::uint32_t base = block_base(n);
+    const std::uint32_t boff = (n - base) * 6;
+    if (boff + 6 > kBlockBytes) return;
+    std::uint8_t* blk = ram.data() + (base - kRamBase) * 4;
+    for (unsigned k = 0; k < 6; ++k)
+        blk[boff + k] = static_cast<std::uint8_t>(w >> (8 * k));
+    pm[n] = w & 0xFFFFFFFFFFFFull;
+    for (std::uint32_t q = boff / 4; q <= (boff + 5) / 4; ++q) {
+        std::uint32_t v = 0;
+        for (unsigned k = 0; k < 4; ++k)
+            v |= static_cast<std::uint32_t>(blk[q * 4 + k]) << (8 * k);
+        dm[base + q] = v;
+    }
+}
+
+void SharcCore::ram_write32(std::uint32_t m, std::uint32_t v) {
+    const std::uint32_t base = block_base(m);
+    const std::uint32_t boff = (m - base) * 4;
+    std::uint8_t* blk = ram.data() + (base - kRamBase) * 4;
+    for (unsigned k = 0; k < 4; ++k)
+        blk[boff + k] = static_cast<std::uint8_t>(v >> (8 * k));
+    dm[m] = v;
+    for (std::uint32_t q = boff / 6; q <= (boff + 3) / 6; ++q) {
+        if (q * 6 + 6 > kBlockBytes) break;
+        std::uint64_t w = 0;
+        for (unsigned k = 0; k < 6; ++k)
+            w |= static_cast<std::uint64_t>(blk[q * 6 + k]) << (8 * k);
+        pm[base + q] = w;
+    }
+}
+
+void SharcCore::write48(std::uint32_t addr, std::uint64_t w) {
+    w &= 0xFFFFFFFFFFFFull;
+    if (in_ram48(addr)) ram_write48(addr, w);
+    else if (addr < kMemWords) pm[addr] = w;
+}
+
+// Store/load a universal register. Combined PX transfers are 48-bit
+// (PX bits 63-16, PRM Fig 2-3); everything else is a 32-bit data access.
+void SharcCore::mem_store_ureg(bool pm_bus, std::uint32_t addr,
+                               unsigned ureg) {
+    if (ureg == 0x6B) {
+        write48(addr, px >> 16);
+        return;
+    }
+    const std::uint64_t v = get_ureg(ureg);
+    if (pm_bus) write_pm(addr, v & 0xFFFFFFFFull);
+    else write_dm(addr, static_cast<std::uint32_t>(v));
+}
+
+void SharcCore::mem_load_ureg(bool pm_bus, std::uint32_t addr,
+                              unsigned ureg) {
+    if (ureg == 0x6B) {
+        px = (addr < kMemWords ? read48(addr) : 0) << 16;
+        return;
+    }
+    const std::uint64_t v = pm_bus ? (read_pm(addr) & 0xFFFFFFFFull)
+                                   : read_dm(addr);
+    set_ureg(ureg, v);
+}
+
+// MODE1 write: swap register groups whose secondary-select bit toggled.
+void SharcCore::set_mode1(std::uint32_t v) {
+    const std::uint32_t ch = mode1 ^ v;
+    auto swap_r = [&](unsigned lo) {
+        for (unsigned i = lo; i < lo + 8; ++i) std::swap(r[i], alt_r[i]);
+    };
+    auto swap_dag = [&](unsigned lo) {
+        for (unsigned i = lo; i < lo + 4; ++i) {
+            std::swap(ireg[i], alt_i[i]);
+            std::swap(mreg[i], alt_m[i]);
+            std::swap(lreg[i], alt_l[i]);
+            std::swap(breg[i], alt_b[i]);
+        }
+    };
+    if (ch & (1u << 10)) swap_r(0);   // SRRFL
+    if (ch & (1u << 7)) swap_r(8);    // SRRFH
+    if (ch & (1u << 4)) swap_dag(0);  // SRD1L
+    if (ch & (1u << 3)) swap_dag(4);  // SRD1H
+    if (ch & (1u << 6)) swap_dag(8);  // SRD2L
+    if (ch & (1u << 5)) swap_dag(12); // SRD2H
+    mode1 = v;
+}
+
+// ---------------------------------------------------------------------------
+// SPI slave (ADSP-2137x HWR ch.12/17): SPICTL 0x1000, SPIFLG 0x1001,
+// SPISTAT 0x1002, TXSPI 0x1003, RXSPI 0x1004, IISPI 0x1080, IMSPI 0x1081,
+// CSPI 0x1082, CPSPI 0x1083, SPIDMAC 0x1084.
+
+namespace {
+std::uint32_t bitrev32(std::uint32_t v) {
+    std::uint32_t r = 0;
+    for (int i = 0; i < 32; ++i) {
+        r = (r << 1) | (v & 1);
+        v >>= 1;
+    }
+    return r;
+}
+} // namespace
+
+std::uint32_t SharcCore::spi_feed(std::uint32_t wire) {
+    const std::uint32_t spictl = dm[0x1000];
+    const bool msbf = spictl & (1u << 9);
+    const std::uint32_t word = msbf ? wire : bitrev32(wire);
+    ++spi_words;
+    // Slave transmit: the word in the shift register goes out while this
+    // word comes in. SENDZ (bit2): send zeros when TXSPI is empty, else
+    // resend the last word.
+    std::uint32_t out;
+    if (spi_tx_full) {
+        out = spi_txshift;
+        spi_tx_full = false;
+    } else {
+        out = (spictl & (1u << 2)) ? 0 : spi_txshift;
+    }
+    const std::uint32_t out_wire = msbf ? out : bitrev32(out);
+
+    std::uint32_t& spidmac = dm[0x1084];
+    if ((spidmac & 1) && (spidmac & 2) && dm[0x1082]) { // SPIDEN|SPIRCV
+        const std::uint32_t ii = dm[0x1080];
+        write_dm(ii, word);
+        dm[0x1080] = ii + dm[0x1081];
+        if (--dm[0x1082] == 0) {
+            if (spidmac & (1u << 4) && (dm[0x1083] & 0x7FFFF)) {
+                // chained: load next TCB {CP, C, IM, II} (CP -> II word)
+                const std::uint32_t a = dm[0x1083] & 0x7FFFF;
+                const std::uint32_t base = a | 0x80000;
+                dm[0x1080] = dm[base];
+                dm[0x1081] = dm[base - 1];
+                dm[0x1082] = dm[base - 2];
+                const bool pci = dm[0x1083] & (1u << 19);
+                dm[0x1083] = dm[base - 3];
+                if (pci) raise_interrupt(12);
+            } else if (spidmac & (1u << 2)) { // INTEN
+                raise_interrupt(12);
+            }
+        }
+        if (spi_log) {
+            std::fprintf(stderr, "[spi] DMA %08x -> %05x (left %u)\n", word,
+                         ii, dm[0x1082]);
+        }
+        return out_wire;
+    }
+    // Core mode: RXSPI receives; TIMOD=00 latches the SPI interrupt.
+    if (spictl & (1u << 14)) { // SPIEN
+        spi_rx.push_back(word);
+        if (spi_rx.size() > 2) spi_rx.pop_front(); // RXSPI + shift: ROVF
+        if ((spictl & 3) == 0) raise_interrupt(12);
+    }
+    return out_wire;
 }
 
 std::uint32_t SharcCore::spi_stat() const {
     std::uint32_t v = 0;
     if (!spi_rx.empty()) v |= (1u << 0) | (1u << 5); // SPIF + RXS
-    return v; // TXS=0 (empty), no error flags
+    if (spi_tx_full) v |= 1u << 3;                    // TXS
+    return v;
+}
+
+void SharcCore::boot_reset_spi_slave() {
+    reset();
+    dm[0x1000] = 0x4D22;     // SPICTL slave boot settings (Table 17-10)
+    dm[0x1084] = 0x7;        // SPIDMAC: enable, receive, int on completion
+    dm[0x1080] = 0x98000;    // IISPI: IVT start, 32-bit view of block 0
+    dm[0x1081] = 1;          // IMSPI
+    dm[0x1082] = 0x180;      // CSPI: 384 x 32-bit = 256 instructions
+    imask = 1u << 12;        // P1I unmasked at reset for the boot peripheral
+    mode1 = 1u << 12;        // IRPTEN
+    pc = 0x90004;            // reset vector, idle until the kernel is in
+    idle = true;
 }
 
 void SharcCore::post_mod(unsigned i, std::uint32_t delta) {
@@ -208,6 +419,21 @@ void SharcCore::sport_update(unsigned n) {
 }
 
 void SharcCore::iop_write(std::uint32_t addr, std::uint32_t value) {
+    if (addr == 0x1003) { // TXSPI: load the slave's next outgoing word
+        spi_txshift = value;
+        spi_tx_full = true;
+        spi_tx.push_back(value);
+        if (spi_log)
+            std::fprintf(stderr, "[spi] TXSPI <= %08x (%zu total)\n", value,
+                         spi_tx.size());
+        return;
+    }
+    if (addr == 0x1000 && (value & (3u << 18))) { // TXFLSH / RXFLSH
+        if (value & (1u << 18)) spi_tx_full = false;
+        if (value & (1u << 19)) spi_rx.clear();
+        dm[0x1000] = value & ~(3u << 18);
+        return;
+    }
     for (unsigned n = 0; n < 8; ++n) {
         const std::uint32_t base = sport_base(n);
         if (addr == base + (n & 1)) {
@@ -306,12 +532,19 @@ void SharcCore::sport_frame() {
 // PM-bus *data* accesses. Internal RAM is unified: 32-bit normal-word data
 // addressed over the PM bus is the same storage as over the DM bus, so only
 // addresses inside 48-bit instruction segments use the pm[] array.
+// PM-bus data accesses use the same normal-word data view as the DM bus
+// (32-bit); only instruction fetches and combined-PX moves are 48-bit.
 std::uint64_t SharcCore::read_pm(std::uint32_t addr) const {
+    if (in_ram(addr)) return read_dm(addr);
     if (addr < kMemWords && is_code[addr]) return pm[addr];
     return read_dm(addr);
 }
 
 void SharcCore::write_pm(std::uint32_t addr, std::uint64_t value) {
+    if (in_ram(addr)) {
+        write_dm(addr, static_cast<std::uint32_t>(value));
+        return;
+    }
     if (addr < kMemWords && is_code[addr]) {
         pm[addr] = value;
         return;
@@ -364,6 +597,11 @@ std::uint64_t SharcCore::get_ureg(unsigned code) const {
         case 6: return loops.empty() ? 0 : loops.back().end;
         case 7: return loops.empty() ? 0 : loops.back().count;
         case 8: return loops.empty() ? 0 : loops.back().count;
+        // PX to a 32-bit/data-register destination: upper bits (PX2);
+        // 48-bit memory stores use mem_store_ureg's combined handling.
+        case 0xB: return px >> 32;
+        case 0xC: return px & 0xFFFFFFFFull;
+        case 0xD: return px >> 32;
         default: return 0;
         }
     case 7:
@@ -402,12 +640,31 @@ void SharcCore::set_ureg(unsigned code, std::uint64_t value) {
         ireg[idx] = static_cast<std::uint32_t>(value);
         break;
     case 5: s[idx] = value; break;
-    case 6: break; // read-only specials (PC etc.)
+    case 6:
+        switch (idx) {
+        case 4: // PCSTK: write replaces the top of the PC stack
+            if (pcstack.empty())
+                pcstack.push_back(static_cast<std::uint32_t>(value));
+            else
+                pcstack.back() = static_cast<std::uint32_t>(value);
+            break;
+        case 0xB: // PX from a 32-bit / data-register source (bits 63-32)
+            px = (value & 0xFFFFFFFFull) << 32;
+            break;
+        case 0xC: // PX1
+            px = (px & 0xFFFFFFFF00000000ull) | (value & 0xFFFFFFFFull);
+            break;
+        case 0xD: // PX2
+            px = (px & 0xFFFFFFFFull) | ((value & 0xFFFFFFFFull) << 32);
+            break;
+        default: break; // PC etc. are read-only
+        }
+        break;
     case 7:
         switch (idx) {
         case 0: ustat[0] = static_cast<std::uint32_t>(value); break;
         case 1: ustat[1] = static_cast<std::uint32_t>(value); break;
-        case 2: mode1 = static_cast<std::uint32_t>(value); break;
+        case 2: set_mode1(static_cast<std::uint32_t>(value)); break;
         case 4: mode2 = static_cast<std::uint32_t>(value); break;
         case 3: mmask = static_cast<std::uint32_t>(value); break;
         case 5: flags = static_cast<std::uint32_t>(value); break;
@@ -492,18 +749,38 @@ bool SharcCore::compute_impl(std::uint64_t inst, std::string* desc) {
     const std::uint32_t y32 = static_cast<std::uint32_t>(r[ry]);
     char b[160];
     auto set_r = [&](std::uint64_t v) { r[rn] = v & 0xFFFFFFFFFFull; };
-    auto alu_flags = [&](std::uint32_t v) {
-        astat &= ~0x07u;
+    // ASTAT: AZ bit0, AV bit1, AN bit2, AC bit3 (PRM ch.3 ALU status).
+    // Every fixed-point ALU op sets AZ/AN; logic/pass ops clear AV/AC.
+    auto alu_flags = [&](std::uint32_t v, bool ac = false, bool av = false) {
+        astat &= ~0x0Fu;
         if (v == 0) astat |= 0x01;                    // AZ
+        if (av) astat |= 0x02;                        // AV
         if (v & 0x80000000u) astat |= 0x04;           // AN
+        if (ac) astat |= 0x08;                        // AC
+    };
+    // x + y + c with carry-out / signed overflow
+    auto add_flags = [&](std::uint32_t x, std::uint32_t y, std::uint32_t c) {
+        const std::uint64_t w = static_cast<std::uint64_t>(x) + y + c;
+        const std::uint32_t v = static_cast<std::uint32_t>(w);
+        alu_flags(v, (w >> 32) != 0, (((x ^ v) & (y ^ v)) >> 31) != 0);
+        return v;
     };
     float fx = 0.0f, fy = 0.0f;
     std::memcpy(&fx, &x32, 4);
     std::memcpy(&fy, &y32, 4);
+    // Float ALU status: AZ (zero), AN (negative), AV (overflow to inf);
+    // AC cleared.
+    auto fflags = [&](float v) {
+        astat &= ~0x0Fu;
+        if (v == 0.0f) astat |= 0x01;
+        if (std::isinf(v)) astat |= 0x02;
+        if (std::signbit(v) && v != 0.0f) astat |= 0x04;
+    };
     auto set_f = [&](float v) {
         std::uint32_t u;
         std::memcpy(&u, &v, 4);
         set_r(u);
+        fflags(v);
     };
 
     if (cu >= 6) {
@@ -669,8 +946,14 @@ bool SharcCore::compute_impl(std::uint64_t inst, std::string* desc) {
 
     if (cu == 1) {
         // ---- Multiplier (Tables 12-5/12-6) ----
-        if (op == 0x30) { // Fn = Fx*Fy
-            set_f(fx * fy);
+        if (op == 0x30) { // Fn = Fx*Fy: sets MN (bit6) / MV (bit7), not AZ
+            const float p = fx * fy;
+            std::uint32_t u;
+            std::memcpy(&u, &p, 4);
+            set_r(u);
+            astat &= ~((1u << 6) | (1u << 7));
+            if (std::signbit(p) && p != 0.0f) astat |= 1u << 6;
+            if (std::isinf(p)) astat |= 1u << 7;
             std::snprintf(b, sizeof(b), "F%u = F%u * F%u", rn, rx, ry);
             if (desc) *desc = b;
             return true;
@@ -974,60 +1257,61 @@ bool SharcCore::compute_impl(std::uint64_t inst, std::string* desc) {
                           eq ? "eq" : "ne");
             break;
         }
-        case 0x01: set_r(x32 + y32); alu_flags(x32 + y32);
+        case 0x01: set_r(add_flags(x32, y32, 0));
             std::snprintf(b, sizeof(b), "R%u = R%u + R%u", rn, rx, ry); break;
-        case 0x02: { const std::uint32_t v = x32 - y32; set_r(v);
-            alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = R%u - R%u", rn, rx, ry); break; }
-        case 0x05: { const std::uint32_t v = x32 + y32 +
-                        ((astat & 0x08) ? 1u : 0u);
-            set_r(v); alu_flags(v);
+        case 0x02: // x - y = x + ~y + 1 (AC = no borrow)
+            set_r(add_flags(x32, ~y32, 1));
+            std::snprintf(b, sizeof(b), "R%u = R%u - R%u", rn, rx, ry); break;
+        case 0x05:
+            set_r(add_flags(x32, y32, (astat & 0x08) ? 1u : 0u));
             std::snprintf(b, sizeof(b), "R%u = R%u + R%u + CI", rn, rx, ry);
-            break; }
-        case 0x06: { const std::uint32_t v = x32 - y32 +
-                        ((astat & 0x08) ? 0u : 0xFFFFFFFFu);
-            set_r(v); alu_flags(v);
+            break;
+        case 0x06: // x - y + CI - 1 = x + ~y + CI
+            set_r(add_flags(x32, ~y32, (astat & 0x08) ? 1u : 0u));
             std::snprintf(b, sizeof(b), "R%u = R%u - R%u + CI - 1", rn, rx,
-                          ry); break; }
-        case 0x09: { const std::uint32_t v = (x32 + y32) >> 1; set_r(v);
-            alu_flags(v);
+                          ry); break;
+        case 0x09: { const std::uint64_t w =
+                         static_cast<std::uint64_t>(x32) + y32;
+            const std::uint32_t v = static_cast<std::uint32_t>(w >> 1);
+            set_r(v); alu_flags(v, (w >> 32) != 0);
             std::snprintf(b, sizeof(b), "R%u = (R%u + R%u)/2", rn, rx, ry);
             break; }
-        case 0x21: set_r(x32);
+        case 0x21: set_r(x32); alu_flags(x32);
             std::snprintf(b, sizeof(b), "R%u = PASS R%u", rn, rx); break;
-        case 0x22: { const std::uint32_t v = 0u - x32; set_r(v);
-            alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = -R%u", rn, rx); break; }
-        case 0x25: { const std::uint32_t v = x32 + ((astat & 0x08) ? 1u : 0u);
-            set_r(v); alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = R%u + CI", rn, rx); break; }
-        case 0x26: { const std::uint32_t v = x32 + ((astat & 0x08) ? 0u : 0xFFFFFFFFu);
-            set_r(v); alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = R%u + CI - 1", rn, rx); break; }
-        case 0x29: { const std::uint32_t v = x32 + 1; set_r(v); alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = R%u + 1", rn, rx); break; }
-        case 0x2A: { const std::uint32_t v = x32 - 1; set_r(v); alu_flags(v);
-            std::snprintf(b, sizeof(b), "R%u = R%u - 1", rn, rx); break; }
+        case 0x22: set_r(add_flags(~x32, 0, 1)); // -x = ~x + 1
+            std::snprintf(b, sizeof(b), "R%u = -R%u", rn, rx); break;
+        case 0x25:
+            set_r(add_flags(x32, 0, (astat & 0x08) ? 1u : 0u));
+            std::snprintf(b, sizeof(b), "R%u = R%u + CI", rn, rx); break;
+        case 0x26: // x + CI - 1
+            set_r(add_flags(x32, 0xFFFFFFFFu, (astat & 0x08) ? 1u : 0u));
+            std::snprintf(b, sizeof(b), "R%u = R%u + CI - 1", rn, rx); break;
+        case 0x29: set_r(add_flags(x32, 1, 0));
+            std::snprintf(b, sizeof(b), "R%u = R%u + 1", rn, rx); break;
+        case 0x2A: set_r(add_flags(x32, 0xFFFFFFFFu, 0));
+            std::snprintf(b, sizeof(b), "R%u = R%u - 1", rn, rx); break;
         case 0x30: { const std::int32_t v = static_cast<std::int32_t>(x32);
             const std::uint32_t a = v < 0 ? 0u - x32 : x32;
-            set_r(a); alu_flags(a);
+            set_r(a); alu_flags(a, false, x32 == 0x80000000u);
             std::snprintf(b, sizeof(b), "R%u = ABS R%u", rn, rx); break; }
-        case 0x40: set_r(x32 & y32);
+        case 0x40: set_r(x32 & y32); alu_flags(x32 & y32);
             std::snprintf(b, sizeof(b), "R%u = R%u AND R%u", rn, rx, ry); break;
-        case 0x41: set_r(x32 | y32);
+        case 0x41: set_r(x32 | y32); alu_flags(x32 | y32);
             std::snprintf(b, sizeof(b), "R%u = R%u OR R%u", rn, rx, ry); break;
-        case 0x42: set_r(x32 ^ y32);
+        case 0x42: set_r(x32 ^ y32); alu_flags(x32 ^ y32);
             std::snprintf(b, sizeof(b), "R%u = R%u XOR R%u", rn, rx, ry); break;
-        case 0x43: set_r(~x32);
+        case 0x43: set_r(~x32); alu_flags(~x32);
             std::snprintf(b, sizeof(b), "R%u = NOT R%u", rn, rx); break;
-        case 0x61: set_r(static_cast<std::int32_t>(x32) <
-                         static_cast<std::int32_t>(y32) ? x32 : y32);
+        case 0x61: { const std::uint32_t v = static_cast<std::int32_t>(x32) <
+                         static_cast<std::int32_t>(y32) ? x32 : y32;
+            set_r(v); alu_flags(v);
             std::snprintf(b, sizeof(b), "R%u = MIN(R%u,R%u)", rn, rx, ry);
-            break;
-        case 0x62: set_r(static_cast<std::int32_t>(x32) >
-                         static_cast<std::int32_t>(y32) ? x32 : y32);
+            break; }
+        case 0x62: { const std::uint32_t v = static_cast<std::int32_t>(x32) >
+                         static_cast<std::int32_t>(y32) ? x32 : y32;
+            set_r(v); alu_flags(v);
             std::snprintf(b, sizeof(b), "R%u = MAX(R%u,R%u)", rn, rx, ry);
-            break;
+            break; }
         default: {
             // The stock images use shifter-table opcode values in ALU-CU
             // words (CU bits appear unreliable on this core revision);
@@ -1177,9 +1461,17 @@ bool SharcCore::compute_impl(std::uint64_t inst, std::string* desc) {
         std::snprintf(b, sizeof(b), "F%u = MIN(F%u,F%u)", rn, rx, ry); break;
     case 0xE2: set_f(fx > fy ? fx : fy);
         std::snprintf(b, sizeof(b), "F%u = MAX(F%u,F%u)", rn, rx, ry); break;
-    case 0xC9: { // Rn = FIX Fx
-        const std::uint32_t v = static_cast<std::uint32_t>(fx);
+    case 0xC9: { // Rn = FIX Fx: round-to-nearest unless MODE1.TRUNC (bit 5)
+        const double d = static_cast<double>(fx);
+        const double q = (mode1 & (1u << 5)) ? std::floor(d)
+                                             : std::nearbyint(d);
+        const bool ovf = q > 2147483647.0 || q < -2147483648.0;
+        const double c = q > 2147483647.0 ? 2147483647.0
+                       : q < -2147483648.0 ? -2147483648.0 : q;
+        const std::uint32_t v =
+            static_cast<std::uint32_t>(static_cast<std::int32_t>(c));
         set_r(v);
+        alu_flags(v, false, ovf);
         std::snprintf(b, sizeof(b), "R%u = FIX F%u", rn, rx); break; }
     case 0xCA: // Fn = FLOAT Rx
         set_f(static_cast<float>(static_cast<std::int32_t>(x32)));
@@ -1547,7 +1839,10 @@ void SharcCore::raise_interrupt(unsigned vec) {
 
 bool SharcCore::check_interrupts(std::string* trace) {
     if (irq_depth > 0 || !(mode1 & (1u << 12))) return false; // IRPTEN
-    if (delay_slots) return false; // not inside branch delay slots
+    // Not serviced inside branch delay slots, except while IDLE (the SPI
+    // boot kernel idles in the delay slot of its final JUMP (DB)); the
+    // pending branch is saved and resumes after RTI.
+    if (delay_slots && !idle) return false;
     for (unsigned vec = 0; vec < 32; ++vec) {
         const int lb = lirptl_bit(vec);
         bool pending;
@@ -1560,7 +1855,10 @@ bool SharcCore::check_interrupts(std::string* trace) {
         }
         if (!pending) continue;
         pcstack.push_back(pc);
+        delay_stack.push_back({delay_slots, delay_target});
+        delay_slots = 0;
         pc = 0x90000 + vec * 4;
+        flush_step = steps; // interrupt entry flushes the pipeline
         ++irq_depth;
         ++interrupts_taken;
         idle = false;
@@ -1609,26 +1907,67 @@ SharcCore::Result SharcCore::step(std::string* trace) {
     const bool at_loop_end = !loops.empty() && pc_now == loops.back().end;
     Loop* loop = at_loop_end ? &loops.back() : nullptr;
 
-    auto advance = [&]() {
-        if (loop) {
-            if (loop->count > 1) {
-                --loop->count;
-                pc = loop->start;
+    // Pop the innermost loop and its PC-stack start entry.
+    auto pop_loop = [&]() {
+        if (loops.empty()) return;
+        const std::size_t idx = loops.back().pcs;
+        if (pcstack.size() > idx) pcstack.resize(idx);
+        loops.pop_back();
+    };
+    // Loop-back target: the start address held on the PC stack.
+    auto loop_start = [&](const Loop& l) {
+        return l.pcs < pcstack.size() ? pcstack[l.pcs] : l.start;
+    };
+    // Loop-end decision after executing the end instruction.
+    auto loop_tail = [&]() {
+        if (loop->cond >= 0) {
+            // Pipelined test: flags as left by the instruction executed
+            // four before this (end) instruction.
+            bool term;
+            if (steps < flush_step + 4) {
+                term = false; // e-4 slot was a pipeline bubble: no test
+            } else if (steps >= 4) {
+                const std::uint32_t saved = astat;
+                astat = astat_ring[(steps - 4) & 7];
+                term = cond_true(static_cast<unsigned>(loop->cond));
+                astat = saved;
             } else {
-                loops.pop_back();
-                pc = pc_now + 1;
+                term = cond_true(static_cast<unsigned>(loop->cond));
             }
+            if (spi_log) {
+                std::fprintf(stderr,
+                             "[loop] cond-loop end %06x cond=%02x term=%d "
+                             "astat(e-4)=%08x astat=%08x R12=%llx\n",
+                             pc_now, loop->cond, term ? 1 : 0,
+                             steps >= 4 ? astat_ring[(steps - 4) & 7] : 0,
+                             astat, static_cast<unsigned long long>(r[12]));
+            }
+            if (term) {
+                pop_loop();
+                pc = pc_now + 1;
+            } else {
+                pc = loop_start(*loop);
+            }
+        } else if (loop->count > 1) {
+            --loop->count;
+            pc = loop_start(*loop);
         } else {
-            ++pc;
+            pop_loop();
+            pc = pc_now + 1;
         }
+    };
+    auto advance = [&]() {
+        if (loop) loop_tail();
+        else ++pc;
     };
     // Take a branch. DB: the next two instructions run first (return
     // address for a delayed call is pc+3). LA: abort (pop) current loop.
     // CI: clear current interrupt (JUMP (CI) turns ISR into normal code).
     bool new_delay = false;
+    bool restored_delay = false;
     auto branch = [&](std::uint32_t target, bool call, bool db, bool la,
                       bool ci) {
-        if (la && !loops.empty()) loops.pop_back();
+        if (la && !loops.empty()) pop_loop();
         if (ci && irq_depth > 0) --irq_depth;
         if (db) {
             if (call) pcstack.push_back(pc_now + 3);
@@ -1638,6 +1977,7 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         } else {
             if (call) pcstack.push_back(pc_now + 1);
             pc = target;
+            flush_step = steps + 1; // non-delayed branch flushes the pipe
         }
     };
 
@@ -1645,9 +1985,11 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         switch (sub5) {
         case 0x00: // NOP / IDLE
             if ((inst >> 39) & 1) {
-                idle = true;
+                // IDLE completes; the core then waits for an interrupt and
+                // resumes at the next instruction after the ISR's RTI.
                 describe("idle");
-                result = Result::idle;
+                advance();
+                idle = true;
             } else {
                 describe("nop");
                 advance();
@@ -1662,7 +2004,9 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             break;
         }
         case 0x14: { // system register bit manipulation (Type 18)
-            const unsigned bop = static_cast<unsigned>((inst >> 36) & 0xF);
+            // PRM Type 18a: BOP is 3 bits (39-37): 000 SET, 001 CLR,
+            // 010 TGL, 100 TST, 101 XOR; SREG 35-32.
+            const unsigned bop = static_cast<unsigned>((inst >> 37) & 7);
             const unsigned sreg = static_cast<unsigned>((inst >> 32) & 0xF);
             const std::uint32_t data = static_cast<std::uint32_t>(inst);
             std::uint32_t* reg = nullptr;
@@ -1687,15 +2031,20 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             default: break;
             }
             if (reg) cur = *reg;
+            // MODE1 changes go through set_mode1 (secondary-register swap).
+            auto put = [&](std::uint32_t v) {
+                if (reg == &mode1) set_mode1(v);
+                else if (reg) *reg = v;
+            };
             switch (bop) {
-            case 0: if (reg) *reg = cur | data; break;   // SET
-            case 1: if (reg) *reg = cur & ~data; break;  // CLR
-            case 2: if (reg) *reg = cur ^ data; break;   // TGL
-            case 3: // TST -> BTF (ASTAT bit 13)
+            case 0: put(cur | data); break;   // SET
+            case 1: put(cur & ~data); break;  // CLR
+            case 2: put(cur ^ data); break;   // TGL
+            case 4: // TST -> BTF (ASTAT bit 18): all selected bits set
                 if (reg && (cur & data) == data) astat |= 1u << 18;
                 else astat &= ~(1u << 18);
                 break;
-            case 4: // XOR -> BTF if equal
+            case 5: // XOR -> BTF if equal
                 if (reg && cur == data) astat |= 1u << 18;
                 else astat &= ~(1u << 18);
                 break;
@@ -1797,7 +2146,9 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             if (count == 0) {
                 pc = end + 1; // zero-trip loop: skip body
             } else {
-                loops.push_back({pc_now + 1, end, count});
+                pcstack.push_back(pc_now + 1);
+                loops.push_back({pc_now + 1, end, count, -1,
+                                 pcstack.size() - 1});
                 ++pc;
             }
             std::snprintf(buf, sizeof(buf),
@@ -1812,10 +2163,66 @@ SharcCore::Result SharcCore::step(std::string* trace) {
                 static_cast<std::uint32_t>((inst >> 24) & 0xFFFF);
             const std::int32_t rel = sign_extend(inst & 0xFFFFFF, 24);
             const std::uint32_t end = pc_now + rel;
-            loops.push_back({pc_now + 1, end, count ? count : 1});
+            pcstack.push_back(pc_now + 1);
+            loops.push_back({pc_now + 1, end, count ? count : 1, -1,
+                             pcstack.size() - 1});
             std::snprintf(buf, sizeof(buf),
                           "%06x: %012llx  do x%u until %06x", pc_now,
                           static_cast<unsigned long long>(inst), count, end);
+            ++pc;
+            break;
+        }
+        case 0x17: { // Type 20: PUSH/POP LOOP, STS, PCSTK; FLUSH CACHE
+            // LPU 39 | LPO 38 | SPU 37 | SPO 36 | PPU 35 | PPO 34 | FC 33
+            const unsigned f = static_cast<unsigned>((inst >> 33) & 0x7F);
+            std::string what;
+            if (f & (1u << 6)) { // LPU: push loop stack (count/end), start
+                loops.push_back({pc_now + 1, 0, 0, -1, pcstack.size()});
+                what += " push-loop";
+            }
+            if (f & (1u << 5)) { // LPO
+                if (!loops.empty()) loops.pop_back();
+                what += " pop-loop";
+            }
+            if (f & (1u << 4)) { // SPU
+                status_stack.push_back({mode1, astat});
+                what += " push-sts";
+            }
+            if (f & (1u << 3)) { // SPO
+                if (!status_stack.empty()) {
+                    const StatusCtx sc = status_stack.back();
+                    status_stack.pop_back();
+                    set_mode1(sc.mode1);
+                    astat = sc.astat;
+                }
+                what += " pop-sts";
+            }
+            if (f & (1u << 2)) { // PPU: push PCSTK (value set separately)
+                pcstack.push_back(0);
+                what += " push-pc";
+            }
+            if (f & (1u << 1)) { // PPO
+                if (!pcstack.empty()) pcstack.pop_back();
+                what += " pop-pc";
+            }
+            if (f & 1u) what += " flush-cache"; // no instruction cache model
+            std::snprintf(buf, sizeof(buf), "%06x: %012llx  T20%s", pc_now,
+                          static_cast<unsigned long long>(inst),
+                          what.c_str());
+            advance();
+            break;
+        }
+        case 0x0E: { // Type 13a: DO <reladdr24> UNTIL termination
+            const unsigned term = static_cast<unsigned>((inst >> 33) & 0x1F);
+            const std::int32_t rel = sign_extend(inst & 0xFFFFFF, 24);
+            const std::uint32_t end = pc_now + rel;
+            pcstack.push_back(pc_now + 1);
+            loops.push_back({pc_now + 1, end, 0, static_cast<int>(term),
+                             pcstack.size() - 1});
+            std::snprintf(buf, sizeof(buf),
+                          "%06x: %012llx  do until cond=0x%02x end %06x",
+                          pc_now, static_cast<unsigned long long>(inst),
+                          term, end);
             ++pc;
             break;
         }
@@ -1858,6 +2265,16 @@ SharcCore::Result SharcCore::step(std::string* trace) {
                           j ? " (db)" : "", target, do_compute ? " | " : "",
                           c.c_str());
             branch(target, false, j, false, false);
+            if (sub5 == 0x0B && !delay_stack.empty()) {
+                // resume a delayed branch interrupted while idling
+                const DelayCtx dc = delay_stack.back();
+                delay_stack.pop_back();
+                if (dc.slots && !j) {
+                    delay_slots = dc.slots;
+                    delay_target = dc.target;
+                    restored_delay = true;
+                }
+            }
             break;
         }
         case 0x08:
@@ -1926,15 +2343,9 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             } else {
                 pc = pc_now + 1;
             }
-            if (loop) { // a branch as the loop's last instruction
-                if (pc == pc_now + 1 && !new_delay) {
-                    if (loop->count > 1) {
-                        --loop->count;
-                        pc = loop->start;
-                    } else {
-                        loops.pop_back();
-                    }
-                }
+            if (loop && !loops.empty() && &loops.back() == loop) {
+                // a non-taken branch as the loop's last instruction
+                if (pc == pc_now + 1 && !new_delay) loop_tail();
             }
             break;
         }
@@ -1949,17 +2360,7 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             const std::uint32_t addr = static_cast<std::uint32_t>(inst);
             if (d) {
                 const std::uint64_t val = get_ureg(ureg);
-                if (g) write_pm(addr, val & 0xFFFFFFFFFFFFull);
-                else write_dm(addr, static_cast<std::uint32_t>(val));
-                if (!g && addr == 0x1003) { // TXSPI: capture slave response
-                    spi_tx.push_back(static_cast<std::uint32_t>(val));
-                    if (spi_log) {
-                        std::fprintf(stderr,
-                                     "[spi] TXSPI <= %08x (pc %06x, %zu total)\n",
-                                     static_cast<std::uint32_t>(val), pc_now,
-                                     spi_tx.size());
-                    }
-                }
+                mem_store_ureg(g, addr, ureg);
                 std::snprintf(buf, sizeof(buf),
                               "%06x: %012llx  %s = %s (0x%08x) val=0x%llx "
                               "[g=%u l=%u]",
@@ -1967,25 +2368,9 @@ SharcCore::Result SharcCore::step(std::string* trace) {
                               g ? "PM" : "DM", ureg_name(ureg).c_str(), addr,
                               static_cast<unsigned long long>(val), g, l);
             } else {
-                std::uint64_t val;
-                if (!g && addr == 0x1002) {
-                    val = spi_stat(); // SPISTAT
-                } else if (!g && addr == 0x1004) { // RXSPI: shift register
-                    if (!spi_rx.empty()) {
-                        spi_last_rx = spi_rx.front();
-                        spi_rx.pop_front();
-                    }
-                    val = spi_last_rx;
-                    if (spi_log) {
-                        std::fprintf(stderr,
-                                     "[spi] RXSPI => %08x (pc %06x, %zu left)\n",
-                                     static_cast<std::uint32_t>(val), pc_now,
-                                     spi_rx.size());
-                    }
-                } else {
-                    val = g ? (read_pm(addr) & 0xFFFFFFFFull) : read_dm(addr);
-                }
-                set_ureg(ureg, val);
+                mem_load_ureg(g, addr, ureg);
+                const std::uint64_t val =
+                    ureg == 0x6B ? px : get_ureg(ureg);
                 std::snprintf(buf, sizeof(buf),
                               "%06x: %012llx  %s = %s(0x%08x) = 0x%llx [g=%u l=%u]",
                               pc_now, static_cast<unsigned long long>(inst),
@@ -2007,15 +2392,15 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         const unsigned d = static_cast<unsigned>((inst >> 40) & 1);
         const unsigned ureg = static_cast<unsigned>((inst >> 32) & 0x7F);
         const std::uint32_t off = static_cast<std::uint32_t>(inst);
-        const std::uint32_t addr = ireg[i] + off;
+        // G=1 (PM bus) addresses through DAG2 (I8-I15).
+        const std::uint32_t addr = ireg[i + (g ? 8 : 0)] + off;
         std::uint64_t val;
         if (d) {
-            val = get_ureg(ureg);
-            if (g) write_pm(addr, val & 0xFFFFFFFFFFFFull);
-            else write_dm(addr, static_cast<std::uint32_t>(val));
+            val = ureg == 0x6B ? px : get_ureg(ureg);
+            mem_store_ureg(g, addr, ureg);
         } else {
-            val = g ? (read_pm(addr) & 0xFFFFFFFFull) : read_dm(addr);
-            set_ureg(ureg, val);
+            mem_load_ureg(g, addr, ureg);
+            val = ureg == 0x6B ? px : get_ureg(ureg);
         }
         std::snprintf(buf, sizeof(buf),
                       "%06x: %012llx  %s(I%u%+d) %s %s=0x%llx", pc_now,
@@ -2222,14 +2607,27 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             const unsigned ma = m + (g ? 8 : 0);
             const std::uint32_t addr =
                 u_bit ? ireg[ia] : ireg[ia] + mreg[ma];
+            // PX and 48-bit (block 0 PM-range) addresses need width-aware
+            // moves; the store reads the register before the compute and
+            // the load lands after it.
+            const bool special = ureg == 0x6B;
             std::uint64_t val = 0;
-            if (d) val = get_ureg(ureg);
-            else val = g ? (read_pm(addr) & 0xFFFFFFFFull) : read_dm(addr);
+            if (d) {
+                val = ureg == 0x6B ? px : get_ureg(ureg);
+                if (special) mem_store_ureg(g, addr, ureg);
+            } else if (!special) {
+                val = g ? (read_pm(addr) & 0xFFFFFFFFull) : read_dm(addr);
+            }
             std::string c;
             const bool cok = compute(inst, &c);
             if (d) {
-                if (g) write_pm(addr, val & 0xFFFFFFFFFFFFull);
-                else write_dm(addr, static_cast<std::uint32_t>(val));
+                if (!special) {
+                    if (g) write_pm(addr, val & 0xFFFFFFFFFFFFull);
+                    else write_dm(addr, static_cast<std::uint32_t>(val));
+                }
+            } else if (special) {
+                mem_load_ureg(g, addr, ureg);
+                val = ureg == 0x6B ? px : get_ureg(ureg);
             } else {
                 set_ureg(ureg, val);
             }
@@ -2266,9 +2664,13 @@ SharcCore::Result SharcCore::step(std::string* trace) {
     if (result == Result::ok) {
         if (new_delay) {
             delay_slots = 2;
+        } else if (restored_delay) {
+            // slots resume on the next instruction
         } else if (delay_slots && --delay_slots == 0) {
             pc = delay_target;
         }
+        astat_ring[steps & 7] = astat;
+        imdw = (dm[0x30024] >> 9) & 0xF; // SYSCTL IMDW0-3, latched
         ++steps;
     }
     if (result == Result::unsupported) ++unsupported;

@@ -541,13 +541,32 @@ int cmd_dsp_run(int argc, char** argv) {
         x32::ldr::build_memory_map(bs, &segs, nullptr);
 
         x32::dsp::SharcCore core;
-        if (!core.load(segs, image, &err)) {
+        // --spi-boot: real SPI-slave boot from reset. The core starts in
+        // the boot-ROM state (empty RAM, SPI DMA armed for the 256-word
+        // kernel) and the raw LDR file is clocked in word by word exactly
+        // as the ARM sends it (MSB-first wire word = bitrev32(file LE word),
+        // verified 12694/12694 against captured CSPI1 traffic).
+        const bool spi_boot = has_flag(argc, argv, "--spi-boot");
+        std::vector<std::uint32_t> boot_wire;
+        if (spi_boot) {
+            core.boot_reset_spi_slave();
+            for (std::size_t i = 0; i + 4 <= image.size(); i += 4) {
+                std::uint32_t w = 0;
+                for (int b = 0; b < 4; ++b)
+                    w |= static_cast<std::uint32_t>(image[i + b]) << (8 * b);
+                std::uint32_t rev = 0;
+                for (int k = 0; k < 32; ++k) rev |= ((w >> k) & 1u) << (31 - k);
+                boot_wire.push_back(rev);
+            }
+        } else if (!core.load(segs, image, &err)) {
             std::fprintf(stderr, "%s: load failed: %s\n", path.c_str(),
                          err.c_str());
             continue;
         }
         core.skip_unknown = skip_unknown;
-        if (entry_arg) {
+        if (spi_boot) {
+            // pc/idle set by boot_reset_spi_slave
+        } else if (entry_arg) {
             core.pc = static_cast<std::uint32_t>(
                 std::strtoul(entry_arg, nullptr, 0));
         } else {
@@ -597,9 +616,31 @@ int cmd_dsp_run(int argc, char** argv) {
             }
         }
         const char* sfe_arg = arg_value(argc, argv, "--spi-feed-every");
-        const std::uint64_t feed_every =
+        std::uint64_t feed_every =
             sfe_arg ? std::strtoull(sfe_arg, nullptr, 0) : 1000;
         std::size_t feed_idx = 0;
+        if (spi_boot) {
+            // the boot stream goes first, then any --spi-feed words
+            spi_feed.insert(spi_feed.begin(), boot_wire.begin(),
+                            boot_wire.end());
+            // ARM boot sender: CSPI1 CONREG 0x01F4003B -> DATARATE 4 ->
+            // 66.5 MHz / 2^6 = 1.039 MHz; a 32-bit word takes 30.8 us =
+            // ~8190 cycles of the 266 MHz SHARC. No DSP flow control.
+            if (!sfe_arg) feed_every = 8190;
+        }
+        // --spi-handshake: after the image, send the ARM's verification
+        // frame (FEDCBA98 0009800C 00000002 0 0 0) and report replies.
+        const bool spi_hs = has_flag(argc, argv, "--spi-handshake");
+        const std::size_t hs_at = spi_feed.size();
+        if (spi_hs) {
+            const std::uint32_t hs[6] = {0xFEDCBA98u, 0x0009800Cu, 2u,
+                                         0u, 0u, 0u};
+            spi_feed.insert(spi_feed.end(), hs, hs + 6);
+        }
+        std::vector<std::uint32_t> spi_replies;
+        std::uint64_t feed_gap = 0; // extra idle steps before the handshake
+        if (const char* g = arg_value(argc, argv, "--spi-hs-delay"))
+            feed_gap = std::strtoull(g, nullptr, 0);
         // Audio probe: --rx-tone feeds a 1 kHz sine (-12 dBFS, 32-bit
         // left-justified signed) on every receive slot; transmit words are
         // tallied per SPORT/channel/slot (nonzero count and peak).
@@ -683,7 +724,14 @@ int cmd_dsp_run(int argc, char** argv) {
             }
             if (feed_every && feed_idx < spi_feed.size() &&
                 ran % feed_every == 0) {
-                core.spi_feed(spi_feed[feed_idx++]);
+                if (feed_idx == hs_at && feed_gap) {
+                    --feed_gap; // let the booted program run first
+                } else {
+                    const std::uint32_t rep =
+                        core.spi_feed(spi_feed[feed_idx]);
+                    if (feed_idx >= hs_at) spi_replies.push_back(rep);
+                    ++feed_idx;
+                }
             }
             if (sample_steps && ran && ran % sample_steps == 0) {
                 core.sport_frame();
@@ -701,6 +749,7 @@ int cmd_dsp_run(int argc, char** argv) {
             std::string line;
             auto r = core.step(&line);
             ++ran;
+            if (r == x32::dsp::SharcCore::Result::idle) continue; // waiting
             if (tr || r != x32::dsp::SharcCore::Result::ok) {
                 std::printf("  %-96s%s\n", line.c_str(),
                             r == x32::dsp::SharcCore::Result::ok ? "" : " <<");
@@ -728,6 +777,43 @@ int cmd_dsp_run(int argc, char** argv) {
                     "interrupts_taken=%llu\n",
                     core.mode1, core.imask, core.lrptl, core.irptl,
                     static_cast<unsigned long long>(core.interrupts_taken));
+        if (spi_boot || spi_hs) {
+            std::printf("  spi: words_in=%llu fed=%zu/%zu idle=%d\n",
+                        static_cast<unsigned long long>(core.spi_words),
+                        feed_idx, spi_feed.size(), core.idle ? 1 : 0);
+            std::printf("  IVT P1I @0x90030: %012llx %012llx  P6I @0x90044: "
+                        "%012llx  reset @0x90004: %012llx %012llx\n",
+                        static_cast<unsigned long long>(core.pm[0x90030]),
+                        static_cast<unsigned long long>(core.pm[0x90031]),
+                        static_cast<unsigned long long>(core.pm[0x90044]),
+                        static_cast<unsigned long long>(core.pm[0x90004]),
+                        static_cast<unsigned long long>(core.pm[0x90005]));
+            if (!spi_replies.empty()) {
+                std::printf("  handshake replies (wire order):");
+                for (auto v : spi_replies) std::printf(" %08x", v);
+                std::printf("\n");
+            }
+            // Compare against the statically parsed LDR image.
+            x32::dsp::SharcCore ref;
+            if (ref.load(segs, image, &err)) {
+                std::size_t pm_diff = 0, dm_diff = 0, first_pm = 0,
+                            first_dm = 0;
+                for (std::uint32_t a = 0x90000; a < 0x100000; ++a) {
+                    if (ref.is_code[a] && ref.pm[a] != core.pm[a]) {
+                        if (!pm_diff++) first_pm = a;
+                    }
+                }
+                for (std::uint32_t a = 0x98000; a < 0x100000; ++a) {
+                    if (ref.dm[a] != core.dm[a]) {
+                        if (!dm_diff++) first_dm = a;
+                    }
+                }
+                std::printf("  vs static LDR image: code words differing=%zu"
+                            " (first %05zx)  data words differing=%zu (first "
+                            "%05zx)\n",
+                            pm_diff, first_pm, dm_diff, first_dm);
+            }
+        }
         if (sample_steps) {
             std::printf("  sport: frames=%llu irqs=%llu blocks:",
                         static_cast<unsigned long long>(core.frames),
