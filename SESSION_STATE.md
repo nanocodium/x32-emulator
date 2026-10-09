@@ -37,7 +37,7 @@ Docs of record: `emulator/BRINGUP_NOTES.md`, `emulator/EMULATION_STATUS.md`.
 - Real SHARC SPI-slave boot works for both images (`dsp_spiboot_regress.sh`).
 - Fader proof chain: OSC → ARM → CSPI1 (DM 0xC088E 0.998875→0.0994389,
   bit-exact X32 law) → DSP ISR writes DM → DSP smoother 0.99887→0.09999.
-- NEXT: implement SIMD (PEy lane) in `src/dsp/sharc_core.cpp`; then rerun
+- SIMD DONE (PEy lane updates odd gains). NEXT: find why outputs don't follow the fader (multitone probe shows harmonic, nonlinear spectra): check TDM sample format / FLOAT-FIX scaling, MRF vs MRB split, 40-bit floats. Rerun
   `x32emu dsp-replay emulator/run4/rec_fader.txt 0 --mark-ms 70000` and
   expect an output TX slot to drop ~20 dB. Then live QEMU<->DSP co-sim.
 - 3 earlier conclusions retracted (dormant chain, SP1B parking, SP4A

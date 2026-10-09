@@ -818,3 +818,26 @@ BDCST1 @0x90747); the PEy lane is not implemented, so odd-index gains
 (e.g. DM[0xE0ED2]) stay 0 and the faded channel never reaches a TX slot.
 Next: implement SIMD (PEx/PEy compute, dual-lane memory moves at I and
 I+1, broadcast loads, ASTATy/STKYy, complementary registers).
+
+### SIMD (PEx/PEy) implemented -- 2026-10-08
+MODE1.PEYEN executes every compute on both PEs via a lane swap (R<->S,
+ASTATx<->ASTATy, STKYx<->STKYy, MRF<->MSF); per-lane conditions; dreg
+moves (T1/T3/T4/T6a/T14) move the complement at address+1, broadcast
+loads (BDCST1 for I1, BDCST9 for I9) use the same address; one DAG
+post-modify; T5 complements dreg->dreg moves; T17 loads both. Also fixed:
+Type 2/6b now honor COND (bits 37-33; were always executed); multiplier
+RND family (0x18-0x1F). Evidence: the Mix gain smoother's PEy lane now
+updates odd gains (DM[0xE0ED2] 0 -> 1.2589, tracking DM[0xC088D]); all
+regressions pass with zero unsupported instructions.
+
+### Audio output status (NOT yet validated)
+With correct SPORT directions + SIMD, Mix TX SPORT4/6 carry signal, but no
+output follows the CH1 fader, and a 64-tone routing probe (`dsp-replay
+--multitone`, input k = 200(k+1) Hz) shows harmonic-series spectra (e.g.
+SP4B slot3: 800 Hz at -3.9 dBFS plus odd harmonics) -- not linear mixing.
+SP6 slots are input-independent full-scale constants (markers).
+Open hypotheses, to test next: (1) TDM sample format the firmware expects
+(24-bit left-justified vs full 32-bit) and its FLOAT/FIX scaling;
+(2) remaining numeric gaps (40-bit extended float, MRF/MRB modeled as one
+accumulator, SAT/flags of multiplier); (3) which TX slot is the post-
+fader main bus (FPGA routing unknown); (4) internally generated signals.

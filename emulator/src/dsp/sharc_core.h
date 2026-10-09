@@ -59,6 +59,15 @@ struct SharcCore {
     // Multiplier result (MRF high 40 bits modeled as the high 32).
     std::uint64_t mrf = 0;
     std::uint32_t mrb = 0;
+    // PEy (SIMD) status and multiplier results.
+    std::uint32_t astaty = 0;
+    std::uint32_t stkyy = 0;
+    std::uint64_t msf = 0;
+    std::uint32_t msb = 0;
+    // SIMD (MODE1.PEYEN, bit 21): run an operation on PEy by swapping the
+    // PEx and PEy register files / status (R<->S, ASTATx<->ASTATy, ...).
+    void swap_lanes();
+    bool simd() const { return (mode1 >> 21) & 1; }
 
     std::uint32_t pc = 0;
     std::vector<std::uint32_t> pcstack;

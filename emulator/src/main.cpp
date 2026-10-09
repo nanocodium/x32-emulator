@@ -1061,6 +1061,9 @@ int cmd_dsp_replay(int argc, char** argv) {
         core.watch_addr = static_cast<std::uint32_t>(std::strtoul(wa, nullptr, 16));
     struct Probe {
         double freq = 1000.0;
+        int only_n = -1, only_ch = -1, only_slot = -1; // --rx-only n,A|B,slot
+        bool multitone = false; // --multitone: input k gets 200*(k+1) Hz
+        std::vector<float> cap[8][2][16];
         bool measure = false;
         double sumsq[8][2][16] = {};
         std::uint64_t n[8][2][16] = {};
@@ -1068,10 +1071,33 @@ int cmd_dsp_replay(int argc, char** argv) {
     static Probe pr;
     pr = Probe{};
     pr.freq = freq;
+    if (const char* ro = arg_value(argc, argv, "--rx-only")) {
+        unsigned n = 0, sl = 0;
+        char ch = 'A';
+        if (std::sscanf(ro, "%u,%c,%u", &n, &ch, &sl) == 3) {
+            pr.only_n = static_cast<int>(n);
+            pr.only_ch = (ch == 'B' || ch == 'b') ? 1 : 0;
+            pr.only_slot = static_cast<int>(sl);
+        }
+    }
+    pr.multitone = has_flag(argc, argv, "--multitone");
     core.io_ctx = &pr;
-    core.rx_source = [](void* ctx, unsigned, unsigned, unsigned,
+    core.rx_source = [](void* ctx, unsigned n, unsigned ch, unsigned slot,
                         std::uint64_t frame) -> std::uint32_t {
         auto* p = static_cast<Probe*>(ctx);
+        if (p->multitone) {
+            // RX SPORTs are numbered by order; input index k (0..127)
+            const unsigned k = (n * 2 + ch) * 8 + (slot & 7);
+            const double f = 200.0 * (k + 1);
+            const double v = 0.02 * std::sin(2.0 * 3.14159265358979 * f *
+                                             static_cast<double>(frame) / 48000.0);
+            return static_cast<std::uint32_t>(static_cast<std::int32_t>(v * 2147483647.0));
+        }
+        if (p->only_n >= 0 &&
+            (static_cast<int>(n) != p->only_n ||
+             static_cast<int>(ch) != p->only_ch ||
+             static_cast<int>(slot) != p->only_slot))
+            return 0;
         const double v = 0.25 * std::sin(2.0 * 3.14159265358979 * p->freq *
                                          static_cast<double>(frame) / 48000.0);
         return static_cast<std::uint32_t>(static_cast<std::int32_t>(v * 2147483647.0));
@@ -1083,6 +1109,7 @@ int cmd_dsp_replay(int argc, char** argv) {
         const double s = static_cast<std::int32_t>(value) / 2147483648.0;
         p->sumsq[n][ch][slot] += s * s;
         ++p->n[n][ch][slot];
+        if (p->multitone) p->cap[n][ch][slot].push_back(static_cast<float>(s));
     };
 
     std::uint64_t ran = 0;
@@ -1163,6 +1190,7 @@ int cmd_dsp_replay(int argc, char** argv) {
     Probe w1 = pr;
     for (auto& a : pr.sumsq) for (auto& b : a) for (auto& c : b) c = 0;
     for (auto& a : pr.n) for (auto& b : a) for (auto& c : b) c = 0;
+    for (auto& a : pr.cap) for (auto& b : a) for (auto& c : b) c.clear();
     apply(phase_b);
     run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
     pr.measure = true;
@@ -1181,6 +1209,41 @@ int cmd_dsp_replay(int argc, char** argv) {
                 ran / kCclk, static_cast<unsigned long long>(ran),
                 static_cast<unsigned long long>(core.interrupts_taken),
                 static_cast<unsigned long long>(core.unsupported));
+    if (pr.multitone) {
+        // Goertzel amplitude of input k's tone in an output capture.
+        auto tone_db = [](const std::vector<float>& x, double f) {
+            if (x.size() < 64) return -999.0;
+            const double w = 2.0 * 3.14159265358979 * f / 48000.0;
+            const double cw = 2.0 * std::cos(w);
+            double s1 = 0, s2 = 0;
+            for (float v : x) { const double s0 = v + cw * s1 - s2; s2 = s1; s1 = s0; }
+            const double pw = s1 * s1 + s2 * s2 - cw * s1 * s2;
+            const double amp = 2.0 * std::sqrt(std::max(pw, 0.0)) / x.size();
+            return amp > 0 ? 20.0 * std::log10(amp) : -999.0;
+        };
+        std::printf("multitone routing (input k = 200*(k+1) Hz at -33.98 dBFS; "
+                    "k = (rxSPORT*2+ch)*8+slot):\n");
+        for (unsigned n = 0; n < 8; ++n)
+            for (unsigned ch = 0; ch < 2; ++ch)
+                for (unsigned sl = 0; sl < 16; ++sl) {
+                    const auto& a = w1.cap[n][ch][sl];
+                    const auto& b = pr.cap[n][ch][sl];
+                    if (a.empty() && b.empty()) continue;
+                    std::string line;
+                    for (unsigned k = 0; k < 64; ++k) {
+                        const double f = 200.0 * (k + 1);
+                        const double d1 = tone_db(a, f), d2 = tone_db(b, f);
+                        if (d1 < -70 && d2 < -70) continue;
+                        char t[96];
+                        std::snprintf(t, sizeof(t), " in%u:%.1f->%.1f(%+.1f)", k,
+                                      d1, d2, d2 - d1);
+                        line += t;
+                    }
+                    if (!line.empty())
+                        std::printf("  out SP%u%c slot%u:%s\n", n, ch ? 'B' : 'A',
+                                    sl, line.c_str());
+                }
+    }
     std::printf("TX slots with signal (input: %.0f Hz sine, -12.04 dBFS on all RX slots):\n", freq);
     for (unsigned n = 0; n < 8; ++n)
         for (unsigned ch = 0; ch < 2; ++ch)

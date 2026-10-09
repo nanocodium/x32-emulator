@@ -46,6 +46,9 @@ void SharcCore::reset() {
     for (auto& v : alt_l) v = 0;
     for (auto& v : alt_b) v = 0;
     px = 0;
+    astaty = stkyy = 0;
+    msf = 0;
+    msb = 0;
     ram.assign(4 * kBlockBytes, 0);
     mode1 = mode2 = astat = 0;
     pc = 0;
@@ -215,6 +218,14 @@ void SharcCore::mem_load_ureg(bool pm_bus, std::uint32_t addr,
     const std::uint64_t v = pm_bus ? (read_pm(addr) & 0xFFFFFFFFull)
                                    : read_dm(addr);
     set_ureg(ureg, v);
+}
+
+void SharcCore::swap_lanes() {
+    for (unsigned i = 0; i < 16; ++i) std::swap(r[i], s[i]);
+    std::swap(astat, astaty);
+    std::swap(stky, stkyy);
+    std::swap(mrf, msf);
+    std::swap(mrb, msb);
 }
 
 // MODE1 write: swap register groups whose secondary-select bit toggled.
@@ -618,8 +629,9 @@ std::uint64_t SharcCore::get_ureg(unsigned code) const {
         case 3: return mmask;
         case 5: return flags;
         case 6: return astat;
-        case 7: return astat; // ASTATy (SIMD, mirrored for now)
-        case 8: case 9: return stky;
+        case 7: return astaty;
+        case 8: return stky;
+        case 9: return stkyy;
         case 0xA: return irptl;
         case 0xB: return imask;
         case 0xC: return imaskp;
@@ -674,7 +686,9 @@ void SharcCore::set_ureg(unsigned code, std::uint64_t value) {
         case 3: mmask = static_cast<std::uint32_t>(value); break;
         case 5: flags = static_cast<std::uint32_t>(value); break;
         case 6: astat = static_cast<std::uint32_t>(value); break;
-        case 8: case 9: stky = static_cast<std::uint32_t>(value); break;
+        case 7: astaty = static_cast<std::uint32_t>(value); break;
+        case 8: stky = static_cast<std::uint32_t>(value); break;
+        case 9: stkyy = static_cast<std::uint32_t>(value); break;
         case 0xA: irptl = static_cast<std::uint32_t>(value); break;
         case 0xB: imask = static_cast<std::uint32_t>(value); break;
         case 0xC: imaskp = static_cast<std::uint32_t>(value); break;
@@ -994,6 +1008,27 @@ bool SharcCore::compute_impl(std::uint64_t inst, std::string* desc) {
                     set_r(mrf);
                     std::snprintf(b, sizeof(b), "R%u = SAT %s", rn,
                                   (fl & 1) ? "MRB" : "MRF");
+                }
+                if (desc) *desc = b;
+                return true;
+            }
+            if ((op & 0xF8) == 0x18) {
+                // RND (Table 12-5, 0001 1abx): round the accumulator to its
+                // upper word (add half an LSB of the low word). a=1 -> the
+                // destination is MR, b selects MRB (both modeled on the
+                // same 64-bit accumulator in this core).
+                const std::uint64_t mr = (mrf << 32) | mrb;
+                const std::uint64_t rounded = mr + 0x80000000ull;
+                if (op & 0x04) {
+                    mrf = (rounded >> 32) & 0xFFFFFFFFull;
+                    mrb = 0;
+                    std::snprintf(b, sizeof(b), "%s = RND %s",
+                                  (op & 2) ? "MRB" : "MRF",
+                                  (op & 2) ? "MRB" : "MRF");
+                } else {
+                    set_r(static_cast<std::uint32_t>(rounded >> 32));
+                    std::snprintf(b, sizeof(b), "R%u = RND %s", rn,
+                                  (op & 2) ? "MRB" : "MRF");
                 }
                 if (desc) *desc = b;
                 return true;
@@ -2005,6 +2040,8 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             const unsigned ureg = static_cast<unsigned>((inst >> 32) & 0x7F);
             const std::uint32_t data = static_cast<std::uint32_t>(inst);
             set_ureg(ureg, data);
+            // SIMD: a data-register immediate also loads the complement.
+            if (simd() && ((ureg >> 4) & 7) == 0) s[ureg & 0xF] = data;
             describe_ureg("set", ureg, data);
             advance();
             break;
@@ -2025,9 +2062,9 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             case 0x4: reg = &mode2; break;
             case 0x5: reg = &flags; break;
             case 0x6: reg = &astat; break;
-            case 0x7: reg = &astat; break; // ASTATy (SIMD, mirrored)
-            case 0x8:
-            case 0x9: reg = &stky; break;
+            case 0x7: reg = &astaty; break;
+            case 0x8: reg = &stky; break;
+            case 0x9: reg = &stkyy; break;
             case 0xA: reg = &irptl; break;
             case 0xB: reg = &imask; break;
             case 0xC: reg = &imaskp; break;
@@ -2069,12 +2106,20 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             }
             break;
         }
-        case 0x01:      // Type 2: compute only
-        case 0x02: {    // Type 6b: shift immediate compute
-            std::string d;
-            const bool ok = (sub5 == 0x02)
-                                ? compute_imm_shift(inst, &d)
-                                : compute(inst, &d);
+        case 0x01:      // Type 2: IF COND compute
+        case 0x02: {    // Type 6b: IF COND shift immediate compute
+            // COND (bits 37-33) gates the compute; in SIMD each PE tests
+            // its own ASTAT (PRM ch.9).
+            const unsigned cond = static_cast<unsigned>((inst >> 33) & 0x1F);
+            std::string d = "(cond false)";
+            bool ok = true;
+            auto lane = [&]() {
+                if (!cond_true(cond)) return;
+                ok = ok && ((sub5 == 0x02) ? compute_imm_shift(inst, &d)
+                                           : compute(inst, &d));
+            };
+            lane();
+            if (simd()) { swap_lanes(); lane(); swap_lanes(); }
             if (ok) {
                 std::snprintf(buf, sizeof(buf), "%06x: %012llx  %s", pc_now,
                               static_cast<unsigned long long>(inst),
@@ -2129,7 +2174,12 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             }
             post_mod(ii, mreg[mm]);
             std::string c;
-            const bool ok = compute(inst, &c);
+            bool ok = compute(inst, &c);
+            if (simd()) {
+                swap_lanes();
+                if (cond_true(cond)) ok = compute(inst, &c) && ok;
+                swap_lanes();
+            }
             if (ok || skip_unknown) {
                 if (!ok) note_unknown(inst);
                 std::snprintf(buf, sizeof(buf),
@@ -2364,9 +2414,11 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             const unsigned l = static_cast<unsigned>((inst >> 39) & 1);
             const unsigned ureg = static_cast<unsigned>((inst >> 32) & 0x7F);
             const std::uint32_t addr = static_cast<std::uint32_t>(inst);
+            const bool y_dreg = simd() && ((ureg >> 4) & 7) == 0;
             if (d) {
                 const std::uint64_t val = get_ureg(ureg);
                 mem_store_ureg(g, addr, ureg);
+                if (y_dreg) { swap_lanes(); mem_store_ureg(g, addr + 1, ureg); swap_lanes(); }
                 std::snprintf(buf, sizeof(buf),
                               "%06x: %012llx  %s = %s (0x%08x) val=0x%llx "
                               "[g=%u l=%u]",
@@ -2375,6 +2427,7 @@ SharcCore::Result SharcCore::step(std::string* trace) {
                               static_cast<unsigned long long>(val), g, l);
             } else {
                 mem_load_ureg(g, addr, ureg);
+                if (y_dreg) { swap_lanes(); mem_load_ureg(g, addr + 1, ureg); swap_lanes(); }
                 const std::uint64_t val =
                     ureg == 0x6B ? px : get_ureg(ureg);
                 std::snprintf(buf, sizeof(buf),
@@ -2428,28 +2481,48 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             static_cast<std::int32_t>((inst >> 27) & 0x3F);
         const std::int32_t off = (data6 & 0x20) ? data6 - 0x40 : data6;
         const unsigned dreg = static_cast<unsigned>((inst >> 23) & 0xF);
-        if (!cond_true(cond)) {
+        // U=1: post-modify (access at I, then I += off); U=0: pre-modify
+        // (access at I + off, no update).
+        const std::uint32_t addr = (u == 0)
+            ? static_cast<std::uint32_t>(ireg[i] + off)
+            : ireg[i];
+        // Per-lane body; PEy uses address+1 (same address for broadcast
+        // loads through I1/I9).
+        bool ok = true;
+        std::string c;
+        std::uint64_t val = 0;
+        auto lane = [&](std::uint32_t a) {
+            std::uint64_t v = 0;
+            if (d) v = r[dreg];
+            else v = g ? (read_pm(a) & 0xFFFFFFFFull) : read_dm(a);
+            ok = compute(inst, &c) && ok;
+            if (d) {
+                if (g) write_pm(a, v & 0xFFFFFFFFFFFFull);
+                else write_dm(a, static_cast<std::uint32_t>(v));
+            } else {
+                r[dreg] = v;
+            }
+            return v;
+        };
+        const bool x_take = cond_true(cond);
+        bool y_take = false;
+        if (x_take) val = lane(addr);
+        if (simd()) {
+            swap_lanes();
+            y_take = cond_true(cond);
+            if (y_take) {
+                const bool bd = !d && (i & 7) == 1 &&
+                                ((mode1 >> (g ? 22 : 23)) & 1);
+                lane(bd ? addr : addr + 1);
+            }
+            swap_lanes();
+        }
+        if (!x_take && !y_take) {
             std::snprintf(buf, sizeof(buf),
                           "%06x: %012llx  T4 not taken (cond %u)", pc_now,
                           static_cast<unsigned long long>(inst), cond);
             advance();
         } else {
-            // U=1: post-modify (access at I, then I += off); U=0: pre-modify
-            // (access at I + off, no update).
-            const std::uint32_t addr = (u == 0)
-                ? static_cast<std::uint32_t>(ireg[i] + off)
-                : ireg[i];
-            std::uint64_t val = 0;
-            if (d) val = r[dreg];
-            else val = g ? (read_pm(addr) & 0xFFFFFFFFull) : read_dm(addr);
-            std::string c;
-            const bool ok = compute(inst, &c);
-            if (d) {
-                if (g) write_pm(addr, val & 0xFFFFFFFFFFFFull);
-                else write_dm(addr, static_cast<std::uint32_t>(val));
-            } else {
-                r[dreg] = val;
-            }
             if (u) post_mod(i, static_cast<std::uint32_t>(off));
             if (ok || skip_unknown) {
                 if (!ok) note_unknown(inst);
@@ -2479,7 +2552,19 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             if (cond_true(cond)) {
                 set_ureg(dest, get_ureg(src));
                 std::string c;
-                if (compute(inst, &c)) {
+                bool cok = compute(inst, &c);
+                if (simd()) {
+                    // PEy: complementary dreg move (S <- S) only when
+                    // both registers are data registers; compute on PEy.
+                    swap_lanes();
+                    if (cond_true(cond)) {
+                        if (((src >> 4) & 7) == 0 && ((dest >> 4) & 7) == 0)
+                            set_ureg(dest, get_ureg(src));
+                        cok = compute(inst, &c) && cok;
+                    }
+                    swap_lanes();
+                }
+                if (cok) {
                     std::snprintf(buf, sizeof(buf), "%06x: %012llx  %s = %s",
                                   pc_now,
                                   static_cast<unsigned long long>(inst),
@@ -2517,19 +2602,33 @@ SharcCore::Result SharcCore::step(std::string* trace) {
                       pmd ? "<=" : "=>", pdreg);
         // Register reads (stores + compute operands) happen before any
         // register writes (compute result, loads); loads land last.
+        // SIMD: PEy moves the complementary registers at address+1 (or
+        // the same address for broadcast loads via I1/I9) and computes on
+        // the S register file; DAG post-modify happens once.
         const std::uint32_t dm_addr = ireg[dmi];
         const std::uint32_t pm_addr = ireg[8 + pmi];
-        const std::uint64_t dm_st = r[dreg];
-        const std::uint64_t pm_st = r[pdreg];
-        std::uint64_t dm_ld = 0, pm_ld = 0;
-        if (!dmd) dm_ld = read_dm(dm_addr);
-        if (!pmd) pm_ld = read_pm(pm_addr) & 0xFFFFFFFFull;
         std::string d;
-        const bool cok = compute(inst, &d);
-        if (dmd) write_dm(dm_addr, static_cast<std::uint32_t>(dm_st));
-        else r[dreg] = dm_ld;
-        if (pmd) write_pm(pm_addr, pm_st);
-        else r[pdreg] = pm_ld;
+        bool cok = true;
+        auto lane = [&](std::uint32_t dma, std::uint32_t pma) {
+            const std::uint64_t dm_st = r[dreg];
+            const std::uint64_t pm_st = r[pdreg];
+            std::uint64_t dm_ld = 0, pm_ld = 0;
+            if (!dmd) dm_ld = read_dm(dma);
+            if (!pmd) pm_ld = read_pm(pma) & 0xFFFFFFFFull;
+            cok = compute(inst, &d) && cok;
+            if (dmd) write_dm(dma, static_cast<std::uint32_t>(dm_st));
+            else r[dreg] = dm_ld;
+            if (pmd) write_pm(pma, pm_st);
+            else r[pdreg] = pm_ld;
+        };
+        lane(dm_addr, pm_addr);
+        if (simd()) {
+            const bool bd1 = !dmd && dmi == 1 && ((mode1 >> 23) & 1);
+            const bool bd9 = !pmd && pmi == 1 && ((mode1 >> 22) & 1);
+            swap_lanes();
+            lane(bd1 ? dm_addr : dm_addr + 1, bd9 ? pm_addr : pm_addr + 1);
+            swap_lanes();
+        }
         post_mod(dmi, mreg[dmm]);
         post_mod(8 + pmi, mreg[8 + pmm]);
         if (cok) {
@@ -2559,25 +2658,43 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         const unsigned cond = static_cast<unsigned>((inst >> 33) & 0x1F);
         const unsigned d = static_cast<unsigned>((inst >> 31) & 1);
         const unsigned dreg = static_cast<unsigned>((inst >> 23) & 0xF);
-        if (!cond_true(cond)) {
+        const std::uint32_t addr = ireg[i];
+        bool ok = true;
+        std::string c;
+        std::uint64_t val = 0;
+        auto lane = [&](std::uint32_t a) {
+            const std::uint64_t v = d ? r[dreg]
+                                      : (g ? (read_pm(a) & 0xFFFFFFFFull)
+                                           : read_dm(a));
+            ok = compute_imm_shift(inst, &c) && ok;
+            if (d) {
+                if (g) write_pm(a, v);
+                else write_dm(a, static_cast<std::uint32_t>(v));
+            } else {
+                r[dreg] = v;
+            }
+            return v;
+        };
+        const bool x_take = cond_true(cond);
+        bool y_take = false;
+        if (x_take) val = lane(addr);
+        if (simd()) {
+            swap_lanes();
+            y_take = cond_true(cond);
+            if (y_take) {
+                const bool bd = !d && (i & 7) == 1 &&
+                                ((mode1 >> (g ? 22 : 23)) & 1);
+                lane(bd ? addr : addr + 1);
+            }
+            swap_lanes();
+        }
+        if (!x_take && !y_take) {
             std::snprintf(buf, sizeof(buf),
                           "%06x: %012llx  T6a not taken (cond %u)", pc_now,
                           static_cast<unsigned long long>(inst), cond);
             advance();
         } else {
-            const std::uint32_t addr = ireg[i];
-            std::uint64_t val = d ? r[dreg]
-                                  : (g ? (read_pm(addr) & 0xFFFFFFFFull)
-                                       : read_dm(addr));
-            std::string c;
-            const bool ok = compute_imm_shift(inst, &c);
             if (ok) {
-                if (d) {
-                    if (g) write_pm(addr, val);
-                    else write_dm(addr, static_cast<std::uint32_t>(val));
-                } else {
-                    r[dreg] = val;
-                }
                 post_mod(i, mreg[m]);
                 std::snprintf(buf, sizeof(buf),
                               "%06x: %012llx  %s | %s(I%u,M%u) %s R%u=0x%llx",
@@ -2601,7 +2718,46 @@ SharcCore::Result SharcCore::step(std::string* trace) {
         const unsigned d = static_cast<unsigned>((inst >> 31) & 1);
         const unsigned l = static_cast<unsigned>((inst >> 30) & 1);
         const unsigned ureg = static_cast<unsigned>((inst >> 23) & 0x7F);
+        // SIMD PEy lane (runs after PEx, before the shared post-modify):
+        // tests its own condition; moves the complementary register only
+        // for data registers, at address+1 (broadcast loads via I1/I9 use
+        // the same address).
+        const bool is_dreg = ((ureg >> 4) & 7) == 0;
+        bool y_done = false;
+        auto y_lane = [&]() {
+            if (!simd()) return;
+            swap_lanes();
+            if (cond_true(cond)) {
+                y_done = true;
+                const unsigned ia = i + (g ? 8 : 0);
+                const unsigned ma = m + (g ? 8 : 0);
+                const std::uint32_t base =
+                    u_bit ? ireg[ia] : ireg[ia] + mreg[ma];
+                const bool bd = !d && i == 1 &&
+                                ((mode1 >> (g ? 22 : 23)) & 1);
+                const std::uint32_t ya = bd ? base : base + 1;
+                std::uint64_t v = 0;
+                if (is_dreg) {
+                    if (d) v = r[ureg & 0xF];
+                    else v = g ? (read_pm(ya) & 0xFFFFFFFFull) : read_dm(ya);
+                }
+                std::string c;
+                compute(inst, &c);
+                if (is_dreg) {
+                    if (d) {
+                        if (g) write_pm(ya, v);
+                        else write_dm(ya, static_cast<std::uint32_t>(v));
+                    } else {
+                        r[ureg & 0xF] = v;
+                    }
+                }
+            }
+            swap_lanes();
+        };
         if (!cond_true(cond)) {
+            y_lane();
+            if (y_done && u_bit)
+                post_mod(i + (g ? 8 : 0), mreg[m + (g ? 8 : 0)]);
             std::snprintf(buf, sizeof(buf),
                           "%06x: %012llx  T3 not taken (cond %u)", pc_now,
                           static_cast<unsigned long long>(inst), cond);
@@ -2637,6 +2793,7 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             } else {
                 set_ureg(ureg, val);
             }
+            y_lane();
             if (u_bit) post_mod(ia, mreg[ma]);
             if (cok) {
                 std::snprintf(buf, sizeof(buf),
