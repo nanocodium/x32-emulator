@@ -165,6 +165,11 @@ struct SharcCore {
     SportDma sport_dma[8][2];
     std::uint64_t frames = 0;
     std::uint64_t sport_irqs = 0;
+    // BTF (ASTAT bit18) diagnostics: TST executions and transitions.
+    std::uint64_t tst_exec = 0, btf_set = 0, btf_clr = 0;
+    // Distinct BOP TST/XOR sites: pc -> {sreg, data, pass, fail}.
+    struct TstSite { std::uint32_t sreg = 0, data = 0; std::uint64_t pass = 0, fail = 0; };
+    std::unordered_map<std::uint32_t, TstSite> tst_sites;
     bool sport_log = false;
     // Optional sample source for receive channels / sink for transmit.
     std::uint32_t (*rx_source)(void* ctx, unsigned sport, unsigned ch,
@@ -258,7 +263,21 @@ struct SharcCore {
     std::uint32_t watch_addr = 0xFFFFFFFFu;
     mutable std::uint64_t watch_hits = 0;
     mutable std::unordered_map<std::uint32_t, std::uint64_t> watch_pcs;
+    std::uint32_t watchw_addr = 0xFFFFFFFFu;
+    std::unordered_map<std::uint32_t, std::uint64_t> watchw_pcs;
     std::uint32_t cur_pc = 0; // PC of the instruction being executed
+
+    // Storage-level write trace: every change to dm[] (32-bit view) or
+    // pm[] (48-bit view) whose address is in [wt_lo, wt_hi], including
+    // byte-alias updates. src: 'C' CPU, 'S' SPORT DMA, 'P' SPI DMA.
+    std::uint32_t wt_lo = 1, wt_hi = 0;
+    std::uint64_t wt_left = 0;
+    bool wt_reads = false;              // also log reads in range
+    mutable std::uint64_t rt_left = 0;
+    char wr_src = 'C';
+    std::uint32_t wr_addr = 0; // address issued by the access
+    void wt_note(char view, std::uint32_t a, std::uint64_t old_v,
+                 std::uint64_t new_v);
 
     std::uint32_t read_dm(std::uint32_t addr) const;
     void write_dm(std::uint32_t addr, std::uint32_t value);

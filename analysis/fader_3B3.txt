@@ -1,0 +1,44 @@
+cs0: 2670061 words; boot 12700 words; runtime frames 4018 (reads 892, identical rewrites 3106, applied: 18 before mark, 1 at/after mark)
+  mark frame t=71386.544 ms addr c088c x1416
+boot done at 1.008 s DSP time, verify reply 0000073e, P1I 063e0009084f
+  [W1] DSP DM[e0ed3] = 3f7fb67f (0.998878)
+  [W1] DSP DM[c088e] = 3f7fb649 (0.998875)
+  [W2] DSP DM[e0ed3] = 3df5bbf9 (0.119987)
+  [W2] DSP DM[c088e] = 3dcba69d (0.0994389)
+DSP time 1.198 s, steps 318699321, P6I taken 12640, unsupported 0
+  btf: tst_exec=67590342 set=8188 clr=8170 final=0
+  tst sites (3):
+    pc=90039 sreg=0 data=00008000 pass=67581947 fail=8170
+    pc=90855 sreg=15 data=00000001 pass=18 fail=206
+    pc=9006b sreg=1 data=00000001 pass=1 fail=0
+  mem 999e2:
+    999e2:00000000         +0
+    999e3:00000000         +0
+    999e4:00000000         +0
+    999e5:00000000         +0
+    999e6:00000000         +0
+    999e7:00000000         +0
+    999e8:00000000         +0
+    999e9:00000000         +0
+
+  SP0A dma: ii=b8000 c=64 cp=b880f active=1
+  SP0B dma: ii=b8040 c=64 cp=3881f active=1
+  SP1A dma: ii=b8080 c=64 cp=3882f active=1
+  SP1B dma: ii=b80c0 c=64 cp=3883f active=1
+  SP2A dma: ii=b8180 c=64 cp=3884f active=1
+  SP2B dma: ii=b81c0 c=64 cp=3885f active=1
+  SP3A dma: ii=b8100 c=64 cp=3886f active=1
+  SP3B dma: ii=b8140 c=64 cp=3887f active=1
+  SP4A dma: ii=b8580 c=64 cp=3888f active=1
+  SP4B dma: ii=b85c0 c=64 cp=3889f active=1
+  SP5A dma: ii=b8500 c=64 cp=388af active=1
+  SP5B dma: ii=b8540 c=64 cp=388bf active=1
+  SP6A dma: ii=b8480 c=64 cp=388cf active=1
+  SP6B dma: ii=b84c0 c=64 cp=388df active=1
+  SP7A dma: ii=b8400 c=64 cp=388ef active=1
+  SP7B dma: ii=b8440 c=64 cp=388ff active=1
+TX slots with signal (input: 1000 Hz sine, -12.04 dBFS on all RX slots):
+  SP6A slot2   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6A slot3   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6B slot6   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6B slot7   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB

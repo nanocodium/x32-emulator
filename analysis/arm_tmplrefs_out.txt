@@ -1,0 +1,1 @@
+--- pools holding template/table addresses ---

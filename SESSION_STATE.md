@@ -43,6 +43,25 @@ Docs of record: `emulator/BRINGUP_NOTES.md`, `emulator/EMULATION_STATUS.md`.
 - 3 earlier conclusions retracted (dormant chain, SP1B parking, SP4A
   baseline) — see BRINGUP_NOTES.md "2026-10-08".
 
+## UPDATE 2026-10-10 (latest; supersedes the 2026-10-08 NEXT)
+
+CH1 signal path traced with storage-level read/write tracing (`--wtrace`,
+`--trace-range`+regs, `--peek-rms`, `--dump-pm`): RX 0xB8000 -> 0x99150+
+-> 0xC0E54 (0.29) -> strip/EQ+gain 0x90376 -> 0x999E2/999E4 (0.31,
+pre-gain). Fader control settled: 0xC088E 0.998875->0.0994389, 0xE0ED3
+0.99887->0.099439. Steady-state W1/W2 RMS bit-identical everywhere: the
+fader moves NO audio PCM. TX = raw passthrough (SP4A, ignores fader) +
+muted-slot -1.0 DC; SP5A/SP7 silent. Root cause = recorded console state
+(blank SD -> factory defaults route nothing to Main: null sinks, unwritten
+Main buses c19c4/c1a14, BTF-muted TX), NOT an emulator bug (all mechanisms
+PRM/HWR-verified; zero unsupported). ST/on/master OSC toggles proven
+DSP-inert for tables (byte-identical recs; only c088c params move).
+Recordings added: `run4/rec_routed.txt`, `run4/rec_sweep.txt`.
+Regression: `tools/dsp_fader_regress.sh` PASSES (deterministic; forward-
+compatible: flip EXPECTED_DB_W1W2_999E2 to -20.05 once routed).
+NEXT: establish a routed scene (SD scene? output-patch/mute-group OSC?)
+and prove fader->TX. See BRINGUP_NOTES.md "2026-10-10".
+
 ## (older) Immediate next step
 
 Find the node→DSP-sync trigger: callers of the node-sync methods at

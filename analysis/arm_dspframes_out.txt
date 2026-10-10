@@ -1,0 +1,50 @@
+--- DSP addr table around file 0x14b450 ---
+  file 0x14b438 (arm 0x8014b438): 000e1c65
+  file 0x14b43c (arm 0x8014b43c): 000000b8
+  file 0x14b440 (arm 0x8014b440): fffffffe
+  file 0x14b444 (arm 0x8014b444): 000001f6
+  file 0x14b448 (arm 0x8014b448): 000c0080
+  file 0x14b44c (arm 0x8014b44c): 0000080c
+  file 0x14b450 (arm 0x8014b450): 00000002
+  file 0x14b454 (arm 0x8014b454): 00000a02
+  file 0x14b458 (arm 0x8014b458): 000c088c
+  file 0x14b45c (arm 0x8014b45c): 00000588
+  file 0x14b460 (arm 0x8014b460): 00000001
+  file 0x14b464 (arm 0x8014b464): 00000f8a
+  file 0x14b468 (arm 0x8014b468): 000e0000
+  file 0x14b46c (arm 0x8014b46c): 000006c0
+  file 0x14b470 (arm 0x8014b470): 00000002
+  file 0x14b474 (arm 0x8014b474): 0000164a
+  file 0x14b478 (arm 0x8014b478): 000e06ca
+  file 0x14b47c (arm 0x8014b47c): 0000038e
+  file 0x14b480 (arm 0x8014b480): 00000002
+  file 0x14b484 (arm 0x8014b484): 000019d8
+  file 0x14b488 (arm 0x8014b488): 000e0a7f
+  file 0x14b48c (arm 0x8014b48c): 00000001
+  file 0x14b490 (arm 0x8014b490): 00000004
+  file 0x14b494 (arm 0x8014b494): 000019d9
+  file 0x14b498 (arm 0x8014b498): 000e0a8f
+  file 0x14b49c (arm 0x8014b49c): 00000003
+  file 0x14b4a0 (arm 0x8014b4a0): 00000004
+  file 0x14b4a4 (arm 0x8014b4a4): 000019dc
+  file 0x14b4a8 (arm 0x8014b4a8): 000e0aa2
+  file 0x14b4ac (arm 0x8014b4ac): 000000a0
+  file 0x14b4b0 (arm 0x8014b4b0): 00000004
+  file 0x14b4b4 (arm 0x8014b4b4): 00001a7c
+  file 0x14b4b8 (arm 0x8014b4b8): 000e0b45
+  file 0x14b4bc (arm 0x8014b4bc): 000001e0
+  file 0x14b4c0 (arm 0x8014b4c0): 00000004
+  file 0x14b4c4 (arm 0x8014b4c4): 00001c5c
+--- literal pools holding DSP frame bases ---
+  content b8f68 at ['0x8014b508']
+  content c0080 at ['0x8014b448']
+  content c088c at ['0x8014b458']
+  content e0000 at ['0x8014b468', '0x8014fe54']
+  content e06ca at ['0x8014b478']
+  content e0aa2 at ['0x8014b4a8']
+  content e0b45 at ['0x8014b4b8']
+  content e0d39 at ['0x8014b4c8']
+  content e0e32 at ['0x8014b4e8']
+  content e0e92 at ['0x8014b4f8']
+  content e0ead at ['0x8014b4d8']
+--- code LDRs referencing those pools (first 30) ---

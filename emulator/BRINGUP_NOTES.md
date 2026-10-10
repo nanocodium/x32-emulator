@@ -841,3 +841,59 @@ Open hypotheses, to test next: (1) TDM sample format the firmware expects
 (2) remaining numeric gaps (40-bit extended float, MRF/MRB modeled as one
 accumulator, SAT/flags of multiplier); (3) which TX slot is the post-
 fader main bus (FPGA routing unknown); (4) internally generated signals.
+
+## 2026-10-10: CH1 path traced end-to-end; TX silence is console routing
+state, not an emulator bug (retracts the four hypotheses above)
+
+`--trace-range` (now with R0-R15), `--wtrace LO,HI,N` (+`--wtrace-reads`,
+storage-level incl. DMA/alias/ping-pong), `--peek/--peek-rms` (W1+W2),
+`--dump-pm`, repeatable `--dump-mem`, BTF/TST counters. Scripts:
+`analysis/{decode_rec,dump_params,ch_entries,diff_tables,table_times,
+sweep_analyze,rd_replies,goertzel,fanout_map}.py`,
+`analysis/{wtrace,wt_bus,wt_links,rms_fader,rms_long,rms_wide,map_slots,
+val_dist,link_w}.*`, `tools/{run_rec_routed,run_rec_sweep,osc_route,
+osc_sweep,osc_query,dsp_fader_regress}.sh`, recordings
+`run4/rec_routed.txt`, `run4/rec_sweep.txt`.
+
+### Signal path (CH1, rx-only SP0A slot0, all values evidence-backed)
+RX `0xB8000` (tone OK) -> input fan-out `0x90305` -> float buffers
+`0x99150+` -> strip input `0xC0E54` (0.29) -> strip/EQ+gain loop
+`0x90376` (uses CH1 working gain `0xE0ED3`) -> post-strip `0x999E2/999E4`
+(0.31). Fader control proven settled: target `0xC088E`
+0.998875->0.0994389, working `0xE0ED3` 0.99887->0.099439 (settle 0.5 s).
+`--peek-rms` W1 vs W2 (settled, multitone and single-slot): every
+internal buffer bit-identical (999e2/999e4 0.314603/0.314603, c0e54,
+99252, 99152) -- the fader changes NO audio PCM in steady state.
+TX: only raw stride-8 passthrough `0x9073D` (SP4A slots 2/4/6, ignores
+fader) and -1.0-DC constants (SP6A, muted slots); SP5A/SP7 silent.
+
+### Why (all verified, no emulator bug found)
+- Fader tap `0x9038D` (`F8=F2*F4`, F4=`0xE0ED3`) multiplies states at
+  `0x99252+`, which the fan-out fills with zeros (undriven-slot copies);
+  the live input (`0xC0E54`) bypasses the tap into pre-gain `0x999E2`.
+- Channel outputs target shared scratch/nulls (`0x99CCC/0x99CDB`, last
+  writer = silent ch16 wins); Main buses `0xC19C4/0xC1A14` have NO
+  writers except boot zero-fill (full-run `--wtrace` proof).
+- TX converters BTF-skip every bus read (`0x90713`, cond 13 = TF verified
+  against PRM Table 10-4 opcode 01101); BTF is near-permanently false
+  (67.6M TSTs, only ~8k flips, final 0) because output-enable masks are 0.
+- ARM tables are byte-identical with/without ST-assign/mute/master OSC
+  (`analysis/diff_tables.py` rec_fader vs rec_routed): ST/on/master set
+  commands are no-op dups (fresh-boot defaults already ST=1/ON=1); they
+  touch only c088c param words, never pointer tables. Tables refresh
+  0-55.8 s post-handshake, then freeze; params refresh continuously.
+- Fresh-boot OSC defaults: ST=1, ch ON, master DOWN (0.0), ch faders
+  mixed; DSP meter replies are QEMU-stub zeros (useless).
+- Retracted: TDM-format, 40-bit/MRF numeric, I7-overrun, 903E3-divergence
+  (fixed-vs-float misread: 0xE0AEC2A1 = -0.24 fixed, valid), BTF-stuck
+  (faithful), "99CCC audio path" (metering/null sink).
+
+### Verdict
+The recorded console is in a blank/unrouted state (blank SD image ->
+factory defaults route nothing to Main); the emulator reproduces it
+faithfully (every mechanism checked against PRM/HWR with sane values;
+zero unsupported). Fader->TX PCM is unachievable in this state by
+construction. What is needed: a routed scene (SD) or routing controls
+that actually rewrite DSP tables (ST/on/master/mono/mlevel/bus do not;
+output-patch/mute-group OSC nodes unknown). See `tools/dsp_fader_regress.sh`
+(EXPECTED_DB_W1W2_999E2 flips 0.0 -> -20.05 once routing exists).

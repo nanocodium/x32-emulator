@@ -1059,6 +1059,19 @@ int cmd_dsp_replay(int argc, char** argv) {
     core.boot_reset_spi_slave();
     if (const char* wa = arg_value(argc, argv, "--watch-rd"))
         core.watch_addr = static_cast<std::uint32_t>(std::strtoul(wa, nullptr, 16));
+    if (const char* ww = arg_value(argc, argv, "--watch-wr"))
+        core.watchw_addr = static_cast<std::uint32_t>(std::strtoul(ww, nullptr, 16));
+    // --wtrace LO,HI,N : log storage writes in [LO,HI] (whole run, incl. boot)
+    if (const char* wt = arg_value(argc, argv, "--wtrace")) {
+        unsigned lo = 1, hi = 0;
+        unsigned long long n = 0;
+        std::sscanf(wt, "%x,%x,%llu", &lo, &hi, &n);
+        core.wt_lo = lo; core.wt_hi = hi; core.wt_left = n;
+        if (has_flag(argc, argv, "--wtrace-reads")) {
+            core.wt_reads = true;
+            core.rt_left = n;
+        }
+    }
     struct Probe {
         double freq = 1000.0;
         int only_n = -1, only_ch = -1, only_slot = -1; // --rx-only n,A|B,slot
@@ -1109,16 +1122,64 @@ int cmd_dsp_replay(int argc, char** argv) {
         const double s = static_cast<std::int32_t>(value) / 2147483648.0;
         p->sumsq[n][ch][slot] += s * s;
         ++p->n[n][ch][slot];
-        if (p->multitone) p->cap[n][ch][slot].push_back(static_cast<float>(s));
+        p->cap[n][ch][slot].push_back(static_cast<float>(s));
     };
 
     std::uint64_t ran = 0;
     std::uint64_t unsupported_stop = 0;
+    // --trace-range LO,HI,N : during the W2 window, print up to N executed
+    // instructions with LO <= pc <= HI, plus the DAG1/DAG2 I registers.
+    unsigned tr_lo = 0, tr_hi = 0, tr_left = 0;
+    if (const char* tr = arg_value(argc, argv, "--trace-range"))
+        std::sscanf(tr, "%x,%x,%u", &tr_lo, &tr_hi, &tr_left);
+    bool tr_on = false;
+    // --peek-rms A,B,..: RMS of float(DM) accumulated per step while set.
+    std::vector<std::uint32_t> rms_addrs;
+    std::vector<double> rms_sumsq;
+    std::vector<std::uint64_t> rms_n;
+    bool rms_measure = false;
+    if (const char* rk = arg_value(argc, argv, "--peek-rms")) {
+        const char* p = rk;
+        while (*p) {
+            rms_addrs.push_back(
+                static_cast<std::uint32_t>(std::strtoul(p, nullptr, 16)));
+            while (*p && *p != ',') ++p;
+            if (*p == ',') ++p;
+        }
+        rms_sumsq.assign(rms_addrs.size(), 0.0);
+        rms_n.assign(rms_addrs.size(), 0);
+    }
     auto run_until = [&](std::uint64_t target) {
         while (ran < target && !unsupported_stop) {
             if (ran && ran % kSampleSteps == 0) core.sport_frame();
+            if (rms_measure && !rms_addrs.empty() &&
+                (ran & 0x3F) == 0) {
+                for (std::size_t k = 0; k < rms_addrs.size(); ++k) {
+                    float fv = 0;
+                    const std::uint32_t u = core.read_dm(rms_addrs[k]);
+                    std::memcpy(&fv, &u, 4);
+                    if (fv == fv && std::fabs(fv) < 1e30) {
+                        rms_sumsq[k] += static_cast<double>(fv) * fv;
+                        ++rms_n[k];
+                    }
+                }
+            }
             core.check_interrupts(nullptr);
-            auto r = core.step(nullptr);
+            const std::uint32_t pc0 = core.pc;
+            const bool tr = tr_on && tr_left && pc0 >= tr_lo && pc0 <= tr_hi;
+            std::string line;
+            auto r = core.step(tr ? &line : nullptr);
+            if (tr) {
+                --tr_left;
+                std::printf("T %-90s I0-7:", line.c_str());
+                for (int k = 0; k < 8; ++k) std::printf(" %x", core.ireg[k]);
+                std::printf(" I8-15:");
+                for (int k = 8; k < 16; ++k) std::printf(" %x", core.ireg[k]);
+                std::printf(" R:");
+                for (int k = 0; k < 16; ++k)
+                    std::printf(" %08x", static_cast<std::uint32_t>(core.r[k]));
+                std::printf("\n");
+            }
             ++ran;
             if (r == x32::dsp::SharcCore::Result::unsupported ||
                 r == x32::dsp::SharcCore::Result::fault) {
@@ -1148,6 +1209,20 @@ int cmd_dsp_replay(int argc, char** argv) {
             const std::uint32_t cs = core.dm[b + ((n & 1) ? 9 : 5)];
             std::printf("  SPORT%u: SPCTL=%08x (SPTRAN=%u) SPMCTL=%08x CS0=%08x\n",
                         n, spctl, (spctl >> 25) & 1, spm, cs);
+            for (unsigned ch = 0; ch < 2; ++ch) {
+                const auto& d = core.sport_dma[n][ch];
+                std::printf("    %c: active=%d II=%05x IM=%x C=%u CP=%05x  chain:",
+                            'A' + ch, d.active, d.ii, d.im, d.c, d.cp);
+                std::uint32_t cp = d.cp & 0x7FFFF;
+                for (int hop = 0; hop < 4 && cp; ++hop) {
+                    const std::uint32_t a = cp | 0x80000; // TCB: CP,C,IM,II downward
+                    std::printf(" [II=%05x IM=%x C=%u CP=%05x]", core.dm[a - 3],
+                                core.dm[a - 2], core.dm[a - 1], core.dm[a]);
+                    cp = core.dm[a] & 0x7FFFF;
+                    if (cp == (d.cp & 0x7FFFF)) break;
+                }
+                std::printf("\n");
+            }
         }
     };
     if (has_flag(argc, argv, "--dump-sports")) {
@@ -1179,24 +1254,42 @@ int cmd_dsp_replay(int argc, char** argv) {
             std::printf("  [%s] DSP DM[%05x] = %08x (%g)\n", tag, a, v, fv);
         }
     };
+    auto show_rms = [&](const char* tag) {
+        for (std::size_t k = 0; k < rms_addrs.size(); ++k) {
+            const double m = rms_n[k] ? std::sqrt(rms_sumsq[k] / rms_n[k])
+                                      : 0.0;
+            std::printf("  [%s] RMS(%05x) = %.6f (n=%llu)\n", tag,
+                        rms_addrs[k], m,
+                        static_cast<unsigned long long>(rms_n[k]));
+            rms_sumsq[k] = 0.0;
+            rms_n[k] = 0;
+        }
+    };
     // let main() finish init before runtime frames (ARM is far later anyway)
     run_until(ran + static_cast<std::uint64_t>(0.05 * kCclk));
     apply(phase_a);
     run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
     pr.measure = true;
+    rms_measure = true;
     run_until(ran + static_cast<std::uint64_t>(win_s * kCclk));
     pr.measure = false;
+    rms_measure = false;
     show_peeks("W1");
+    show_rms("W1");
     Probe w1 = pr;
     for (auto& a : pr.sumsq) for (auto& b : a) for (auto& c : b) c = 0;
     for (auto& a : pr.n) for (auto& b : a) for (auto& c : b) c = 0;
     for (auto& a : pr.cap) for (auto& b : a) for (auto& c : b) c.clear();
     apply(phase_b);
     run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
+    tr_on = true;
     pr.measure = true;
+    rms_measure = true;
     run_until(ran + static_cast<std::uint64_t>(win_s * kCclk));
     pr.measure = false;
+    rms_measure = false;
     show_peeks("W2");
+    show_rms("W2");
     if (core.watch_addr != 0xFFFFFFFFu) {
         std::printf("  watch-rd %05x: %llu reads from", core.watch_addr,
                     static_cast<unsigned long long>(core.watch_hits));
@@ -1205,10 +1298,84 @@ int cmd_dsp_replay(int argc, char** argv) {
                         static_cast<unsigned long long>(kv.second));
         std::printf("\n");
     }
+    if (core.watchw_addr != 0xFFFFFFFFu) {
+        std::printf("  watch-wr %05x:", core.watchw_addr);
+        for (const auto& kv : core.watchw_pcs)
+            std::printf(" %06x(%llu)", kv.first,
+                        static_cast<unsigned long long>(kv.second));
+        std::printf("\n");
+    }
     std::printf("DSP time %.3f s, steps %llu, P6I taken %llu, unsupported %llu\n",
                 ran / kCclk, static_cast<unsigned long long>(ran),
                 static_cast<unsigned long long>(core.interrupts_taken),
                 static_cast<unsigned long long>(core.unsupported));
+    std::printf("  btf: tst_exec=%llu set=%llu clr=%llu final=%d\n",
+                static_cast<unsigned long long>(core.tst_exec),
+                static_cast<unsigned long long>(core.btf_set),
+                static_cast<unsigned long long>(core.btf_clr),
+                (core.astat >> 18) & 1);
+    {
+        std::vector<std::pair<std::uint32_t,
+                              x32::dsp::SharcCore::TstSite>> v(
+            core.tst_sites.begin(), core.tst_sites.end());
+        std::sort(v.begin(), v.end(),
+                  [](const auto& a, const auto& b) {
+                      return a.second.pass + a.second.fail >
+                             b.second.pass + b.second.fail;
+                  });
+        std::printf("  tst sites (%zu):\n", v.size());
+        for (std::size_t k = 0; k < v.size() && k < 15; ++k)
+            std::printf("    pc=%05x sreg=%u data=%08x pass=%llu fail=%llu\n",
+                        v[k].first, v[k].second.sreg, v[k].second.data,
+                        static_cast<unsigned long long>(v[k].second.pass),
+                        static_cast<unsigned long long>(v[k].second.fail));
+    }
+    // --dump-mem ADDR,COUNT (repeatable) : print DSP DM words (hex+float)
+    for (int ai = 1; ai < argc; ++ai)
+        if (std::string(argv[ai]) == "--dump-mem" && ai + 1 < argc) {
+            unsigned a = 0, cnt = 0;
+            if (std::sscanf(argv[++ai], "%x,%u", &a, &cnt) != 2) continue;
+            std::printf("  mem %05x:\n", a);
+            for (unsigned k = 0; k < cnt; ++k) {
+                const std::uint32_t v = core.read_dm(a + k);
+                float f = 0;
+                std::memcpy(&f, &v, 4);
+                std::printf("    %05x:%08x %+10.4g\n", a + k, v, f);
+            }
+        }
+    {
+        std::printf("\n");
+        for (unsigned n = 0; n < 8; ++n)
+            for (unsigned ch = 0; ch < 2; ++ch)
+                std::printf("  SP%u%c dma: ii=%05x c=%u cp=%05x active=%d\n", n,
+                            ch ? 'B' : 'A', core.sport_dma[n][ch].ii,
+                            core.sport_dma[n][ch].c, core.sport_dma[n][ch].cp,
+                            core.sport_dma[n][ch].active ? 1 : 0);
+    }
+    // --dump-pm ADDR,COUNT (repeatable) : print 48-bit PM code words.
+    for (int ai = 1; ai < argc; ++ai)
+        if (std::string(argv[ai]) == "--dump-pm" && ai + 1 < argc) {
+            unsigned a = 0, cnt = 0;
+            if (std::sscanf(argv[++ai], "%x,%u", &a, &cnt) != 2) continue;
+            std::printf("  pm %05x:\n", a);
+            for (unsigned k = 0; k < cnt; ++k)
+                std::printf("    %05x:%012llx\n", a + k,
+                            static_cast<unsigned long long>(
+                                core.pm[a + k] & 0xFFFFFFFFFFFFull));
+        }
+    // --dump-out n,A|B,slot,path : write W1 then W2 samples (float text)
+    if (const char* dd = arg_value(argc, argv, "--dump-out")) {
+        unsigned n = 0, sl = 0;
+        char ch = 'A', p[400] = {};
+        if (std::sscanf(dd, "%u,%c,%u,%399s", &n, &ch, &sl, p) == 4) {
+            const unsigned c = (ch == 'B' || ch == 'b') ? 1 : 0;
+            if (std::FILE* o = std::fopen(p, "w")) {
+                for (float v : w1.cap[n][c][sl]) std::fprintf(o, "1 %.9f\n", v);
+                for (float v : pr.cap[n][c][sl]) std::fprintf(o, "2 %.9f\n", v);
+                std::fclose(o);
+            }
+        }
+    }
     if (pr.multitone) {
         // Goertzel amplitude of input k's tone in an output capture.
         auto tone_db = [](const std::vector<float>& x, double f) {

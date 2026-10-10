@@ -112,6 +112,14 @@ bool SharcCore::load(const std::vector<x32::ldr::MemorySegment>& segs,
 
 std::uint32_t SharcCore::read_dm(std::uint32_t addr) const {
     if (prof_rd) ++(*prof_rd)[addr >> 6];
+    if (wt_reads && rt_left && addr >= wt_lo && addr <= wt_hi &&
+        addr < kMemWords) {
+        --rt_left;
+        std::printf("RD step=%llu pc=%05x addr=%05x val=%x\n",
+                    static_cast<unsigned long long>(steps), cur_pc, addr,
+                    wide_data(addr) ? static_cast<std::uint32_t>(pm[addr] >> 16)
+                                    : dm[addr]);
+    }
     if (addr == watch_addr) {
         ++watch_hits;
         ++watch_pcs[cur_pc];
@@ -137,8 +145,23 @@ std::uint32_t SharcCore::read_dm(std::uint32_t addr) const {
     return it == ext_dm.end() ? 0 : it->second;
 }
 
+void SharcCore::wt_note(char view, std::uint32_t a, std::uint64_t old_v,
+                        std::uint64_t new_v) {
+    if (a < wt_lo || a > wt_hi || !wt_left) return;
+    --wt_left;
+    std::printf("WT step=%llu t~%.6fs src=%c pc=%05x issued=%05x view=%c "
+                "addr=%05x old=%llx new=%llx%s\n",
+                static_cast<unsigned long long>(steps), steps / 266.0e6,
+                wr_src, cur_pc, wr_addr, view, a,
+                static_cast<unsigned long long>(old_v),
+                static_cast<unsigned long long>(new_v),
+                a == wr_addr ? "" : " (alias)");
+}
+
 void SharcCore::write_dm(std::uint32_t addr, std::uint32_t value) {
+    wr_addr = addr;
     if (prof_wr) ++(*prof_wr)[addr >> 6];
+    if (addr == watchw_addr) ++watchw_pcs[cur_pc];
     if (addr < kMemWords) {
         if (wide_data(addr)) { // 40-bit data, left-justified (bits 47-8)
             ram_write48(addr, static_cast<std::uint64_t>(value) << 16);
@@ -148,6 +171,7 @@ void SharcCore::write_dm(std::uint32_t addr, std::uint32_t value) {
             ram_write32(addr, value);
             return;
         }
+        wt_note('D', addr, dm[addr], value);
         dm[addr] = value;
         if (addr < 0x80000) iop_write(addr, value);
         return;
@@ -165,11 +189,13 @@ void SharcCore::ram_write48(std::uint32_t n, std::uint64_t w) {
     std::uint8_t* blk = ram.data() + (base - kRamBase) * 4;
     for (unsigned k = 0; k < 6; ++k)
         blk[boff + k] = static_cast<std::uint8_t>(w >> (8 * k));
+    wt_note('P', n, pm[n], w & 0xFFFFFFFFFFFFull);
     pm[n] = w & 0xFFFFFFFFFFFFull;
     for (std::uint32_t q = boff / 4; q <= (boff + 5) / 4; ++q) {
         std::uint32_t v = 0;
         for (unsigned k = 0; k < 4; ++k)
             v |= static_cast<std::uint32_t>(blk[q * 4 + k]) << (8 * k);
+        if (dm[base + q] != v) wt_note('D', base + q, dm[base + q], v);
         dm[base + q] = v;
     }
 }
@@ -180,20 +206,23 @@ void SharcCore::ram_write32(std::uint32_t m, std::uint32_t v) {
     std::uint8_t* blk = ram.data() + (base - kRamBase) * 4;
     for (unsigned k = 0; k < 4; ++k)
         blk[boff + k] = static_cast<std::uint8_t>(v >> (8 * k));
+    wt_note('D', m, dm[m], v);
     dm[m] = v;
     for (std::uint32_t q = boff / 6; q <= (boff + 3) / 6; ++q) {
         if (q * 6 + 6 > kBlockBytes) break;
         std::uint64_t w = 0;
         for (unsigned k = 0; k < 6; ++k)
             w |= static_cast<std::uint64_t>(blk[q * 6 + k]) << (8 * k);
+        if (pm[base + q] != w) wt_note('P', base + q, pm[base + q], w);
         pm[base + q] = w;
     }
 }
 
 void SharcCore::write48(std::uint32_t addr, std::uint64_t w) {
     w &= 0xFFFFFFFFFFFFull;
+    wr_addr = addr;
     if (in_ram48(addr)) ram_write48(addr, w);
-    else if (addr < kMemWords) pm[addr] = w;
+    else if (addr < kMemWords) { wt_note('P', addr, pm[addr], w); pm[addr] = w; }
 }
 
 // Store/load a universal register. Combined PX transfers are 48-bit
@@ -287,7 +316,9 @@ std::uint32_t SharcCore::spi_feed(std::uint32_t wire) {
     std::uint32_t& spidmac = dm[0x1084];
     if ((spidmac & 1) && (spidmac & 2) && dm[0x1082]) { // SPIDEN|SPIRCV
         const std::uint32_t ii = dm[0x1080];
+        wr_src = 'P';
         write_dm(ii, word);
+        wr_src = 'C';
         dm[0x1080] = ii + dm[0x1081];
         if (--dm[0x1082] == 0) {
             if (spidmac & (1u << 4) && (dm[0x1083] & 0x7FFFF)) {
@@ -520,7 +551,9 @@ void SharcCore::sport_frame() {
                 } else {
                     const std::uint32_t v =
                         rx_source ? rx_source(io_ctx, n, ch, w, frames) : 0;
+                    wr_src = 'S';
                     write_dm(d.ii, v);
+                    wr_src = 'C';
                 }
                 d.ii += d.im;
                 if (--d.c != 0) continue;
@@ -562,6 +595,8 @@ void SharcCore::write_pm(std::uint32_t addr, std::uint64_t value) {
         return;
     }
     if (addr < kMemWords && is_code[addr]) {
+        wr_addr = addr;
+        wt_note('P', addr, pm[addr], value);
         pm[addr] = value;
         return;
     }
@@ -2083,14 +2118,40 @@ SharcCore::Result SharcCore::step(std::string* trace) {
             case 0: put(cur | data); break;   // SET
             case 1: put(cur & ~data); break;  // CLR
             case 2: put(cur ^ data); break;   // TGL
-            case 4: // TST -> BTF (ASTAT bit 18): all selected bits set
-                if (reg && (cur & data) == data) astat |= 1u << 18;
-                else astat &= ~(1u << 18);
+            case 4: { // TST -> BTF (ASTAT bit 18): all selected bits set
+                ++tst_exec;
+                const bool ok = reg && (cur & data) == data;
+                auto& st = tst_sites[cur_pc];
+                st.sreg = sreg;
+                st.data = data;
+                if (ok) ++st.pass;
+                else ++st.fail;
+                if (ok) {
+                    if (!(astat & (1u << 18))) ++btf_set;
+                    astat |= 1u << 18;
+                } else {
+                    if (astat & (1u << 18)) ++btf_clr;
+                    astat &= ~(1u << 18);
+                }
                 break;
-            case 5: // XOR -> BTF if equal
-                if (reg && cur == data) astat |= 1u << 18;
-                else astat &= ~(1u << 18);
+            }
+            case 5: { // XOR -> BTF if equal
+                ++tst_exec;
+                const bool ok = reg && cur == data;
+                auto& st = tst_sites[cur_pc];
+                st.sreg = sreg;
+                st.data = data;
+                if (ok) ++st.pass;
+                else ++st.fail;
+                if (ok) {
+                    if (!(astat & (1u << 18))) ++btf_set;
+                    astat |= 1u << 18;
+                } else {
+                    if (astat & (1u << 18)) ++btf_clr;
+                    astat &= ~(1u << 18);
+                }
                 break;
+            }
             default:
                 describe("T18 unknown bop");
                 result = Result::unsupported;
