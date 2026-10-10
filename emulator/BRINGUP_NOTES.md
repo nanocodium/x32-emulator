@@ -897,3 +897,51 @@ construction. What is needed: a routed scene (SD) or routing controls
 that actually rewrite DSP tables (ST/on/master/mono/mlevel/bus do not;
 output-patch/mute-group OSC nodes unknown). See `tools/dsp_fader_regress.sh`
 (EXPECTED_DB_W1W2_999E2 flips 0.0 -> -20.05 once routing exists).
+
+## 2026-10-10 (pm): option 1 exhausted, option 2 advanced -- routing
+controls hunt + ARM table-builder RE
+
+New recordings: `run4/rec_sweep.txt` (ST/on/mono/master/ch-fader/ch2-ST
+flips), `rec_sweep2.txt` (bus/DCA/matrix/sends/mono-master),
+`rec_sweep3.txt` (source/mute-group/DCA/bus-on/mono-on/send-on),
+`rec_sweep4.txt` (bus/matrix ST). Tools: `osc_discover/brute/sweep*.py`,
+`run_rec_sweep*.sh`, `sweep_{analyze,diff,tables}.py`, `bus_ab.sh`,
+`sweep_marks.sh`, `table_times.py`, `hs_time.py`, `rd_replies.py`,
+`ch_entries.py`, `diff_tables.py`, `arm_{dis,callers,xrefs}.py`.
+
+### Command -> DSP-word map (all verified by version diffs)
+- CH1 ST: +0x82/83 (1.0/0.0); CH2 ST: +0x84/85. Mute zeroes fader word.
+- Main master gain: +0x4FA/FB (0.3148 @0.5, 0.9989 @0.75). Bus 1-4
+  masters: +0x44A-D. Matrix 1: +0x516. Main-mono: +0x4FC/FD.
+- Source-select drives the e0e32 strip input pointer (+0x00):
+  src1 -> 0x99152, src0(off) -> 0x99CDC, src2 -> 0x99153. Nothing else
+  in the table moves.
+- POINTER TABLES (e0aa2/e0b45/e0d39/e0e32/...) are init-static (one
+  version each, refreshed identically); only c088c params version with
+  commands. Bus A/B test (masters UP vs DOWN): buses/TX unchanged.
+- Brute-forced 147 OSC nodes: NO output-patch/scene/send-level/mute-group
+  nodes exist (all TIMEOUT). Only bus/matrix ST found new
+  (`/bus/01/mix/st`, currently 0); setting it reaches DSP params but not
+  tables or audio. Fresh-boot defaults: ST=1, ON=1, sends ON, master DOWN.
+
+### ARM table builder (option 2, dcpapp.bin)
+Frame descriptors at 0x8014B438 (16 rows; counts match observed frames
+bit-exact). DSP-address lists at 0x8033FA4+ (99CDC/99152/...) referenced
+by 32 ARM LDRs in 0x80034xxx/0x800356xx-0x80036exx. Per-channel builder
+at 0x8003561C (single caller 0x800ECA38): stores template pointers into
+ARM RAM (+0x7000 object) with CONDITIONAL nulling -- `TST r5,r8` (r5 =
+([state+0x3C]!=0), r8 = OR of query fns 0x80148554/6C testing address
+classes) zeroes the pointer unless both agree; buses/mains (r2>=0x10)
+take direct (ungated) template pointers. So input-channel DSP pointers
+are query-gated at build time from ARM state, then frozen; no OSC
+touched them in any sweep. DSP meter replies in QEMU recs are stub
+zeros (x32_dsp.c), unusable.
+
+### Specific blocker (traces support it; no emulator bug behind it)
+No available OSC control rewrites DSP routing tables (proven: 4 sweeps,
+~40 commands, tables byte-static; only params version). Output-patch,
+scene recall/load, and send-level OSC nodes do not exist on this
+firmware (147-node probe). The ARM builder gates channel pointers on
+internal state at init and freezes them. Hence CH1 cannot reach any
+SPORT TX in any attainable console state. Unblocking needs a routed
+scene on SD (sd_core.img is blank zeros) or console-UI routing.

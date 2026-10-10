@@ -1,0 +1,36 @@
+80148480: beq      #0x801484a4
+80148484: add      sp, sp, #4
+80148488: orrs     ip, r2, r3, lsr #1
+8014848c: teqne    r0, r1
+80148490: subspl   r0, r2, r3
+80148494: asrhi    r0, r1, #0x1f
+80148498: mvnlo    r0, r1, asr #31
+8014849c: orrne    r0, r0, #1
+801484a0: bx       lr
+801484a4: mvns     ip, r2, asr #24
+801484a8: bne      #0x801484b4
+801484ac: lsls     ip, r0, #9
+801484b0: bne      #0x801484c4
+801484b4: mvns     ip, r3, asr #24
+801484b8: bne      #0x80148484
+801484bc: lsls     ip, r1, #9
+801484c0: beq      #0x80148484
+801484c4: pop      {r0}
+801484c8: bx       lr
+801484cc: mov      ip, r0
+801484d0: mov      r0, r1
+801484d4: mov      r1, ip
+801484d8: b        #0x801484dc
+801484dc: push     {r0, r1, r2, r3, lr}
+801484e0: bl       #0x80148468
+801484e4: cmp      r0, #0
+801484e8: cmnmi    r0, #0
+801484ec: pop      {r0, r1, r2, r3, lr}
+801484f0: bx       lr
+801484f4: str      lr, [sp, #-8]!
+801484f8: bl       #0x801484dc
+801484fc: moveq    r0, #1
+80148500: movne    r0, #0
+80148504: ldr      lr, [sp], #8
+80148508: bx       lr
+8014850c: str      lr, [sp, #-8]!

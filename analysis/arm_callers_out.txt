@@ -1,0 +1,48 @@
+callers of 8003561c: ['0x800eca38']
+===== context before BL at 800eca38 =====
+    800ec984: mov      r1, r8
+    800ec988: ldr      r0, [r4]
+    800ec98c: bl       #0x8014850c
+    800ec990: cmp      r0, #0
+    800ec994: strne    r8, [r4]
+    800ec998: b        #0x800ec968
+    800ec99c: mov      r3, #0
+    800ec9a0: strb     r3, [sp, #0x74]
+    800ec9a4: str      r3, [sp, #0xc]
+    800ec9a8: str      r3, [sp, #4]
+    800ec9ac: b        #0x800ec834
+    800ec9b0: andshi   r7, r7, r4, lsl r0
+    800ec9b4: andshi   ip, r6, r0, lsl #7
+    800ec9b8: andshi   r1, r7, r8, lsl sb
+    800ec9bc: adcsgt   r0, r4, #0
+    800ec9c0: stcllo   p8, c12, [fp, #0x38c]!
+    800ec9c4: push     {r4, r5, r6, r7, lr}
+    800ec9c8: sub      sp, sp, #0xc
+    800ec9cc: mov      r4, r0
+    800ec9d0: ldr      r3, [pc, #0x70]
+    800ec9d4: ldr      r3, [r3]
+    800ec9d8: ldr      r3, [r3, #0x31c]
+    800ec9dc: ldr      r3, [r3, #0x1b0]
+    800ec9e0: ldr      r5, [r3, #0x3c]
+    800ec9e4: subs     r5, r5, #0
+    800ec9e8: movne    r5, #1
+    800ec9ec: ldr      r3, [r0, #0x40]
+    800ec9f0: ldr      r7, [r3, #0x3c]
+    800ec9f4: ldr      r0, [r0, #0x2c]
+    800ec9f8: bl       #0x800eb23c
+    800ec9fc: mov      r6, r0
+    800eca00: ldr      r3, [r4, #0x38]
+    800eca04: ldr      r3, [r3, #0x3c]
+    800eca08: cmp      r3, #0
+    800eca0c: ldrne    r0, [r4, #0x34]
+    800eca10: ldreq    r0, [r4, #0x30]
+    800eca14: bl       #0x800eb23c
+    800eca18: ldr      r3, [r4, #0x3c]
+    800eca1c: ldr      r3, [r3, #0x3c]
+    800eca20: str      r3, [sp, #4]
+    800eca24: str      r0, [sp]
+    800eca28: mov      r3, r6
+    800eca2c: mov      r2, r7
+    800eca30: mov      r1, r5
+    800eca34: ldr      r0, [pc, #0x10]
+>>> 800eca38: bl       #0x8003561c
