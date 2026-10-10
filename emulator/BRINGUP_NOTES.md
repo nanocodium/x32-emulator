@@ -945,3 +945,15 @@ firmware (147-node probe). The ARM builder gates channel pointers on
 internal state at init and freezes them. Hence CH1 cannot reach any
 SPORT TX in any attainable console state. Unblocking needs a routed
 scene on SD (sd_core.img is blank zeros) or console-UI routing.
+
+### BTF/TST audit (supports "gates skip faithfully", 2026-10-10 pm)
+Cond 13 = TF verified against PRM Table 10-4 (01101). Full-run BTF
+counters: 67.6M TST execs (all boot-time spin-wait at 0x90039 polling
+USTAT1.15 during LDR download; the vector is patched to IDLE after
+boot), only 19 runtime sets (90855 x18, 9006b x1), final BTF=0. No
+T18 SET/CLR of USTAT4 exists in 0x90000-0x908FF (`--dump-pm` proof), so
+USTAT4.0 stays 0 and the TX-converter bus-read gates (0x90713 etc.)
+correctly never take -- on real hardware too. An earlier "pm dump is
+zeros" scare was a grep address-width bug (5- vs 6-digit); PM is live
+(`090039:073e...` IDLE vector, `090376:2882...` strip). TST-site
+attribution verified via `cur_pc = pc_now` per step.
