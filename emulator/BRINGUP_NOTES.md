@@ -946,6 +946,32 @@ internal state at init and freezes them. Hence CH1 cannot reach any
 SPORT TX in any attainable console state. Unblocking needs a routed
 scene on SD (sd_core.img is blank zeros) or console-UI routing.
 
+### Scene/OSC routing verdict + replay fidelity (2026-10-10, mission work)
+- Upstream research (pmaillot/X32-Behringer: X32SetScene/X32ds_node
+  (`/node ,s <subtree>` aggregate interface); saddleback scene-format
+  README (dB/ON-OFF scene syntax, `/outputs/main` numeric source IDs,
+  `/config/routing/OUT` bank lists); real `Soundboard Setup.scn`
+  inspected but not imported). Key correction:
+  bus sends use `/ch/01/mix/NN/level` (float; `/ch/01/mix/NN` itself is the
+  int on/off), output routing uses `/config/routing/OUT/1-4` (Xo14 lists)
+  and `/outputs/main/NN/src|pos|invert`.
+- Four routing sweeps (`rec_sweep[2-5].txt`): ST/on/mono/master/bus/DCA/
+  matrix/sends/mlevel/source/bus-ST all reach DSP as c088c param versions
+  (exact word map: ST +0x82, mute zeroes fader word, master +0x4FA,
+  bus masters +0x44A-D); source-select is the ONLY control that moves a
+  pointer table (e0e32+0x00: 99152->99CDC->99153). Pointer tables otherwise
+  init-static; buses/Main silent in every state (bus A/B, bus-ST A/B).
+- Factory `X32.init` (text OSC): everything DOWN (-144 dB), ST=ON, no
+  groups; userfs scene area EMPTY (zeros); no `.scn` anywhere; `-show/*`
+  OSC has no GET/SET handler; panel has no input model (display-only,
+  surface MCUs n/a). No attainable routed scene exists.
+- Replay fidelity proven bit-exact (`analysis/fidelity.py`): DSP
+  c088c/e0aa2/e0e32 memories == rec payloads, 0 diffs. The ARM genuinely
+  sends nulls; the emulator holds and processes them faithfully.
+- Regression `tools/dsp_fader_regress.sh` passes deterministically
+  (control slew + strip integrity + passthrough + boot + zero
+  unsupported); `EXPECTED_DB_W1W2_999E2` flips to -20.05 on routing.
+
 ### BTF/TST audit (supports "gates skip faithfully", 2026-10-10 pm)
 Cond 13 = TF verified against PRM Table 10-4 (01101). Full-run BTF
 counters: 67.6M TST execs (all boot-time spin-wait at 0x90039 polling

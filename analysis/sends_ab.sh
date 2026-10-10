@@ -1,0 +1,8 @@
+#!/bin/sh
+# Sends+busST+ masters all set: do buses/TX carry tone?
+cd /mnt/d/x32/emulator
+./build/x32emu dsp-replay run4/rec_sweep5.txt 0 --mark-ms 47536 \
+  --settle-s 0.05 --window-s 0.02 --rx-only 0,A,0 --freq 1000 \
+  --peek c088e,e0ed3 --peek-rms 999e2,c0e54,c1044,c1a24,c19c4 \
+  > /mnt/d/x32/analysis/sends_ab.txt 2>&1
+grep -E 'W[12]\]|DSP DM|SP4A slot2|SP5A|SP6A slot|SP7A|cs0:|mark frame' /mnt/d/x32/analysis/sends_ab.txt | head -28
