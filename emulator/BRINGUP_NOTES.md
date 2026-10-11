@@ -986,6 +986,18 @@ per scene format). Output-patch/src/pos accepted (FPGA-side, DSP-silent
 as expected). `tools/osc_sweep6.py`, `run_rec_sweep6.sh`,
 `sweep6_{tables,e0b45}.py`, `e0b45_ab.sh`, `wt_e0b45.sh`.
 
+### DMA-phase / lane-balance audit: no emulator defect (2026-10-11)
+Suspected R0-zero reads (fan-out `090310`, I8=slot0) of being a SIMD
+lane-swap or DMA-phase bug. Audited: T1 lane swap/swap-back balanced
+(`sharc_core.cpp` T1 + all `swap_lanes` sites paired); TCB layout verified
+live (`sport_load_tcb`: `d.ii`=buffer, `im`=1, `c` counting, `cp`=pointer;
+TCB RAM `0xB880C-F` = `[next, 64, 1, base]` as modeled); per-sport IRQs
+(~11 taken/block) match firmware-unmasked vectors (8 sport invocations
+per block, intended); RX `ii` advances normally. R0-zero is phase/timing
+(some invocations read pre-fill words), identical on real hardware given
+identical code and tables. No change made; temporary `[rx]` diagnostic
+removed. TX silence remains fully explained by routing state.
+
 ### BTF/TST audit (supports "gates skip faithfully", 2026-10-10 pm)
 Cond 13 = TF verified against PRM Table 10-4 (01101). Full-run BTF
 counters: 67.6M TST execs (all boot-time spin-wait at 0x90039 polling
