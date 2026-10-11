@@ -972,6 +972,20 @@ scene on SD (sd_core.img is blank zeros) or console-UI routing.
   (control slew + strip integrity + passthrough + boot + zero
   unsupported); `EXPECTED_DB_W1W2_999E2` flips to -20.05 on routing.
 
+### Sweep6: sends move input pointers, buses still starve (2026-10-11)
+`rec_sweep6.txt` (routing strings, output patch XLR15/16<-1/2, send
+on/level/pan/type POST, ch+main, fader steps; all accepted with readbacks).
+`e0b45` table moved twice (only non-init table movement besides source):
++0x00/+0x02 `c0e54->c0e84` under odd-send blocks — send-driven strip
+input-pointer swaps. A/B across the change: `c0e54` 0.0995->0.2225,
+`c0e84` live 0.238/0.183 (tone!), `999e2` flat 0.313/0.314, buses
+(`c1044/c19c4`) zero, TX passthrough+DC. So sends redistribute live
+input/state buffers but nothing fills buses or Main; converters still
+BTF-skip. Odd sends carry pan/type (even-send subnodes TIMEOUT, correct
+per scene format). Output-patch/src/pos accepted (FPGA-side, DSP-silent
+as expected). `tools/osc_sweep6.py`, `run_rec_sweep6.sh`,
+`sweep6_{tables,e0b45}.py`, `e0b45_ab.sh`, `wt_e0b45.sh`.
+
 ### BTF/TST audit (supports "gates skip faithfully", 2026-10-10 pm)
 Cond 13 = TF verified against PRM Table 10-4 (01101). Full-run BTF
 counters: 67.6M TST execs (all boot-time spin-wait at 0x90039 polling

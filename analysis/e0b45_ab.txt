@@ -1,0 +1,60 @@
+cs0: 1222884 words; boot 12700 words; runtime frames 1832 (reads 407, identical rewrites 1399, applied: 17 before mark, 8 at/after mark)
+  mark frame t=29667.588 ms addr c088c x1416
+  mark frame t=30267.465 ms addr e0b45 x480
+  mark frame t=31808.578 ms addr c088c x1416
+  mark frame t=36003.427 ms addr c088c x1416
+  mark frame t=36618.825 ms addr e0b45 x480
+  mark frame t=38210.954 ms addr c088c x1416
+  mark frame t=43380.180 ms addr c088c x1416
+  mark frame t=47584.896 ms addr c088c x1416
+boot done at 1.026 s DSP time, verify reply 0000073e, P1I 063e0009084f
+  [W1] DSP DM[c088e] = 3f7fb649 (0.998875)
+  [W1] DSP DM[e0ed3] = 3f7fb642 (0.998875)
+  [W1] RMS(999e2) = 0.313234 (n=83125)
+  [W1] RMS(c0e54) = 0.099502 (n=83125)
+  [W1] RMS(c0e84) = 0.238413 (n=83125)
+  [W1] RMS(c1044) = 0.000000 (n=83125)
+  [W1] RMS(c1a24) = 0.000000 (n=0)
+  [W1] RMS(c19c4) = 0.000000 (n=83125)
+  [W1] RMS(99252) = 0.000000 (n=83125)
+  [W2] DSP DM[c088e] = 3dcba69d (0.0994389)
+  [W2] DSP DM[e0ed3] = 3de2ad33 (0.110682)
+  [W2] RMS(999e2) = 0.314009 (n=83125)
+  [W2] RMS(c0e54) = 0.222549 (n=83125)
+  [W2] RMS(c0e84) = 0.182994 (n=83125)
+  [W2] RMS(c1044) = 0.000000 (n=83125)
+  [W2] RMS(c1a24) = 0.000000 (n=0)
+  [W2] RMS(c19c4) = 0.000000 (n=83125)
+  [W2] RMS(99252) = 0.000000 (n=83125)
+DSP time 1.249 s, steps 332181184, P6I taken 19490, unsupported 0
+  btf: tst_exec=68799865 set=8193 clr=8170 final=0
+  tst sites (3):
+    pc=90039 sreg=0 data=00008000 pass=68791465 fail=8170
+    pc=90855 sreg=15 data=00000001 pass=23 fail=206
+    pc=9006b sreg=1 data=00000001 pass=1 fail=0
+
+  SP0A dma: ii=b8018 c=40 cp=b880f active=1
+  SP0B dma: ii=b8058 c=40 cp=3881f active=1
+  SP1A dma: ii=b8098 c=40 cp=3882f active=1
+  SP1B dma: ii=b80d8 c=40 cp=3883f active=1
+  SP2A dma: ii=b8198 c=40 cp=3884f active=1
+  SP2B dma: ii=b81d8 c=40 cp=3885f active=1
+  SP3A dma: ii=b8118 c=40 cp=3886f active=1
+  SP3B dma: ii=b8158 c=40 cp=3887f active=1
+  SP4A dma: ii=b8598 c=40 cp=3888f active=1
+  SP4B dma: ii=b85d8 c=40 cp=3889f active=1
+  SP5A dma: ii=b8518 c=40 cp=388af active=1
+  SP5B dma: ii=b8558 c=40 cp=388bf active=1
+  SP6A dma: ii=b8498 c=40 cp=388cf active=1
+  SP6B dma: ii=b84d8 c=40 cp=388df active=1
+  SP7A dma: ii=b8418 c=40 cp=388ef active=1
+  SP7B dma: ii=b8458 c=40 cp=388ff active=1
+TX slots with signal (input: 1000 Hz sine, -12.04 dBFS on all RX slots):
+  SP4A slot2   W1   -21.07 dBFS  W2   -21.07 dBFS  delta   +0.00 dB
+  SP4A slot4   W1   -21.07 dBFS  W2   -21.07 dBFS  delta   +0.00 dB
+  SP4A slot6   W1   -15.05 dBFS  W2   -15.05 dBFS  delta   +0.00 dB
+  SP4B slot2   W1  -999.00 dBFS  W2    -6.18 dBFS  delta +992.82 dB
+  SP6A slot2   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6A slot3   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6B slot6   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
+  SP6B slot7   W1     0.00 dBFS  W2     0.00 dBFS  delta   +0.00 dB
