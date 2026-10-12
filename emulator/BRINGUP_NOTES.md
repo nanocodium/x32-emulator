@@ -1009,3 +1009,63 @@ correctly never take -- on real hardware too. An earlier "pm dump is
 zeros" scare was a grep address-width bug (5- vs 6-digit); PM is live
 (`090039:073e...` IDLE vector, `090376:2882...` strip). TST-site
 attribution verified via `cur_pc = pc_now` per step.
+
+### Payload writer hunt + methodology corrections (2026-10-12)
+FIQ frame queue fully mapped live (`analysis/gdb_queuefull.py`): 58
+entries s00-s57 @`0x801a8f0c`, all `0x40xxxxxx` WRITES (bit30=wr; the ARM
+only pushes, never reads back). Payload ptrs (static heap, contiguous
+`0x81D5ACD4+`, each used once — no VA aliasing): e0e32->`0x81D62258`,
+e0d39->`0x81D61E44`, e0b45->`0x81D616C4`, c088c->`0x81D5D4DC`. Two CONREG
+classes: `01f00073` (15 big tables) vs `01f01073` (small controls
+c0f62/c0f73/c03f0/c0412-series). `rec_minimal.txt` cs split
+(`analysis/cs_check.py`): cs0 1.7M words, cs1 505K (23%) — the small-
+control class is cs1-bound (c03f0 x189 on cs1, zero on cs0), i.e. FX-DSP
+traffic. Mix-side ARM traffic is ONLY the 15 full-table pushes; all
+prior Mix-side conclusions (cs0-filtered) stand.
+CRITICAL methodology gotchas found and covered: (1) GDB `?` PAUSES the
+VM (QEMU quirk, proven running->paused); gdb `c` does not resume it —
+HMP `cont` (4592) is mandatory after any `?` session. All GDB scripts
+must avoid `?`; always HMP-cont last. (2) ELF mapping skew: live VA =
+file_offset + `0x7FFFF000` (0x1000 skew vs assumed base; proven via
+halt-code bytes + descriptor `000e1c65` at file 0x14C438). Prior
+file-offset static analysis must add 0x1000; VA-side (GDB) work is
+unaffected. (3) The "halted at 0x80140328 with pattern regs" scare was
+a `?`-pause artifact: that pc is an AVIC-waiter thread (`0x801402B0`:
+AVIC base `0x68000000`, NIVECSR/FIVECSR spin, WFI, flag set/clear at
+`0x53F9C000`/`0x53F98000`); pattern regs are its untouched r4-r11.
+Clean exec-BP reruns (VM verified running, flips verified landed via
+payload polls): builder `0x8003561C`/`0x80035724` 0 hits across 3
+source flips (`gdb_builder2.py`); node-sync `0x80036EDC`/`0x80037614`/
+worker `0x800375A4` 0 hits across 3 flips (`gdb_nodewatch.py`). The
+earlier builder-0-hit runs that sent `?` were contaminated and are
+superseded by these. Corrected-mapping disassembly
+(`analysis/dis_sync.py`): `0x80036EDC` dispatches via vtable then
+queues through `0x8012B58C`; `0x80037614` queues plus a 0x44-byte
+memcpy loop and per-index worker calls — real node-sync code, just not
+on the source-select path. CPU-watchpoint evasion: 90 s armed Z2 on
+`0x81D62258+0` while a flip landed (`99152->99CDC`, `gdb_watch3.py`)
+with no hit — the payload writer bypasses CPU data watchpoints
+(SDMA copy or shadow-buffer+queue-pointer-swing; open). Tools:
+`gdb_{queue,queuefull,payload,rescan,mem,hunt,watch3,builder2,
+nodewatch,health,flipback,flip,qonly,forensic}_.py`,
+`sweep3_causal.py`, `mark_times.py`, `cs_check.py`, `elf_search.py`,
+`dis_{halt,sync}.py`, `wt_e0e32_{run,sum}.sh`, `qbg.sh` (setsid
+survives tool timeouts; plain `&` background procs do not).
+
+### Bulk minimal scene: coherent routing still yields null outputs (2026-10-12)
+`emulator/tools/run_rec_minimal.sh` -> `run4/rec_minimal.txt` (68 MB,
+2.2 M lines): fresh boot, 13-line authentic scene via `/` bulk writes
+(`analysis/minimal_routed.scn`, all accepted, `/node`-verified), then
+fader 0.75->0.375 (-20 dB MARK). WR set identical (same 15 addrs — no
+new control entries from a coherent scene). Only movements: e0e32+0x00
+`99cdc->99152` (scene source=1) and c088c fader versions; e0d39
++0xA3-B2 (16x `99CDC`) and b9ae9 coef fills are boot-time (t=0.6 s),
+scene-independent (`analysis/minimal_{tables,diff}.py`). DSP replay
+(mark 53500, 1 kHz -12 dBFS): every TX slot delta +0.00 dB (SP4A
+passthrough + DC/muted slots unchanged). A coherent authentic scene
+does not build output routing either — the sparse-vs-bulk loophole is
+closed and Phase-3's stop condition is met: no further configuration
+experiments; the missing piece is the ARM-side table-generation path
+(r5-chain/builder inputs) or equivalently the SD/concert-scene load
+path, pursued statically or via console-UI state, never by forcing
+DSP memory.

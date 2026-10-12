@@ -1,0 +1,3 @@
+bp 0x8003561c: OK
+bp 0x80035724: OK
+done, hits: 0

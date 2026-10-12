@@ -1,0 +1,14 @@
+#4.0# minimal routed scene: local IN1 -> CH1 -> Main LR, buses live
+ch/01/config "" 1 YE 1
+ch/01/mix ON 0.0 ON +0 OFF -oo
+ch/01/mix/01 ON 0.0 +0 POST
+ch/01/mix/03 ON 0.0 +0 POST
+ch/01/grp %00000000 %000000
+main/st/mix ON 0.0 +0
+main/m/mix ON 0.0
+bus/01/mix ON 0.0 ON +0 OFF -81.0
+bus/02/mix ON 0.0 ON +0 OFF -81.0
+bus/01/mix/st ON
+bus/02/mix/st ON
+config/routing/IN/1-8 AN1-8
+headamp/000 +0.0 OFF

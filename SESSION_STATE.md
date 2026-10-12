@@ -62,6 +62,24 @@ compatible: flip EXPECTED_DB_W1W2_999E2 to -20.05 once routed).
 NEXT: establish a routed scene (SD scene? output-patch/mute-group OSC?)
 and prove fader->TX. See BRINGUP_NOTES.md "2026-10-10".
 
+## UPDATE 2026-10-12 (latest; supersedes the NEXT above)
+- Bulk minimal scene CLOSED the loop (`emulator/tools/run_rec_minimal.sh`
+  -> `run4/rec_minimal.txt`, 13 `/` lines from
+  `analysis/minimal_routed.scn`, fader 0.75->0.375): same 15 WR addrs,
+  only e0e32+0x00 + c088c move; replay TX deltas +0.00 dB everywhere.
+  No further configuration experiments per Phase-3 stop condition.
+- Methodology (binding): GDB `?` pauses the VM (HMP `cont` to resume);
+  ELF VA = file + 0x7FFFF000 (prior file offsets +0x1000); CPU
+  watchpoints miss the payload writer (DMA/shadow hypothesis open).
+- Clean exec-BP negatives (running VM, landed flips): builder
+  0x8003561C/0x80035724 and node-sync 0x80036EDC/0x80037614/0x800375A4,
+  0 hits each. FIQ queue mapped (58 entries; e0e32->0x81D62258,
+  e0d39->0x81D61E44); cs1 = FX channel (23%; small controls cs1-bound).
+- NEXT: ARM table-generation path (r5/builder inputs) via static RE
+  with corrected mapping, or SD/console-UI load path. No forced DSP
+  state, no regression changes (still no genuine PCM).
+- Live QEMU: quit after rec_minimal (relaunch via `analysis/qbg.sh`).
+
 ## (older) Immediate next step
 
 Find the node→DSP-sync trigger: callers of the node-sync methods at
