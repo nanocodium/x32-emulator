@@ -12,6 +12,7 @@
 
 #include "dcp/container.h"
 #include "dcp/md5.h"
+#include "dsp/dsp_server.h"
 #include "dsp/sharc_core.h"
 #include "emu/qemu_runner.h"
 #include "ldr/dsp_ldr.h"
@@ -36,6 +37,12 @@ void usage() {
         "  x32emu dsp-image   <firmware.update> [--member PATH] [--out FILE]\n"
         "  x32emu dsp-run     <firmware.update> [--member PATH] [--entry ADDR]\n"
         "                     [--steps N] [--trace] [--regs]\n"
+        "  x32emu dsp-server  --sock PATH [--tone-ch N] [--tone-freq HZ] [--tone-amp A]\n"
+        "                     [--wav-out FILE] [--wav-in FILE]\n"
+        "                     [--audio-out none|auto|coreaudio|pulse] [--audio-out-dev NAME]\n"
+        "                     [--audio-in none|auto|coreaudio|pulse] [--audio-in-dev NAME] [--audio-in-ch N]\n"
+        "                     [--out-tap main|monitor] [--list-audio] [--stats FILE]\n"
+        "  x32emu dsp-bench   <rec.txt> [--seconds S] [--verbose]\n"
         "  x32emu run     <firmware.update> [--hw-rev X] [--workdir DIR] [--timeout N] [--qemu PATH]\n"
         "                 [--sd SD.img] [--gui] [--vnc SPEC] [--monitor SPEC] [--osc] [--no-trace]\n"
         "\n"
@@ -716,6 +723,9 @@ int cmd_dsp_run(int argc, char** argv) {
                 p->peak[n][ch][slot] = static_cast<std::uint32_t>(mag);
         };
         const bool prof = has_flag(argc, argv, "--profile-mem");
+        if (!trace && !prof && max_steps >= 5000000 && spi_feed.empty()) {
+            core.compile_jit();
+        }
         std::unordered_map<std::uint32_t, std::uint64_t> prd, pwr;
         while (ran < max_steps) {
             if (prof && !core.prof_rd && core.interrupts_taken > 0) {
@@ -741,13 +751,51 @@ int cmd_dsp_run(int argc, char** argv) {
                  (irq_per && (ran - irq_at) % irq_per == 0))) {
                 core.raise_interrupt(static_cast<unsigned>(irq_vec));
             }
-            std::string iline;
             const bool tr = trace && ran >= trace_from;
-            if (core.check_interrupts(&iline) && tr) {
+            if (!tr && !prof) {
+                std::uint64_t next_ev = max_steps;
+                if (trace && ran < trace_from && trace_from < next_ev) {
+                    next_ev = trace_from;
+                }
+                if (feed_every && (feed_idx < spi_feed.size() || feed_gap)) {
+                    const std::uint64_t nf =
+                        ((ran / feed_every) + 1) * feed_every;
+                    if (nf < next_ev) next_ev = nf;
+                }
+                if (sample_steps) {
+                    const std::uint64_t ns =
+                        ((ran / sample_steps) + 1) * sample_steps;
+                    if (ns < next_ev) next_ev = ns;
+                }
+                if (irq_vec >= 0) {
+                    if (ran < irq_at && irq_at < next_ev) next_ev = irq_at;
+                    else if (ran >= irq_at && irq_per) {
+                        const std::uint64_t ni =
+                            irq_at + (((ran - irq_at) / irq_per) + 1) * irq_per;
+                        if (ni < next_ev) next_ev = ni;
+                    }
+                }
+                const std::uint64_t chunk = next_ev - ran;
+                const std::uint64_t got = core.run_cycles(chunk);
+                ran += got;
+                if (got < chunk && core.last_error != x32::dsp::SharcCore::Result::ok) {
+                    const auto r = core.last_error;
+                    std::printf("  stopped: %s at pc=0x%06x after %llu steps\n",
+                                r == x32::dsp::SharcCore::Result::fault ? "fault"
+                                : r == x32::dsp::SharcCore::Result::unsupported
+                                    ? "unsupported"
+                                    : "halted",
+                                core.pc, static_cast<unsigned long long>(ran));
+                    break;
+                }
+                continue;
+            }
+            std::string iline;
+            if (core.check_interrupts(tr ? &iline : nullptr) && tr) {
                 std::printf("%s\n", iline.c_str());
             }
             std::string line;
-            auto r = core.step(&line);
+            auto r = core.step(tr ? &line : nullptr);
             ++ran;
             if (r == x32::dsp::SharcCore::Result::idle) continue; // waiting
             if (tr || r != x32::dsp::SharcCore::Result::ok) {
@@ -778,6 +826,7 @@ int cmd_dsp_run(int argc, char** argv) {
                     core.mode1, core.imask, core.lrptl, core.irptl,
                     static_cast<unsigned long long>(core.interrupts_taken));
         if (spi_boot || spi_hs) {
+            core.sync_all_ram_pm();
             std::printf("  spi: words_in=%llu fed=%zu/%zu idle=%d\n",
                         static_cast<unsigned long long>(core.spi_words),
                         feed_idx, spi_feed.size(), core.idle ? 1 : 0);
@@ -796,6 +845,7 @@ int cmd_dsp_run(int argc, char** argv) {
             // Compare against the statically parsed LDR image.
             x32::dsp::SharcCore ref;
             if (ref.load(segs, image, &err)) {
+                ref.sync_all_ram_pm();
                 std::size_t pm_diff = 0, dm_diff = 0, first_pm = 0,
                             first_dm = 0;
                 for (std::uint32_t a = 0x90000; a < 0x100000; ++a) {
@@ -984,6 +1034,16 @@ int cmd_run(int argc, char** argv) {
 // Output: per TX slot, RMS in W1 and W2 and the change in dB.
 int cmd_dsp_replay(int argc, char** argv) {
     if (argc < 4) { usage(); return 2; }
+    // Optional: dump every (request word, real SHARC reply) pair so the QEMU
+    // DSP stub can be driven from real DSP state (bring-up/co-sim experiments).
+    FILE* reply_dump = nullptr;
+    if (const char* rp = arg_value(argc, argv, "--dump-replies")) {
+        reply_dump = std::fopen(rp, "w");
+        if (!reply_dump) {
+            std::fprintf(stderr, "cannot open reply dump: %s\n", rp);
+            return 1;
+        }
+    }
     const char* path = argv[2];
     const unsigned want_cs = static_cast<unsigned>(std::atoi(argv[3]));
     const char* mark_arg = arg_value(argc, argv, "--mark-ms");
@@ -1076,6 +1136,7 @@ int cmd_dsp_replay(int argc, char** argv) {
         double freq = 1000.0;
         int only_n = -1, only_ch = -1, only_slot = -1; // --rx-only n,A|B,slot
         bool multitone = false; // --multitone: input k gets 200*(k+1) Hz
+        bool mix_dsp = false;   // cs0: SP2A/SP2B/SP3B carry IEEE-754 float RX
         std::vector<float> cap[8][2][16];
         bool measure = false;
         double sumsq[8][2][16] = {};
@@ -1084,6 +1145,7 @@ int cmd_dsp_replay(int argc, char** argv) {
     static Probe pr;
     pr = Probe{};
     pr.freq = freq;
+    pr.mix_dsp = (want_cs == 0);
     if (const char* ro = arg_value(argc, argv, "--rx-only")) {
         unsigned n = 0, sl = 0;
         char ch = 'A';
@@ -1098,13 +1160,25 @@ int cmd_dsp_replay(int argc, char** argv) {
     core.rx_source = [](void* ctx, unsigned n, unsigned ch, unsigned slot,
                         std::uint64_t frame) -> std::uint32_t {
         auto* p = static_cast<Probe*>(ctx);
+        auto pack_rx = [&](double v) -> std::uint32_t {
+            // Mix DSP 0x9031e..0x9032d copies SP2A/SP2B/SP3B (0xB8140..0xB81FF)
+            // directly without FLOAT conversion; SP0A/B, SP1A/B, SP3A use Q31.
+            if (p->mix_dsp && (n == 2 || (n == 3 && ch == 1))) {
+                const float fv = static_cast<float>(v);
+                std::uint32_t bits = 0;
+                std::memcpy(&bits, &fv, sizeof(bits));
+                return bits;
+            }
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(v * 2147483647.0));
+        };
         if (p->multitone) {
             // RX SPORTs are numbered by order; input index k (0..127)
             const unsigned k = (n * 2 + ch) * 8 + (slot & 7);
             const double f = 200.0 * (k + 1);
             const double v = 0.02 * std::sin(2.0 * 3.14159265358979 * f *
                                              static_cast<double>(frame) / 48000.0);
-            return static_cast<std::uint32_t>(static_cast<std::int32_t>(v * 2147483647.0));
+            return pack_rx(v);
         }
         if (p->only_n >= 0 &&
             (static_cast<int>(n) != p->only_n ||
@@ -1113,7 +1187,7 @@ int cmd_dsp_replay(int argc, char** argv) {
             return 0;
         const double v = 0.25 * std::sin(2.0 * 3.14159265358979 * p->freq *
                                          static_cast<double>(frame) / 48000.0);
-        return static_cast<std::uint32_t>(static_cast<std::int32_t>(v * 2147483647.0));
+        return pack_rx(v);
     };
     core.tx_sink = [](void* ctx, unsigned n, unsigned ch, unsigned slot,
                       std::uint64_t, std::uint32_t value) {
@@ -1149,6 +1223,7 @@ int cmd_dsp_replay(int argc, char** argv) {
         rms_sumsq.assign(rms_addrs.size(), 0.0);
         rms_n.assign(rms_addrs.size(), 0);
     }
+    core.collect_btf_stats = has_flag(argc, argv, "--btf-stats");
     auto run_until = [&](std::uint64_t target) {
         while (ran < target && !unsupported_stop) {
             if (ran && ran % kSampleSteps == 0) core.sport_frame();
@@ -1163,6 +1238,26 @@ int cmd_dsp_replay(int argc, char** argv) {
                         ++rms_n[k];
                     }
                 }
+            }
+            if (!(tr_on && tr_left)) {
+                std::uint64_t next_ev = target;
+                const std::uint64_t next_sport =
+                    ((ran / kSampleSteps) + 1) * kSampleSteps;
+                if (next_sport < next_ev) next_ev = next_sport;
+                if (rms_measure && !rms_addrs.empty()) {
+                    const std::uint64_t next_rms = ((ran >> 6) + 1) << 6;
+                    if (next_rms < next_ev) next_ev = next_rms;
+                }
+                const std::uint64_t chunk = next_ev - ran;
+                const std::uint64_t got = core.run_cycles(chunk);
+                ran += got;
+                if (got < chunk && core.last_error != x32::dsp::SharcCore::Result::ok) {
+                    std::printf("  core stopped (%s) at pc=%06x after %llu steps\n",
+                                core.last_error == x32::dsp::SharcCore::Result::fault ? "fault" : "unsupported",
+                                core.pc, static_cast<unsigned long long>(ran));
+                    unsupported_stop = ran;
+                }
+                continue;
             }
             core.check_interrupts(nullptr);
             const std::uint32_t pc0 = core.pc;
@@ -1198,9 +1293,13 @@ int cmd_dsp_replay(int argc, char** argv) {
             static_cast<double>(rec[i].first - t0) * kCclk / 1e9);
         run_until(target);
         last_reply = core.spi_feed(rec[i].second);
+        if (reply_dump) {
+            std::fprintf(reply_dump, "%08x %08x\n", rec[i].second, last_reply);
+        }
     }
+    core.compile_jit();
     std::printf("boot done at %.3f s DSP time, verify reply %08x, P1I %012llx\n",
-                ran / kCclk, last_reply, static_cast<unsigned long long>(core.pm[0x90030]));
+                ran / kCclk, last_reply, static_cast<unsigned long long>(core.read48(0x90030)));
     auto dump_sports = [&]() {
         for (unsigned n = 0; n < 8; ++n) {
             const std::uint32_t b = x32::dsp::SharcCore::sport_base(n);
@@ -1229,12 +1328,46 @@ int cmd_dsp_replay(int argc, char** argv) {
         run_until(ran + static_cast<std::uint64_t>(0.05 * kCclk));
         dump_sports();
     }
+    const bool include_reads = has_flag(argc, argv, "--include-reads");
+    struct RtFrame { std::int64_t t; std::vector<std::uint32_t> words; bool write; std::uint32_t addr; std::uint32_t cnt; };
+    std::vector<RtFrame> rds_a, rds_b;
+    if (include_reads) {
+        for (std::size_t i = boot_end; i + 2 < rec.size();) {
+            if (rec[i].second != kMagic) { ++i; continue; }
+            const std::uint32_t hdr = rec[i + 1].second, cnt = rec[i + 2].second;
+            const bool write = hdr & (1u << 30);
+            const std::size_t j = i + 3 + (write ? 0 : 1);
+            if (j + cnt > rec.size()) break;
+            if (!write) {
+                RtFrame fr{rec[i].first, {}, false, hdr & 0xFFFFF, cnt};
+                for (std::size_t k = i; k < j + cnt; ++k) fr.words.push_back(rec[k].second);
+                (static_cast<double>(rec[i].first) < mark_ns ? rds_a : rds_b).push_back(std::move(fr));
+            }
+            i = j + cnt;
+        }
+    }
     auto apply = [&](const std::vector<Frame>& frames) {
         for (const auto& fr : frames)
             for (std::uint32_t w : fr.words) {
                 run_until(ran + kWireSteps);
-                core.spi_feed(w);
+                std::uint32_t rep = core.spi_feed(w);
+                if (reply_dump) {
+                    std::fprintf(reply_dump, "%08x %08x\n", w, rep);
+                }
             }
+    };
+    auto apply_reads = [&](const std::vector<RtFrame>& frames, std::size_t limit) {
+        std::size_t n = 0;
+        for (const auto& fr : frames) {
+            if (n++ >= limit) break;
+            for (std::uint32_t w : fr.words) {
+                run_until(ran + kWireSteps);
+                std::uint32_t rep = core.spi_feed(w);
+                if (reply_dump) {
+                    std::fprintf(reply_dump, "%08x %08x\n", w, rep);
+                }
+            }
+        }
     };
     // --peek A,B,..: DSP memory words to print at both measurement windows
     std::vector<std::uint32_t> peeks;
@@ -1269,6 +1402,7 @@ int cmd_dsp_replay(int argc, char** argv) {
     run_until(ran + static_cast<std::uint64_t>(0.05 * kCclk));
     apply(phase_a);
     run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
+    if (include_reads) apply_reads(rds_a, 4);
     pr.measure = true;
     rms_measure = true;
     run_until(ran + static_cast<std::uint64_t>(win_s * kCclk));
@@ -1282,6 +1416,7 @@ int cmd_dsp_replay(int argc, char** argv) {
     for (auto& a : pr.cap) for (auto& b : a) for (auto& c : b) c.clear();
     apply(phase_b);
     run_until(ran + static_cast<std::uint64_t>(settle_s * kCclk));
+    if (include_reads) apply_reads(rds_b.empty() ? rds_a : rds_b, 4);
     tr_on = true;
     pr.measure = true;
     rms_measure = true;
@@ -1330,6 +1465,18 @@ int cmd_dsp_replay(int argc, char** argv) {
                         static_cast<unsigned long long>(v[k].second.pass),
                         static_cast<unsigned long long>(v[k].second.fail));
     }
+    // --dump-dm-range ADDR,COUNT,FILE (repeatable, appends "ADDR VALUE\n" hex lines)
+    for (int ai = 1; ai < argc; ++ai)
+        if (std::string(argv[ai]) == "--dump-dm-range" && ai + 1 < argc) {
+            unsigned a = 0, cnt = 0;
+            char p[512] = {};
+            if (std::sscanf(argv[++ai], "%x,%u,%511s", &a, &cnt, p) != 3) continue;
+            if (std::FILE* df = std::fopen(p, "a")) {
+                for (unsigned k = 0; k < cnt; ++k)
+                    std::fprintf(df, "%05x %08x\n", a + k, core.read_dm(a + k));
+                std::fclose(df);
+            }
+        }
     // --dump-mem ADDR,COUNT (repeatable) : print DSP DM words (hex+float)
     for (int ai = 1; ai < argc; ++ai)
         if (std::string(argv[ai]) == "--dump-mem" && ai + 1 < argc) {
@@ -1361,7 +1508,7 @@ int cmd_dsp_replay(int argc, char** argv) {
             for (unsigned k = 0; k < cnt; ++k)
                 std::printf("    %05x:%012llx\n", a + k,
                             static_cast<unsigned long long>(
-                                core.pm[a + k] & 0xFFFFFFFFFFFFull));
+                                core.read48(a + k) & 0xFFFFFFFFFFFFull));
         }
     // --dump-out n,A|B,slot,path : write W1 then W2 samples (float text)
     if (const char* dd = arg_value(argc, argv, "--dump-out")) {
@@ -1422,6 +1569,9 @@ int cmd_dsp_replay(int argc, char** argv) {
                 std::printf("  SP%u%c slot%-2u  W1 %8.2f dBFS  W2 %8.2f dBFS  delta %+7.2f dB\n",
                             n, ch ? 'B' : 'A', sl, db(r1), db(r2), db(r2) - db(r1));
             }
+    if (reply_dump) {
+        std::fclose(reply_dump);
+    }
     return 0;
 }
 
@@ -1443,6 +1593,38 @@ int main(int argc, char** argv) {
     if (cmd == "dsp-image") return cmd_dsp_image(argc, argv);
     if (cmd == "dsp-run") return cmd_dsp_run(argc, argv);
     if (cmd == "dsp-replay") return cmd_dsp_replay(argc, argv);
+    if (cmd == "dsp-server" || cmd == "dsp-serve") {
+        if (has_flag(argc, argv, "--list-audio")) {
+            x32::dsp::list_audio_devices();
+            return 0;
+        }
+        x32::dsp::DspServerOptions opts;
+        if (const char* p = arg_value(argc, argv, "--sock")) opts.sock_path = p;
+        if (const char* p = arg_value(argc, argv, "--socket")) opts.sock_path = p;
+        if (const char* p = arg_value(argc, argv, "--tone-ch")) opts.tone_ch = std::atoi(p);
+        if (const char* p = arg_value(argc, argv, "--tone-freq")) opts.tone_freq = std::strtod(p, nullptr);
+        if (const char* p = arg_value(argc, argv, "--tone-amp")) opts.tone_amp = std::strtod(p, nullptr);
+        if (const char* p = arg_value(argc, argv, "--wav-out")) opts.wav_path = p;
+        if (const char* p = arg_value(argc, argv, "--wav-in")) opts.wav_in_path = p;
+        if (const char* p = arg_value(argc, argv, "--audio-out")) opts.audio_out = p;
+        if (const char* p = arg_value(argc, argv, "--audio-out-dev")) opts.audio_out_dev = p;
+        if (const char* p = arg_value(argc, argv, "--audio-in")) opts.audio_in = p;
+        if (const char* p = arg_value(argc, argv, "--audio-in-dev")) opts.audio_in_dev = p;
+        if (const char* p = arg_value(argc, argv, "--audio-in-ch")) {
+            const int ch = std::atoi(p);
+            opts.audio_in_ch = ch > 0 ? static_cast<unsigned>(ch) : 1u;
+        }
+        if (const char* p = arg_value(argc, argv, "--out-tap")) opts.out_tap = p;
+        if (const char* p = arg_value(argc, argv, "--stats")) opts.stats_path = p;
+        opts.verbose = has_flag(argc, argv, "--verbose");
+        return x32::dsp::run_dsp_server(opts);
+    }
+    if (cmd == "dsp-bench") {
+        if (argc < 3) { usage(); return 2; }
+        double secs = 2.0;
+        if (const char* p = arg_value(argc, argv, "--seconds")) secs = std::strtod(p, nullptr);
+        return x32::dsp::run_dsp_bench(argv[2], secs, has_flag(argc, argv, "--verbose"));
+    }
     if (cmd == "run") return cmd_run(argc, argv);
     usage();
     return 2;

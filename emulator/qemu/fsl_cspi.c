@@ -26,6 +26,7 @@
 #include "hw/qdev-properties.h"
 #include "migration/vmstate.h"
 #include "hw/ssi/fsl_cspi.h"
+#include "hw/ssi/x32_dsp.h"
 
 #define CSPI_RXDATA   0x00
 #define CSPI_TXDATA   0x04
@@ -122,12 +123,39 @@ static FILE *cspi_rec_file(void)
     return f;
 }
 
+static FILE *cspi2_rec_file(void)
+{
+    /* X32_CSPI2_REC=path: record FPGA-bus (CSPI2) words for RE of the
+     * configured FPGA protocol.  Same "t_ns cs word reply" format. */
+    static FILE *f;
+    static bool tried;
+    if (!tried) {
+        const char *p = getenv("X32_CSPI2_REC");
+        tried = true;
+        if (p) {
+            f = fopen(p, "w");
+        }
+    }
+    return f;
+}
+
 static void cspi_shift_word(FslCspiState *s, uint32_t val)
 {
     s->last_tx = val;
-    if (getenv("X32_CSPI_DEBUG")) {
+    if (s->debug_enabled) {
         fprintf(stderr, "CSPI@%08x tx (ctrl=%08x) %08x\n",
                 (unsigned)s->iomem.addr, s->ctrl, val);
+    }
+    if (s->cspi_index == 0 && x32_dsp_sock_enabled()) {
+        uint8_t cs = (s->ctrl >> 12) & 3;
+        int64_t t_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+        uint32_t rx = x32_dsp_sock_exchange(cs, val, t_ns);
+        cspi_push_rx(s, rx);
+        if (cspi_rec_file()) {
+            fprintf(cspi_rec_file(), "%" PRId64 " %u %08x %08x\n",
+                    t_ns, cs, val, rx);
+        }
+        return;
     }
     if (!QTAILQ_EMPTY(&BUS(s->spi)->children)) {
         uint32_t rx = 0;
@@ -141,8 +169,12 @@ static void cspi_shift_word(FslCspiState *s, uint32_t val)
             fprintf(cspi_rec_file(), "%" PRId64 " %u %08x %08x\n",
                     qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL),
                     (s->ctrl >> 12) & 3, val, rx);
+        } else if (s->cspi_index == 1 && cspi2_rec_file()) {
+            fprintf(cspi2_rec_file(), "%" PRId64 " %u %08x %08x\n",
+                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL),
+                    (s->ctrl >> 12) & 3, val, rx);
         }
-    } else if (getenv("X32_CSPI_RX0")) {
+    } else if (s->rx0_enabled) {
         /* bring-up probe aid only: zero responses on a childless bus */
         cspi_push_rx(s, 0);
     }
@@ -336,6 +368,8 @@ static void fsl_cspi_init(Object *obj)
 {
     FslCspiState *s = FSL_CSPI(obj);
 
+    s->debug_enabled = getenv("X32_CSPI_DEBUG") != NULL;
+    s->rx0_enabled = getenv("X32_CSPI_RX0") != NULL;
     s->spi = ssi_create_bus(DEVICE(obj), "spi");
     memory_region_init_io(&s->iomem, obj, &fsl_cspi_ops, s, TYPE_FSL_CSPI,
                           0x40);

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Attach the x32 FPGA SPI slave to CSPI2 (the FPGA bus)."""
+import os
 import pathlib
 import shutil
 import sys
 
-Q = pathlib.Path("/root/qemu")
-SRC = pathlib.Path("/mnt/d/x32/emulator/qemu")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+SRC = pathlib.Path(__file__).resolve().parent
 
 
 def patch(path, old, new):

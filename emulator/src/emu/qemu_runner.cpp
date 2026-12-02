@@ -56,6 +56,10 @@ std::string find_qemu_system_arm() {
     if (const char* env = std::getenv("X32_QEMU"); env && *env && file_exists(env)) {
         return env;
     }
+    if (const char* home = std::getenv("HOME"); home && *home) {
+        std::string hq = std::string(home) + "/qemu/build/qemu-system-arm";
+        if (file_exists(hq)) return hq;
+    }
     // Prefer the project's patched build (fsl_esdhc/fsl_cspi/x32-* devices);
     // the stock QEMU cannot boot the firmware.
     const std::array<const char*, 7> candidates = {
@@ -136,6 +140,23 @@ QemuRunResult run_imx25(const std::string& qemu_path,
     std::ostringstream full;
 #if defined(_WIN32)
     full << cmd.str();
+#elif defined(__APPLE__)
+    if (timeout_seconds > 0) {
+        const std::string run_sh = workdir + "/run_qemu.sh";
+        std::string sh_body = "#!/bin/sh\nexec " + cmd.str() + "\n";
+        write_file(run_sh, std::vector<std::uint8_t>(sh_body.begin(), sh_body.end()));
+        full << "python3 -c 'import subprocess,sys\n"
+                "p=subprocess.Popen([\"/bin/sh\", sys.argv[2]])\n"
+                "rc=137\n"
+                "try:\n"
+                " rc=p.wait(timeout=int(sys.argv[1]))\n"
+                "except subprocess.TimeoutExpired:\n"
+                " p.kill(); p.wait()\n"
+                "sys.exit(rc)' "
+             << timeout_seconds << " " << quote(run_sh);
+    } else {
+        full << cmd.str();
+    }
 #else
     if (timeout_seconds > 0) {
         full << "timeout --signal=KILL " << timeout_seconds << " ";
@@ -143,6 +164,18 @@ QemuRunResult run_imx25(const std::string& qemu_path,
     full << cmd.str();
 #endif
 
+#ifdef _WIN32
+    FILE* pipe = ::_popen(full.str().c_str(), "r");
+    if (!pipe) {
+        result.stdout_text = "failed to launch qemu";
+        return result;
+    }
+    char buffer[512];
+    while (std::fgets(buffer, sizeof(buffer), pipe)) {
+        result.stdout_text += buffer;
+    }
+    const int rc = ::_pclose(pipe);
+#else
     FILE* pipe = ::popen(full.str().c_str(), "r");
     if (!pipe) {
         result.stdout_text = "failed to launch qemu";
@@ -153,6 +186,7 @@ QemuRunResult run_imx25(const std::string& qemu_path,
         result.stdout_text += buffer;
     }
     const int rc = ::pclose(pipe);
+#endif
     result.exit_code = rc;
 #if !defined(_WIN32)
     // timeout(1) conventions; through popen the wait status may be shifted (124<<8).

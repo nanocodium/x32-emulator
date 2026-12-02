@@ -1,0 +1,117 @@
+name: Build & Package X32 Emulator (Linux / Windows / macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config \
+            python3 python3-venv patchelf libpulse-dev libsdl2-dev libsdl2-ttf-dev \
+            libglib2.0-dev libpixman-1-dev libslirp-dev zlib1g-dev libfdt-dev
+      - name: Build x32emu & x32panel
+        run: |
+          cmake -S emulator -B emulator/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DX32_PORTABLE=ON
+          cmake --build emulator/build -j"$(nproc)" --target x32emu x32panel
+      - name: Build patched QEMU
+        run: |
+          QEMU_DIR="$PWD/.qemu-src" sh emulator/qemu/build_qemu.sh
+      - name: Package Linux bundle
+        run: |
+          OUT="dist/x32-emulator-linux-x86_64"
+          mkdir -p "$OUT/bin" "$OUT/lib" "$OUT/data"
+          cp emulator/build/x32emu emulator/build/x32panel "$PWD/.qemu-src/build/qemu-system-arm" "$OUT/bin/"
+          strip "$OUT/bin/x32emu" "$OUT/bin/x32panel" "$OUT/bin/qemu-system-arm" || true
+          cp emulator/run4/dcpapp.elf emulator/run/sd_core.img "$OUT/data/"
+          tar -C dist -czf dist/x32-emulator-linux-x86_64.tar.gz x32-emulator-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x32-emulator-linux-x86_64
+          path: dist/x32-emulator-linux-x86_64.tar.gz
+
+  build-windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-glib2
+            mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-libslirp
+            mingw-w64-x86_64-zlib
+            git
+      - name: Build x32emu.exe & x32panel.exe
+        run: |
+          cmake -S emulator -B emulator/build-win64 -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DX32_PORTABLE=ON \
+            -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++"
+          cmake --build emulator/build-win64 -j"$(nproc)" --target x32emu x32panel
+      - name: Build patched qemu-system-arm.exe
+        run: |
+          QEMU_DIR="$PWD/.qemu-win64" bash emulator/qemu/build_qemu_msys2.sh
+      - name: Package Windows bundle
+        run: |
+          OUT="dist/x32-emulator-windows-x86_64"
+          mkdir -p "$OUT/bin" "$OUT/data" "$OUT/qemu"
+          cp emulator/build-win64/x32emu.exe emulator/build-win64/x32panel.exe "$PWD/.qemu-win64/build/qemu-system-arm.exe" "$OUT/bin/"
+          for dll in libglib-2.0-0.dll libintl-8.dll libiconv-2.dll libpcre2-8-0.dll libpixman-1-0.dll libslirp-0.dll zlib1.dll libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
+            if [ -f "/mingw64/bin/$dll" ]; then cp "/mingw64/bin/$dll" "$OUT/bin/"; fi
+          done
+          cp emulator/run4/dcpapp.elf emulator/run/sd_core.img "$OUT/data/"
+          cp emulator/qemu/* "$OUT/qemu/"
+          powershell -Command "Compress-Archive -Path dist/x32-emulator-windows-x86_64 -DestinationPath dist/x32-emulator-windows-x86_64.zip -Force"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x32-emulator-windows-x86_64
+          path: dist/x32-emulator-windows-x86_64.zip
+
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Install QEMU dependencies
+        run: brew install meson ninja pkg-config glib pixman libslirp
+      - name: Build Universal2 x32emu & x32panel
+        run: |
+          cmake -S emulator -B emulator/build-macos -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          cmake --build emulator/build-macos -j"$(sysctl -n hw.ncpu)" --target x32emu x32panel
+      - name: Build patched qemu-system-arm
+        run: |
+          QEMU_DIR="$PWD/.qemu-macos" sh emulator/qemu/build_qemu.sh
+      - name: Package macOS bundle
+        run: |
+          OUT="dist/x32-emulator-macos-universal"
+          mkdir -p "$OUT/bin" "$OUT/data" "$OUT/qemu"
+          cp emulator/build-macos/x32emu emulator/build-macos/x32panel "$PWD/.qemu-macos/build/qemu-system-arm" "$OUT/bin/"
+          cp emulator/run4/dcpapp.elf emulator/run/sd_core.img "$OUT/data/"
+          cp emulator/qemu/* "$OUT/qemu/"
+          tar -C dist -czf dist/x32-emulator-macos-universal.tar.gz x32-emulator-macos-universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x32-emulator-macos-universal
+          path: dist/x32-emulator-macos-universal.tar.gz

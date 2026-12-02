@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Add an instance index to fsl_cspi for tracing."""
+import os
 import pathlib
 
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+
 # header: add property field
-p = pathlib.Path("/root/qemu/include/hw/ssi/fsl_cspi.h")
+p = Q / "include/hw/ssi/fsl_cspi.h"
 t = p.read_text()
 if "cspi_index" not in t:
     t = t.replace("    uint32_t last_tx;\n    bool busy;",
@@ -12,7 +15,7 @@ if "cspi_index" not in t:
     print("header updated")
 
 # source: include qdev properties, define property, log index
-p = pathlib.Path("/root/qemu/hw/ssi/fsl_cspi.c")
+p = Q / "hw/ssi/fsl_cspi.c"
 t = p.read_text()
 if "cspi_index" not in t:
     t = t.replace('#include "hw/ssi/fsl_cspi.h"',
@@ -37,7 +40,7 @@ static void fsl_cspi_class_init(ObjectClass *klass, void *data)
     print("source updated")
 
 # machine: set the index before realize
-p = pathlib.Path("/root/qemu/hw/arm/fsl-imx25.c")
+p = Q / "hw/arm/fsl-imx25.c"
 t = p.read_text()
 if 'cspi-index' not in t:
     t = t.replace("        sysbus_realize(SYS_BUS_DEVICE(&s->cspi[i]), &error_abort);",

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Add the x32-panel framebuffer mirror device to the machine."""
+import os
 import pathlib
 import shutil
 import sys
 
-Q = pathlib.Path("/root/qemu")
-SRC = pathlib.Path("/mnt/d/x32/emulator/qemu")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+SRC = pathlib.Path(__file__).resolve().parent
 
 
 def patch(path, old, new):
@@ -40,10 +41,12 @@ patch("hw/arm/Kconfig",
 
 patch("hw/arm/fsl-imx25.c",
       "    /* X32 DSP SPI slave stub on CSPI1 (index 0) */",
-      "    /* X32 panel framebuffer mirror */\n"
+      "    /* X32 LCDC / panel mirror; IRQ 39 (imx25.dtsi lcdc). */\n"
       "    {\n"
       "        DeviceState *panel = qdev_new(\"x32-panel\");\n"
-      "        qdev_realize_and_unref(panel, NULL, &error_abort);\n"
+      "        sysbus_realize_and_unref(SYS_BUS_DEVICE(panel), &error_abort);\n"
+      "        sysbus_connect_irq(SYS_BUS_DEVICE(panel), 0,\n"
+      "                           qdev_get_gpio_in(DEVICE(&s->avic), 39));\n"
       "    }\n\n"
       "    /* X32 DSP SPI slave stub on CSPI1 (index 0) */")
 

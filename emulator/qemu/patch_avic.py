@@ -8,10 +8,12 @@ register only reports the highest-priority source and never deasserts it.
 The shortcut drops interrupts from peripherals that hold their line (e.g.
 the CSPI transfer-complete level used by the X32 FIQ streaming engine).
 """
+import os
 import pathlib
 import sys
 
-p = pathlib.Path("/root/qemu/hw/intc/imx_avic.c")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+p = Q / "hw/intc/imx_avic.c"
 t = p.read_text()
 
 old_nivec = """        if (irq >= 0) {

@@ -1,0 +1,7 @@
+dist/
+emulator/build/
+emulator/build-*/
+**/__pycache__/
+*.pyc
+._*
+.qemu-*

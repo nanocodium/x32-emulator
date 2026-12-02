@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Wire the fsl_cspi device into the i.MX25 machine."""
+import os
 import pathlib
 import shutil
 import sys
 
-Q = pathlib.Path("/root/qemu")
-SRC = pathlib.Path("/mnt/d/x32/emulator/qemu")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+SRC = pathlib.Path(__file__).resolve().parent
 
 
 def patch(path, old, new):

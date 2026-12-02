@@ -1,7 +1,9 @@
 """X32 bring-up: drive GPIO1 pin 2 (FPGA DONE) high, after machine reset."""
+import os
 import pathlib
 
-p = pathlib.Path("/root/qemu/hw/arm/fsl-imx25.c")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+p = Q / "hw/arm/fsl-imx25.c"
 s = p.read_text()
 
 old = """    /*
@@ -28,8 +30,12 @@ new = """    /*
     }
 """
 if new not in s:
-    assert old in s, "previous raise block not found"
-    s = s.replace(old, new)
+    if old in s:
+        s = s.replace(old, new)
+    else:
+        anchor_rom = "    /* initialize 2 x 16 KB ROM */"
+        assert anchor_rom in s, "ROM anchor not found in fsl-imx25.c"
+        s = s.replace(anchor_rom, new + "\n" + anchor_rom, 1)
 
 helper = """
 static void x32_gpio_done_raise(void *opaque)
@@ -37,7 +43,7 @@ static void x32_gpio_done_raise(void *opaque)
     qemu_irq_raise(*(qemu_irq *)opaque);
 }
 """
-if "x32_gpio_done_raise" not in s.split("static void imx25_", 1)[0]:
+if "static void x32_gpio_done_raise" not in s:
     anchor = "static void fsl_imx25_init(Object *obj)"
     assert anchor in s
     s = s.replace(anchor, helper + "\n" + anchor)

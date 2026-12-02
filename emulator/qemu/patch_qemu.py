@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Apply the X32 QEMU patches: fsl_esdhc device + i.MX25 machine wiring."""
+import os
 import pathlib
 import shutil
 import sys
 
-Q = pathlib.Path("/root/qemu")
-SRC = pathlib.Path("/mnt/d/x32/emulator/qemu")
+Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
+SRC = pathlib.Path(__file__).resolve().parent
 
 
 def patch(path, old, new, required=True):

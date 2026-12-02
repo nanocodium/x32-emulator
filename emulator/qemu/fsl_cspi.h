@@ -50,6 +50,8 @@ struct FslCspiState {
     unsigned tx_count;
     bool rx_overflow;   /* STAT.RO */
     bool tc;            /* STAT.TC (W1C) */
+    bool debug_enabled;
+    bool rx0_enabled;
     QEMUTimer *xfer_timer;
 };
 
