@@ -37,5 +37,7 @@ bool x32_dsp_sock_enabled(void);
 uint32_t x32_dsp_sock_exchange(uint8_t cs, uint32_t tx_word, int64_t t_ns);
 /* Forward a FPGA routing-table write (addr 0x0007xxxx, value) as a cs=2 packet. */
 void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val);
+/* Forward an expansion-card UART3 control event (e.g. X-USB mode/rate/reset) as cs=3. */
+void x32_dsp_sock_card_ctl(uint16_t subcmd, uint32_t val);
 
 #endif

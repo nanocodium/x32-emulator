@@ -19,6 +19,13 @@ struct DspServerOptions {
     std::string audio_in_dev;       // substring match on audio device name
     unsigned audio_in_ch = 1;       // 1-based starting Mix channel (L, R)
     std::string out_tap = "main";   // "main" (SP5B slot 6/7) or "monitor" (SP7A slot 6/7)
+    std::string pcm_bridge_spec;    // e.g. "tcp:127.0.0.1:47320" for 32-in / 16-out 48 kHz bridge
+    std::string aes50a_listen;      // tcp:HOST:PORT virtual AES50-A endpoint (listens for a stage box)
+    std::string aes50b_listen;      // tcp:HOST:PORT virtual AES50-B endpoint (listens for a stage box)
+    std::string aes50_control_osc;  // host:port used to mirror X32 OSC remote-headamp state into AES50 control
+    unsigned aes50_control_channels = 16;
+    bool xusb = false;              // Emulate Behringer X-USB 32x32 expansion card on host PipeWire
+    std::string xusb_name = "alsa_xusb.usb-BEHRINGER_X-USB-00"; // PipeWire base node name prefix
     bool verbose = false;
 };
 

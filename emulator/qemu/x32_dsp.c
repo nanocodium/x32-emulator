@@ -476,6 +476,38 @@ void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val)
     g_dsp_sock.tx_cnt = 0;
 }
 
+void x32_dsp_sock_card_ctl(uint16_t subcmd, uint32_t val)
+{
+    x32_dsp_sock_init();
+    if (g_dsp_sock.fd == X32_INVALID_SOCK) {
+        return;
+    }
+    if (g_dsp_sock.tx_cnt + 2 > X32_DSP_TX_BATCH) {
+        if (!sock_write_all(g_dsp_sock.fd, g_dsp_sock.tx_buf,
+                            g_dsp_sock.tx_cnt * sizeof(X32DspSockMsg))) {
+            x32_sock_close(g_dsp_sock.fd);
+            g_dsp_sock.fd = X32_INVALID_SOCK;
+            g_dsp_sock.tx_cnt = 0;
+            return;
+        }
+        g_dsp_sock.tx_cnt = 0;
+    }
+    int64_t t_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    int64_t t_adj = (t_ns >= g_dsp_sock.blocked_ns) ? (t_ns - g_dsp_sock.blocked_ns) : 0;
+    X32DspSockMsg *m = &g_dsp_sock.tx_buf[g_dsp_sock.tx_cnt++];
+    m->t_ns = (uint64_t)t_adj;
+    m->word = val;
+    m->cs = 3;
+    m->flags = 0;
+    m->pad = subcmd;
+    if (!sock_write_all(g_dsp_sock.fd, g_dsp_sock.tx_buf,
+                        g_dsp_sock.tx_cnt * sizeof(X32DspSockMsg))) {
+        x32_sock_close(g_dsp_sock.fd);
+        g_dsp_sock.fd = X32_INVALID_SOCK;
+    }
+    g_dsp_sock.tx_cnt = 0;
+}
+
 uint32_t x32_dsp_sock_exchange(uint8_t cs, uint32_t tx_word, int64_t t_ns)
 {
     bool need_sync = false;

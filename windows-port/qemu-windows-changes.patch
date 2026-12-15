@@ -1,0 +1,115 @@
+--- a/net/slirp.c
++++ b/net/slirp.c
+@@ -258,6 +258,15 @@
+ {
+ #ifdef WIN32
+     AioContext *ctxt = qemu_get_aio_context();
++    BOOL report_reset = FALSE;
++    DWORD got = 0;
++
++    /*
++     * A UDP client that went away must not fail the next receives on this
++     * socket, which other clients share. Not a UDP socket: no effect.
++     */
++    WSAIoctl(fd, _WSAIOW(IOC_VENDOR, 12) /* SIO_UDP_CONNRESET */,
++             &report_reset, sizeof(report_reset), NULL, 0, &got, NULL, NULL);
+ 
+     if (WSAEventSelect(fd, event_notifier_get_handle(&ctxt->notifier),
+                        FD_READ | FD_ACCEPT | FD_CLOSE |
+--- a/hw/misc/s16_board.c
++++ b/hw/misc/s16_board.c
+@@ -21,8 +21,14 @@
+ #include "migration/vmstate.h"
+ #include "qemu/timer.h"
+ 
++/* On Windows osdep.h brings winsock and maps these calls to C file descriptors. */
++#ifndef _WIN32
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
++#endif
+ #include <unistd.h>
+ #include <errno.h>
+ 
+@@ -155,7 +161,9 @@
+ static void s16_fpga_bridge_connect(S16BoardState *s)
+ {
+     const char *path = getenv("S16_FPGA_BRIDGE");
++#ifndef _WIN32
+     struct sockaddr_un un;
++#endif
+     int fd;
+ 
+     if (!path || !*path || s->fpga_bridge_disabled ||
+@@ -166,6 +174,30 @@
+         s->fpga_bridge_next_retry_ms) {
+         return;
+     }
++    if (g_str_has_prefix(path, "tcp:127.0.0.1:")) {
++        struct sockaddr_in in = { .sin_family = AF_INET };
++        int one = 1;
++
++        in.sin_port = htons(atoi(path + strlen("tcp:127.0.0.1:")));
++        in.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++        fd = socket(AF_INET, SOCK_STREAM, 0);
++        if (fd < 0) {
++            return;
++        }
++        setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const void *)&one,
++                   sizeof(one));
++        if (connect(fd, (struct sockaddr *)&in, sizeof(in)) < 0) {
++            close(fd);
++            s->fpga_bridge_next_retry_ms =
++                qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 500;
++            return;
++        }
++        s->fpga_bridge_fd = fd;
++        return;
++    }
++#ifdef _WIN32
++    s->fpga_bridge_disabled = true;
++#else
+     if (strlen(path) >= sizeof(un.sun_path)) {
+         s->fpga_bridge_disabled = true;
+         return;
+@@ -185,6 +217,7 @@
+         return;
+     }
+     s->fpga_bridge_fd = fd;
++#endif
+ }
+ 
+ static bool s16_fpga_bridge_read(S16BoardState *s, uint32_t addr,
+--- a/hw/arm/s16.c
++++ b/hw/arm/s16.c
+@@ -45,7 +45,7 @@
+     if (path && *path && s16_flash_soc) {
+         ram = memory_region_get_ram_ptr(&s16_flash_soc->flash);
+         if (!s16_flash_last_valid || memcmp(ram, s16_flash_last, FLASH_SIZE) != 0) {
+-            int fd = open(path, O_WRONLY);
++            int fd = open(path, O_WRONLY | O_BINARY);
+             if (fd >= 0) {
+                 size_t off = 0;
+                 while (off < FLASH_SIZE) {
+--- a/version.rc
++++ b/version.rc
+@@ -28,3 +28,5 @@
+ }
+ 
+ IDI_ICON1 ICON "pc-bios/qemu-nsis.ico"
++
++1 24 "qemu-utf8.manifest"
+--- /dev/null
++++ b/qemu-utf8.manifest
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
++<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
++  <application xmlns="urn:schemas-microsoft-com:asm.v3">
++    <windowsSettings>
++      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
++      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
++    </windowsSettings>
++  </application>
++</assembly>

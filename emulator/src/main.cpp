@@ -13,12 +13,16 @@
 #include "dcp/container.h"
 #include "dcp/md5.h"
 #include "dsp/dsp_server.h"
+#include "stagebox/s16_server.h"
 #include "dsp/sharc_core.h"
 #include "emu/qemu_runner.h"
 #include "ldr/dsp_ldr.h"
 #include "model/board.h"
 #include "model/boot_config.h"
 #include "model/sd_image.h"
+#ifdef _WIN32
+#include "win/supervise.h"
+#endif
 
 namespace {
 
@@ -41,13 +45,14 @@ void usage() {
         "                     [--wav-out FILE] [--wav-in FILE]\n"
         "                     [--audio-out none|auto|coreaudio|pulse] [--audio-out-dev NAME]\n"
         "                     [--audio-in none|auto|coreaudio|pulse] [--audio-in-dev NAME] [--audio-in-ch N]\n"
-        "                     [--out-tap main|monitor] [--list-audio] [--stats FILE]\n"
+        "                     [--out-tap main|monitor] [--pcm-bridge tcp:HOST:PORT]\n"
+        "                     [--xusb|--no-xusb] [--xusb-name NAME] [--list-audio] [--stats FILE]\n"
         "  x32emu dsp-bench   <rec.txt> [--seconds S] [--verbose]\n"
         "  x32emu run     <firmware.update> [--hw-rev X] [--workdir DIR] [--timeout N] [--qemu PATH]\n"
         "                 [--sd SD.img] [--gui] [--vnc SPEC] [--monitor SPEC] [--osc] [--no-trace]\n"
         "\n"
-        "  --gui         live console: VNC on :5900, HMP monitor on 4590, OSC on UDP 10023\n"
-        "  --vnc SPEC    VNC spec (e.g. 0.0.0.0:0); default off\n"
+        "  --gui         live console: VNC on :5932, HMP monitor on 4590, OSC on UDP 10023\n"
+        "  --vnc SPEC    VNC spec (e.g. 0.0.0.0:32); default off\n"
         "  --monitor SPEC HMP monitor spec; default off\n"
         "  --osc         forward UDP 10023 to the guest (implies user networking)\n"
         "  --timeout 0   run interactively (no timeout wrapper)\n";
@@ -991,7 +996,7 @@ int cmd_run(int argc, char** argv) {
 
     x32::emu::QemuDisplayOptions display;
     if (has_flag(argc, argv, "--gui")) {
-        display.vnc = "0.0.0.0:0";
+        display.vnc = "0.0.0.0:32";
         display.monitor = "tcp:127.0.0.1:4590,server,nowait";
         display.nic = "user,hostfwd=udp::10023-:10023";
     }
@@ -1001,7 +1006,7 @@ int cmd_run(int argc, char** argv) {
         display.nic = "user,hostfwd=udp::10023-:10023";
     }
     if (has_flag(argc, argv, "--no-trace")) display.trace = false;
-    if (!display.vnc.empty()) std::printf("VNC:           %s (port 5900 for :0)\n", display.vnc.c_str());
+    if (!display.vnc.empty()) std::printf("VNC:           %s (port 5932 for :32)\n", display.vnc.c_str());
     if (!display.nic.empty()) std::printf("OSC:           udp localhost:10023 -> guest\n");
 
     const auto r = x32::emu::run_imx25(qemu, image, 0x80000000u, workdir, timeout,
@@ -1583,6 +1588,10 @@ int main(int argc, char** argv) {
         return argc < 2 ? 2 : 0;
     }
     const std::string cmd = argv[1];
+#ifdef _WIN32
+    if (cmd == "supervise") return x32::win::supervise(argc, argv);
+    if (cmd == "dsp-server" || cmd == "dsp-serve" || cmd == "s16-server") x32::win::realtime_process();
+#endif
     if (cmd == "inspect") return cmd_inspect(argc, argv);
     if (cmd == "verify") return cmd_verify(argc, argv);
     if (cmd == "extract") return cmd_extract(argc, argv);
@@ -1615,9 +1624,46 @@ int main(int argc, char** argv) {
             opts.audio_in_ch = ch > 0 ? static_cast<unsigned>(ch) : 1u;
         }
         if (const char* p = arg_value(argc, argv, "--out-tap")) opts.out_tap = p;
+        if (const char* p = arg_value(argc, argv, "--pcm-bridge")) opts.pcm_bridge_spec = p;
+        if (const char* p = arg_value(argc, argv, "--aes50a")) opts.aes50a_listen = p;
+        if (const char* p = arg_value(argc, argv, "--aes50a-listen")) opts.aes50a_listen = p;
+        if (const char* p = arg_value(argc, argv, "--aes50b")) opts.aes50b_listen = p;
+        if (const char* p = arg_value(argc, argv, "--aes50b-listen")) opts.aes50b_listen = p;
+        if (const char* p = arg_value(argc, argv, "--aes50-control-osc")) opts.aes50_control_osc = p;
+        if (const char* p = arg_value(argc, argv, "--aes50-control-channels")) {
+            const int ch = std::atoi(p);
+            opts.aes50_control_channels = ch > 0 ? static_cast<unsigned>(ch) : 16u;
+        }
+        if (has_flag(argc, argv, "--xusb")) opts.xusb = true;
+        if (has_flag(argc, argv, "--no-xusb")) opts.xusb = false;
+        if (const char* p = arg_value(argc, argv, "--xusb-name")) {
+            opts.xusb_name = p;
+            opts.xusb = true;
+        }
         if (const char* p = arg_value(argc, argv, "--stats")) opts.stats_path = p;
         opts.verbose = has_flag(argc, argv, "--verbose");
         return x32::dsp::run_dsp_server(opts);
+    }
+    if (cmd == "s16-server" || cmd == "s16-serve") {
+        x32::stagebox::S16ServerOptions opts;
+        if (const char* p = arg_value(argc, argv, "--ctl")) opts.ctl_spec = p;
+        if (const char* p = arg_value(argc, argv, "--control")) opts.ctl_spec = p;
+        if (const char* p = arg_value(argc, argv, "--pcm")) opts.pcm_spec = p;
+        if (const char* p = arg_value(argc, argv, "--pcm-bridge")) opts.pcm_spec = p;
+        if (const char* p = arg_value(argc, argv, "--stats")) opts.stats_path = p;
+        if (const char* p = arg_value(argc, argv, "--aes50a-connect")) opts.aes50a_connect = p;
+        if (const char* p = arg_value(argc, argv, "--aes50b-connect")) opts.aes50b_connect = p;
+        if (const char* p = arg_value(argc, argv, "--aes50b")) opts.aes50b_listen = p;
+        if (const char* p = arg_value(argc, argv, "--aes50b-listen")) opts.aes50b_listen = p;
+        if (const char* p = arg_value(argc, argv, "--fpga-bridge")) opts.fpga_bridge_path = p;
+        if (const char* p = arg_value(argc, argv, "--headamp-connect")) opts.headamp_connect = p;
+        if (const char* p = arg_value(argc, argv, "--mode")) opts.mode = p;
+        if (const char* p = arg_value(argc, argv, "--firmware")) opts.firmware_path = p;
+        if (const char* p = arg_value(argc, argv, "--tone-ch")) opts.tone_ch = std::atoi(p);
+        if (const char* p = arg_value(argc, argv, "--tone-freq")) opts.tone_freq = std::strtod(p, nullptr);
+        if (const char* p = arg_value(argc, argv, "--tone-amp")) opts.tone_amp = std::strtod(p, nullptr);
+        opts.verbose = has_flag(argc, argv, "--verbose");
+        return x32::stagebox::run_s16_server(opts);
     }
     if (cmd == "dsp-bench") {
         if (argc < 3) { usage(); return 2; }

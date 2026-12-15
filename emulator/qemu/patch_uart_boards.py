@@ -94,6 +94,7 @@ replace("hw/char/imx_serial.c",
         """#include "qemu/fifo32.h"
 #include "qemu/main-loop.h"
 #include "qemu/timer.h"
+#include "hw/ssi/x32_dsp.h"
 #include "trace.h"
 
 #ifdef _WIN32
@@ -705,8 +706,31 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 default: break;
                 }
             } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '8') {
-                /* Clocking status query */
-                x32_uart_push_str(s, "*8YY#");
+                /* Board #12 (AES50 / clocking / X-USB card control proxy):
+                 * - *8R#          : expansion card reset (subcmd=0)
+                 * - *8C<rate><m># : X-USB mode 0..5 ('32/32','16/16','32/8','8/32','8/8','2/2')
+                 *                   at rate '8'=48kHz / '4'=44.1kHz (subcmd=1)
+                 * - *8C<F|U><r><m>#: X-UF FireWire/USB mode 0..3 (subcmd=2)
+                 * - *8...#        : AES50/card PLL lock query -> *8YY# (or *8BEL# link event)
+                 */
+                if (s->x32_tx_len == 2 && s->x32_tx_buf[1] == 'R') {
+                    x32_dsp_sock_card_ctl(0, 0);
+                } else if (s->x32_tx_len == 4 && s->x32_tx_buf[1] == 'C' &&
+                           (s->x32_tx_buf[2] == '8' || s->x32_tx_buf[2] == '4') &&
+                           s->x32_tx_buf[3] >= '0' && s->x32_tx_buf[3] <= '5') {
+                    uint32_t rate_code = (s->x32_tx_buf[2] == '4') ? 1u : 0u;
+                    uint32_t mode = (uint32_t)(s->x32_tx_buf[3] - '0');
+                    x32_dsp_sock_card_ctl(1, (rate_code << 8) | mode);
+                } else if (s->x32_tx_len == 5 && s->x32_tx_buf[1] == 'C' &&
+                           (s->x32_tx_buf[2] == 'F' || s->x32_tx_buf[2] == 'U') &&
+                           s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '3') {
+                    uint32_t ifc = (s->x32_tx_buf[2] == 'U') ? 1u : 0u;
+                    uint32_t rate_code = (s->x32_tx_buf[3] == '4') ? 1u : 0u;
+                    uint32_t mode = (uint32_t)(s->x32_tx_buf[4] - '0');
+                    x32_dsp_sock_card_ctl(2, (ifc << 16) | (rate_code << 8) | mode);
+                } else {
+                    x32_uart_push_str(s, "*8YY#");
+                }
             }
             return;
         }

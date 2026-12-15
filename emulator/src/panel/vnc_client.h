@@ -43,7 +43,7 @@ class VncClient {
   void run_loop();
 
   std::string host_;
-  int port_ = 5900;
+  int port_ = 5932;
   std::atomic<bool> stop_{false};
   std::atomic<std::uint64_t> frame_seq_{0};
   std::thread th_;

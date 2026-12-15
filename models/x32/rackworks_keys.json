@@ -1,0 +1,784 @@
+{
+"keys": {
+"Button 011": {
+"key": "btn_48v",
+"led": "x32_led_1_1",
+"colour": "F0332E"
+},
+"Button 053": {
+"key": "btn_assign10",
+"led": "x32_led_0_11",
+"colour": "FAA61F"
+},
+"Button 055": {
+"key": "btn_assign11",
+"led": "x32_led_0_12",
+"colour": "FAA61F"
+},
+"Button 057": {
+"key": "btn_assign12",
+"led": "x32_led_0_13",
+"colour": "FAA61F"
+},
+"Button 050": {
+"key": "btn_assign5",
+"led": "x32_led_0_6",
+"colour": "FAA61F"
+},
+"Button 052": {
+"key": "btn_assign6",
+"led": "x32_led_0_7",
+"colour": "FAA61F"
+},
+"Button 054": {
+"key": "btn_assign7",
+"led": "x32_led_0_8",
+"colour": "FAA61F"
+},
+"Button 056": {
+"key": "btn_assign8",
+"led": "x32_led_0_9",
+"colour": "FAA61F"
+},
+"Button 051": {
+"key": "btn_assign9",
+"led": "x32_led_0_10",
+"colour": "FAA61F"
+},
+"Button 046": {
+"key": "btn_assign_a",
+"led": "x32_led_0_14",
+"colour": "F0332E"
+},
+"Button 044": {
+"key": "btn_assign_b",
+"led": "x32_led_0_15",
+"colour": "FAA61F"
+},
+"Button 045": {
+"key": "btn_assign_c",
+"led": "x32_led_0_16",
+"colour": "33C2EB"
+},
+"Button 009": {
+"key": "btn_assign_view",
+"led": "x32_led_1_49",
+"colour": "E6EBF2"
+},
+"Button 000": {
+"key": "btn_cfg_view",
+"led": "x32_led_1_0",
+"colour": "E6EBF2"
+},
+"Button 136": {
+"key": "main_sel",
+"led": "x32_led_8_40",
+"colour": "33D95C"
+},
+"Button 013": {
+"key": "btn_comp",
+"led": "x32_led_1_7",
+"colour": "FAA61F"
+},
+"Button 002": {
+"key": "btn_comp_view",
+"led": "x32_led_1_5",
+"colour": "E6EBF2"
+},
+"Layer down": {
+"key": "btn_down",
+"led": "x32_led_1_32",
+"colour": "E6EBF2"
+},
+"Key EFFECTS": {
+"key": "btn_effects",
+"led": "x32_led_1_39",
+"colour": "FAA61F"
+},
+"Button 028": {
+"key": "btn_eq_high",
+"led": "x32_led_1_11",
+"colour": "FAA61F"
+},
+"Button 016": {
+"key": "btn_eq_himid",
+"led": "x32_led_1_12",
+"colour": "FAA61F"
+},
+"Button 017": {
+"key": "btn_eq_lomid",
+"led": "x32_led_1_13",
+"colour": "FAA61F"
+},
+"Button 018": {
+"key": "btn_eq_low",
+"led": "x32_led_1_14",
+"colour": "FAA61F"
+},
+"Button 014": {
+"key": "btn_eq_mode",
+"led": "x32_led_1_8",
+"colour": "FAA61F"
+},
+"Button 015": {
+"key": "btn_eq_on",
+"led": "x32_led_1_9",
+"colour": "FAA61F"
+},
+"Button 003": {
+"key": "btn_eq_view",
+"led": "x32_led_1_10",
+"colour": "E6EBF2"
+},
+"Button 012": {
+"key": "btn_gate",
+"led": "x32_led_1_6",
+"colour": "FAA61F"
+},
+"Button 001": {
+"key": "btn_gate_view",
+"led": "x32_led_1_4",
+"colour": "E6EBF2"
+},
+"Key HOME": {
+"key": "btn_home",
+"led": "x32_led_1_34",
+"colour": "33D95C"
+},
+"Button 035": {
+"key": "btn_lbank_aux_fx",
+"led": "x32_led_4_3",
+"colour": "33D95C"
+},
+"Button 036": {
+"key": "btn_lbank_bus_mstr",
+"led": "x32_led_4_4",
+"colour": "33D95C"
+},
+"Button 034": {
+"key": "btn_lbank_ch17_32",
+"led": "x32_led_4_2",
+"colour": "33D95C"
+},
+"Button 032": {
+"key": "btn_lbank_ch1_16",
+"led": "x32_led_4_1",
+"colour": "33D95C"
+},
+"Button 033": {
+"key": "btn_lbank_daw",
+"led": "x32_led_4_0",
+"colour": "33D95C"
+},
+"Page left": {
+"key": "btn_left",
+"led": "x32_led_1_30",
+"colour": "E6EBF2"
+},
+"Key LIBRARY": {
+"key": "btn_library",
+"led": "x32_led_1_38",
+"colour": "FAA61F"
+},
+"Button 027": {
+"key": "btn_locut",
+"led": "x32_led_1_3",
+"colour": "FAA61F"
+},
+"Button 005": {
+"key": "btn_main_view",
+"led": "x32_led_1_20",
+"colour": "E6EBF2"
+},
+"Key METERS": {
+"key": "btn_meters",
+"led": "x32_led_1_35",
+"colour": "FAA61F"
+},
+"Button 058": {
+"key": "btn_mg1",
+"led": "x32_led_0_17",
+"colour": "F0332E"
+},
+"Button 059": {
+"key": "btn_mg2",
+"led": "x32_led_0_18",
+"colour": "F0332E"
+},
+"Button 060": {
+"key": "btn_mg3",
+"led": "x32_led_0_19",
+"colour": "F0332E"
+},
+"Button 061": {
+"key": "btn_mg4",
+"led": "x32_led_0_20",
+"colour": "F0332E"
+},
+"Button 062": {
+"key": "btn_mg5",
+"led": "x32_led_0_21",
+"colour": "F0332E"
+},
+"Button 063": {
+"key": "btn_mg6",
+"led": "x32_led_0_22",
+"colour": "F0332E"
+},
+"Button 023": {
+"key": "btn_mon_dim",
+"led": "x32_led_0_2",
+"colour": "F0332E"
+},
+"Button 031": {
+"key": "btn_mon_mono",
+"led": "x32_led_0_1",
+"colour": "FAA61F"
+},
+"Button 006": {
+"key": "btn_mon_view",
+"led": "x32_led_0_0",
+"colour": "E6EBF2"
+},
+"Button 022": {
+"key": "btn_mono_bus",
+"led": "x32_led_1_21",
+"colour": "FAA61F"
+},
+"Key MUTE GRP": {
+"key": "btn_mute_grp",
+"led": "x32_led_1_40",
+"colour": "F0332E"
+},
+"Button 026": {
+"key": "btn_pol",
+"led": "x32_led_1_2",
+"colour": "FAA61F"
+},
+"Button 039": {
+"key": "btn_rbank_bus1_8",
+"led": "x32_led_8_2",
+"colour": "33C2EB"
+},
+"Button 040": {
+"key": "btn_rbank_bus9_16",
+"led": "x32_led_8_3",
+"colour": "33C2EB"
+},
+"Button 037": {
+"key": "btn_rbank_dca",
+"led": "x32_led_8_1",
+"colour": "33C2EB"
+},
+"Button 041": {
+"key": "btn_rbank_mtx_mc",
+"led": "x32_led_8_4",
+"colour": "33C2EB"
+},
+"Button 038": {
+"key": "btn_rbank_sends",
+"led": "x32_led_8_0",
+"colour": "FAA61F"
+},
+"Page right": {
+"key": "btn_right",
+"led": "x32_led_1_31",
+"colour": "E6EBF2"
+},
+"Key ROUTING": {
+"key": "btn_routing",
+"led": "x32_led_1_36",
+"colour": "FAA61F"
+},
+"Button 048": {
+"key": "btn_scene_go",
+"led": "x32_led_1_47",
+"colour": "33D95C"
+},
+"Button 043": {
+"key": "btn_scene_next",
+"led": "x32_led_1_44",
+"colour": "E6EBF2"
+},
+"Button 042": {
+"key": "btn_scene_prev",
+"led": "x32_led_1_43",
+"colour": "E6EBF2"
+},
+"Button 047": {
+"key": "btn_scene_undo",
+"led": "x32_led_1_46",
+"colour": "FAA61F"
+},
+"Button 008": {
+"key": "btn_scene_view",
+"led": "x32_led_1_45",
+"colour": "E6EBF2"
+},
+"Button 021": {
+"key": "btn_send_13_16",
+"led": "x32_led_1_19",
+"colour": "FAA61F"
+},
+"Button 019": {
+"key": "btn_send_1_4",
+"led": "x32_led_1_16",
+"colour": "FAA61F"
+},
+"Button 020": {
+"key": "btn_send_5_8",
+"led": "x32_led_1_17",
+"colour": "FAA61F"
+},
+"Button 029": {
+"key": "btn_send_9_12",
+"led": "x32_led_1_18",
+"colour": "FAA61F"
+},
+"Button 004": {
+"key": "btn_send_view",
+"led": "x32_led_1_15",
+"colour": "E6EBF2"
+},
+"Key SETUP": {
+"key": "btn_setup",
+"led": "x32_led_1_37",
+"colour": "FAA61F"
+},
+"Button 030": {
+"key": "btn_stereo_bus",
+"led": "x32_led_1_22",
+"colour": "FAA61F"
+},
+"Button 024": {
+"key": "btn_talk_a",
+"led": "x32_led_0_3",
+"colour": "FAA61F"
+},
+"Button 025": {
+"key": "btn_talk_b",
+"led": "x32_led_0_4",
+"colour": "FAA61F"
+},
+"Button 007": {
+"key": "btn_talk_view",
+"led": "x32_led_0_5",
+"colour": "E6EBF2"
+},
+"Layer up": {
+"key": "btn_up",
+"led": "x32_led_1_29",
+"colour": "E6EBF2"
+},
+"Button 010": {
+"key": "btn_usb_view",
+"led": "x32_led_1_48",
+"colour": "FAA61F"
+},
+"Key UTILITY": {
+"key": "btn_utility",
+"led": "x32_led_1_41",
+"colour": "E6EBF2"
+},
+"Button 138": {
+"key": "main_mute",
+"led": "x32_led_8_72",
+"colour": "F0332E"
+},
+"Button 137": {
+"key": "main_solo",
+"led": "x32_led_8_56",
+"colour": "FAA61F"
+},
+"Button 093": {
+"key": "strip10_mute",
+"led": "x32_led_5_65",
+"colour": "F0332E"
+},
+"Button 091": {
+"key": "strip10_sel",
+"led": "x32_led_5_33",
+"colour": "33D95C"
+},
+"Button 092": {
+"key": "strip10_solo",
+"led": "x32_led_5_49",
+"colour": "FAA61F"
+},
+"Button 096": {
+"key": "strip11_mute",
+"led": "x32_led_5_66",
+"colour": "F0332E"
+},
+"Button 094": {
+"key": "strip11_sel",
+"led": "x32_led_5_34",
+"colour": "33D95C"
+},
+"Button 095": {
+"key": "strip11_solo",
+"led": "x32_led_5_50",
+"colour": "FAA61F"
+},
+"Button 099": {
+"key": "strip12_mute",
+"led": "x32_led_5_67",
+"colour": "F0332E"
+},
+"Button 097": {
+"key": "strip12_sel",
+"led": "x32_led_5_35",
+"colour": "33D95C"
+},
+"Button 098": {
+"key": "strip12_solo",
+"led": "x32_led_5_51",
+"colour": "FAA61F"
+},
+"Button 102": {
+"key": "strip13_mute",
+"led": "x32_led_5_68",
+"colour": "F0332E"
+},
+"Button 100": {
+"key": "strip13_sel",
+"led": "x32_led_5_36",
+"colour": "33D95C"
+},
+"Button 101": {
+"key": "strip13_solo",
+"led": "x32_led_5_52",
+"colour": "FAA61F"
+},
+"Button 105": {
+"key": "strip14_mute",
+"led": "x32_led_5_69",
+"colour": "F0332E"
+},
+"Button 103": {
+"key": "strip14_sel",
+"led": "x32_led_5_37",
+"colour": "33D95C"
+},
+"Button 104": {
+"key": "strip14_solo",
+"led": "x32_led_5_53",
+"colour": "FAA61F"
+},
+"Button 108": {
+"key": "strip15_mute",
+"led": "x32_led_5_70",
+"colour": "F0332E"
+},
+"Button 106": {
+"key": "strip15_sel",
+"led": "x32_led_5_38",
+"colour": "33D95C"
+},
+"Button 107": {
+"key": "strip15_solo",
+"led": "x32_led_5_54",
+"colour": "FAA61F"
+},
+"Button 111": {
+"key": "strip16_mute",
+"led": "x32_led_5_71",
+"colour": "F0332E"
+},
+"Button 109": {
+"key": "strip16_sel",
+"led": "x32_led_5_39",
+"colour": "33D95C"
+},
+"Button 110": {
+"key": "strip16_solo",
+"led": "x32_led_5_55",
+"colour": "FAA61F"
+},
+"Button 114": {
+"key": "strip17_mute",
+"led": "x32_led_8_64",
+"colour": "F0332E"
+},
+"Button 112": {
+"key": "strip17_sel",
+"led": "x32_led_8_32",
+"colour": "33D95C"
+},
+"Button 113": {
+"key": "strip17_solo",
+"led": "x32_led_8_48",
+"colour": "FAA61F"
+},
+"Button 117": {
+"key": "strip18_mute",
+"led": "x32_led_8_65",
+"colour": "F0332E"
+},
+"Button 115": {
+"key": "strip18_sel",
+"led": "x32_led_8_33",
+"colour": "33D95C"
+},
+"Button 116": {
+"key": "strip18_solo",
+"led": "x32_led_8_49",
+"colour": "FAA61F"
+},
+"Button 120": {
+"key": "strip19_mute",
+"led": "x32_led_8_66",
+"colour": "F0332E"
+},
+"Button 118": {
+"key": "strip19_sel",
+"led": "x32_led_8_34",
+"colour": "33D95C"
+},
+"Button 119": {
+"key": "strip19_solo",
+"led": "x32_led_8_50",
+"colour": "FAA61F"
+},
+"Button 066": {
+"key": "strip1_mute",
+"led": "x32_led_4_64",
+"colour": "F0332E"
+},
+"Button 064": {
+"key": "strip1_sel",
+"led": "x32_led_4_32",
+"colour": "33D95C"
+},
+"Button 065": {
+"key": "strip1_solo",
+"led": "x32_led_4_48",
+"colour": "FAA61F"
+},
+"Button 123": {
+"key": "strip20_mute",
+"led": "x32_led_8_67",
+"colour": "F0332E"
+},
+"Button 121": {
+"key": "strip20_sel",
+"led": "x32_led_8_35",
+"colour": "33D95C"
+},
+"Button 122": {
+"key": "strip20_solo",
+"led": "x32_led_8_51",
+"colour": "FAA61F"
+},
+"Button 126": {
+"key": "strip21_mute",
+"led": "x32_led_8_68",
+"colour": "F0332E"
+},
+"Button 124": {
+"key": "strip21_sel",
+"led": "x32_led_8_36",
+"colour": "33D95C"
+},
+"Button 125": {
+"key": "strip21_solo",
+"led": "x32_led_8_52",
+"colour": "FAA61F"
+},
+"Button 129": {
+"key": "strip22_mute",
+"led": "x32_led_8_69",
+"colour": "F0332E"
+},
+"Button 127": {
+"key": "strip22_sel",
+"led": "x32_led_8_37",
+"colour": "33D95C"
+},
+"Button 128": {
+"key": "strip22_solo",
+"led": "x32_led_8_53",
+"colour": "FAA61F"
+},
+"Button 132": {
+"key": "strip23_mute",
+"led": "x32_led_8_70",
+"colour": "F0332E"
+},
+"Button 130": {
+"key": "strip23_sel",
+"led": "x32_led_8_38",
+"colour": "33D95C"
+},
+"Button 131": {
+"key": "strip23_solo",
+"led": "x32_led_8_54",
+"colour": "FAA61F"
+},
+"Button 135": {
+"key": "strip24_mute",
+"led": "x32_led_8_71",
+"colour": "F0332E"
+},
+"Button 133": {
+"key": "strip24_sel",
+"led": "x32_led_8_39",
+"colour": "33D95C"
+},
+"Button 134": {
+"key": "strip24_solo",
+"led": "x32_led_8_55",
+"colour": "FAA61F"
+},
+"Button 069": {
+"key": "strip2_mute",
+"led": "x32_led_4_65",
+"colour": "F0332E"
+},
+"Button 067": {
+"key": "strip2_sel",
+"led": "x32_led_4_33",
+"colour": "33D95C"
+},
+"Button 068": {
+"key": "strip2_solo",
+"led": "x32_led_4_49",
+"colour": "FAA61F"
+},
+"Button 072": {
+"key": "strip3_mute",
+"led": "x32_led_4_66",
+"colour": "F0332E"
+},
+"Button 070": {
+"key": "strip3_sel",
+"led": "x32_led_4_34",
+"colour": "33D95C"
+},
+"Button 071": {
+"key": "strip3_solo",
+"led": "x32_led_4_50",
+"colour": "FAA61F"
+},
+"Button 075": {
+"key": "strip4_mute",
+"led": "x32_led_4_67",
+"colour": "F0332E"
+},
+"Button 073": {
+"key": "strip4_sel",
+"led": "x32_led_4_35",
+"colour": "33D95C"
+},
+"Button 074": {
+"key": "strip4_solo",
+"led": "x32_led_4_51",
+"colour": "FAA61F"
+},
+"Button 078": {
+"key": "strip5_mute",
+"led": "x32_led_4_68",
+"colour": "F0332E"
+},
+"Button 076": {
+"key": "strip5_sel",
+"led": "x32_led_4_36",
+"colour": "33D95C"
+},
+"Button 077": {
+"key": "strip5_solo",
+"led": "x32_led_4_52",
+"colour": "FAA61F"
+},
+"Button 081": {
+"key": "strip6_mute",
+"led": "x32_led_4_69",
+"colour": "F0332E"
+},
+"Button 079": {
+"key": "strip6_sel",
+"led": "x32_led_4_37",
+"colour": "33D95C"
+},
+"Button 080": {
+"key": "strip6_solo",
+"led": "x32_led_4_53",
+"colour": "FAA61F"
+},
+"Button 084": {
+"key": "strip7_mute",
+"led": "x32_led_4_70",
+"colour": "F0332E"
+},
+"Button 082": {
+"key": "strip7_sel",
+"led": "x32_led_4_38",
+"colour": "33D95C"
+},
+"Button 083": {
+"key": "strip7_solo",
+"led": "x32_led_4_54",
+"colour": "FAA61F"
+},
+"Button 087": {
+"key": "strip8_mute",
+"led": "x32_led_4_71",
+"colour": "F0332E"
+},
+"Button 085": {
+"key": "strip8_sel",
+"led": "x32_led_4_39",
+"colour": "33D95C"
+},
+"Button 086": {
+"key": "strip8_solo",
+"led": "x32_led_4_55",
+"colour": "FAA61F"
+},
+"Button 090": {
+"key": "strip9_mute",
+"led": "x32_led_5_64",
+"colour": "F0332E"
+},
+"Button 088": {
+"key": "strip9_sel",
+"led": "x32_led_5_32",
+"colour": "33D95C"
+},
+"Button 089": {
+"key": "strip9_solo",
+"led": "x32_led_5_48",
+"colour": "FAA61F"
+},
+"Button 049": {
+"key": "btn_clr_solo",
+"led": "x32_led_8_5",
+"colour": "FAA61F"
+}
+},
+"encoders": {
+"Encoder 14": "enc_assign1",
+"Encoder 15": "enc_assign2",
+"Encoder 16": "enc_assign3",
+"Encoder 17": "enc_assign4",
+"Encoder 07": "enc_comp_thresh",
+"Encoder 04": "enc_eq_freq",
+"Encoder 05": "enc_eq_gain",
+"Encoder 03": "enc_eq_q",
+"Encoder 01": "enc_gain",
+"Encoder 06": "enc_gate_thresh",
+"Encoder 02": "enc_hpf_freq",
+"Encoder 12": "enc_mc_level",
+"Encoder 13": "enc_pan",
+"Display encoder 1": "enc_scr1",
+"Display encoder 2": "enc_scr2",
+"Display encoder 3": "enc_scr3",
+"Display encoder 4": "enc_scr4",
+"Display encoder 5": "enc_scr5",
+"Display encoder 6": "enc_scr6",
+"Encoder 08": "enc_send1",
+"Encoder 09": "enc_send2",
+"Encoder 10": "enc_send3",
+"Encoder 11": "enc_send4"
+}
+}
