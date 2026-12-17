@@ -9,6 +9,7 @@
 #include "qemu/osdep.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
+#include "qemu/sockets.h"
 #include "qemu/timer.h"
 #include "migration/vmstate.h"
 #include "hw/ssi/x32_dsp.h"
@@ -234,6 +235,7 @@ typedef struct __attribute__((packed)) {
 
 static struct {
     x32_sock_t fd;
+    x32_sock_t aes50_fd;
     bool inited;
     bool enabled;
     bool force_sync;
@@ -245,7 +247,7 @@ static struct {
     bool frame_read[4];
     bool hs_mode[4];
     bool booted[4];
-} g_dsp_sock = { .fd = X32_INVALID_SOCK };
+} g_dsp_sock = { .fd = X32_INVALID_SOCK, .aes50_fd = X32_INVALID_SOCK };
 
 static bool sock_write_all(x32_sock_t fd, const void *buf, size_t len)
 {
@@ -346,6 +348,14 @@ static x32_sock_t connect_tcp_endpoint(const char *host, const char *port)
     return fd;
 }
 
+static void x32_dsp_sock_set_aes50(x32_sock_t fd)
+{
+    if (fd != X32_INVALID_SOCK) {
+        qemu_socket_set_nonblock(fd);
+    }
+    g_dsp_sock.aes50_fd = fd;
+}
+
 static void x32_dsp_sock_init(void)
 {
     const char *path;
@@ -390,6 +400,7 @@ static void x32_dsp_sock_init(void)
             x32_sock_t fd = connect_tcp_endpoint(host, port);
             if (fd != X32_INVALID_SOCK) {
                 g_dsp_sock.fd = fd;
+                x32_dsp_sock_set_aes50(connect_tcp_endpoint(host, port));
                 return;
             }
             g_usleep(20000);
@@ -419,7 +430,15 @@ static void x32_dsp_sock_init(void)
             sa.sun_family = AF_UNIX;
             strncpy(sa.sun_path, path, sizeof(sa.sun_path) - 1);
             if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) == 0) {
+                x32_sock_t aes50 = socket(AF_UNIX, SOCK_STREAM, 0);
+
                 g_dsp_sock.fd = fd;
+                if (aes50 != X32_INVALID_SOCK &&
+                    connect(aes50, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+                    x32_sock_close(aes50);
+                    aes50 = X32_INVALID_SOCK;
+                }
+                x32_dsp_sock_set_aes50(aes50);
                 return;
             }
             x32_sock_close(fd);
@@ -435,6 +454,27 @@ bool x32_dsp_sock_enabled(void)
 {
     x32_dsp_sock_init();
     return g_dsp_sock.enabled;
+}
+
+size_t x32_dsp_sock_aes50_recv(void *buf, size_t len)
+{
+    ssize_t n;
+
+    x32_dsp_sock_init();
+    if (g_dsp_sock.aes50_fd == X32_INVALID_SOCK || len == 0) {
+        return 0;
+    }
+    n = recv(g_dsp_sock.aes50_fd, buf, len, 0);
+    if (n > 0) {
+        return n;
+    }
+    /* QEMU's wrapper sets errno on Windows too. */
+    if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
+        return 0;
+    }
+    x32_sock_close(g_dsp_sock.aes50_fd);
+    g_dsp_sock.aes50_fd = X32_INVALID_SOCK;
+    return 0;
 }
 
 void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val)

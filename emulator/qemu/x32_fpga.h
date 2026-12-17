@@ -9,7 +9,8 @@
  * configuration stream on the fly: preamble FFFFFFBDB3, VERIFY_ID (E2) with
  * the 0x41111043 IDCODE and LSC_PROG_INCR_RTI (82) with its frame count.
  * This is transport/configuration interpretation only — no configured logic
- * (audio routing / AES50) is modelled.
+ * (audio routing) is modelled, except the AES50 receive mailboxes through
+ * which the firmware learns what is connected to its two AES50 ports.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -20,6 +21,8 @@
 
 #define TYPE_X32_FPGA "x32-fpga"
 OBJECT_DECLARE_SIMPLE_TYPE(X32FpgaState, X32_FPGA)
+
+#define X32_FPGA_AES50_SLOT_WORDS 0x100
 
 struct X32FpgaState {
     SSIPeripheral parent_obj;
@@ -68,6 +71,19 @@ struct X32FpgaState {
     uint32_t route_forwarded;
     uint8_t spi_byte_pos;
     uint8_t wr_phase;
+
+    /*
+     * AES50 receive mailboxes, port A at 0x40000 and port B at 0x50000: two
+     * packet slots each at +0x2000 and +0x2100, their full bits at +0x3002
+     * (write 1 to clear).  Bits 2 and 3 of register 0xF: port A / B is down.
+     */
+    uint32_t aes50_down;
+    uint32_t aes50_rx[2][2][X32_FPGA_AES50_SLOT_WORDS];
+    uint32_t aes50_full[2];
+    uint32_t aes50_addr;        /* register of the access in progress */
+    uint32_t rd_value;          /* shifted out with the data word of a read */
+    uint8_t aes50_in[8 + 4 * X32_FPGA_AES50_SLOT_WORDS];
+    uint32_t aes50_in_len;
 };
 
 #endif

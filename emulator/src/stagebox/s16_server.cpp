@@ -752,6 +752,8 @@ private:
 
     std::uint32_t handle_read(std::uint32_t addr) {
         if (addr == 0x10) return 0x80030002u;
+        // Bit 3: nothing on AES50 B. Without it the firmware keeps announcing a stage box that was unplugged there.
+        if (addr == 0xF) return sh_.aes_b.connected() ? 0u : 8u;
 
         const std::uint32_t base = addr & 0xffff0000u;
         if (base == 0x40000 || base == 0x50000) {

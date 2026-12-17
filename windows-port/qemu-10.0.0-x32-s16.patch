@@ -5282,10 +5282,10 @@ index 0000000..c7d08b0
 +DEFINE_TYPES(fsl_cspi_types)
 diff --git a/hw/ssi/x32_dsp.c b/hw/ssi/x32_dsp.c
 new file mode 100755
-index 0000000..2aab47d
+index 0000000..8aed826
 --- /dev/null
 +++ b/hw/ssi/x32_dsp.c
-@@ -0,0 +1,687 @@
+@@ -0,0 +1,727 @@
 +/*
 + * SHARC (ADSP-2137x) SPI slave and live dual-SHARC co-simulation client
 + * for the X32 DSP bus (CSPI1).
@@ -5297,6 +5297,7 @@ index 0000000..2aab47d
 +#include "qemu/osdep.h"
 +#include "qemu/log.h"
 +#include "qemu/module.h"
++#include "qemu/sockets.h"
 +#include "qemu/timer.h"
 +#include "migration/vmstate.h"
 +#include "hw/ssi/x32_dsp.h"
@@ -5522,6 +5523,7 @@ index 0000000..2aab47d
 +
 +static struct {
 +    x32_sock_t fd;
++    x32_sock_t aes50_fd;
 +    bool inited;
 +    bool enabled;
 +    bool force_sync;
@@ -5533,7 +5535,7 @@ index 0000000..2aab47d
 +    bool frame_read[4];
 +    bool hs_mode[4];
 +    bool booted[4];
-+} g_dsp_sock = { .fd = X32_INVALID_SOCK };
++} g_dsp_sock = { .fd = X32_INVALID_SOCK, .aes50_fd = X32_INVALID_SOCK };
 +
 +static bool sock_write_all(x32_sock_t fd, const void *buf, size_t len)
 +{
@@ -5634,6 +5636,14 @@ index 0000000..2aab47d
 +    return fd;
 +}
 +
++static void x32_dsp_sock_set_aes50(x32_sock_t fd)
++{
++    if (fd != X32_INVALID_SOCK) {
++        qemu_socket_set_nonblock(fd);
++    }
++    g_dsp_sock.aes50_fd = fd;
++}
++
 +static void x32_dsp_sock_init(void)
 +{
 +    const char *path;
@@ -5678,6 +5688,7 @@ index 0000000..2aab47d
 +            x32_sock_t fd = connect_tcp_endpoint(host, port);
 +            if (fd != X32_INVALID_SOCK) {
 +                g_dsp_sock.fd = fd;
++                x32_dsp_sock_set_aes50(connect_tcp_endpoint(host, port));
 +                return;
 +            }
 +            g_usleep(20000);
@@ -5707,7 +5718,15 @@ index 0000000..2aab47d
 +            sa.sun_family = AF_UNIX;
 +            strncpy(sa.sun_path, path, sizeof(sa.sun_path) - 1);
 +            if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) == 0) {
++                x32_sock_t aes50 = socket(AF_UNIX, SOCK_STREAM, 0);
++
 +                g_dsp_sock.fd = fd;
++                if (aes50 != X32_INVALID_SOCK &&
++                    connect(aes50, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
++                    x32_sock_close(aes50);
++                    aes50 = X32_INVALID_SOCK;
++                }
++                x32_dsp_sock_set_aes50(aes50);
 +                return;
 +            }
 +            x32_sock_close(fd);
@@ -5723,6 +5742,27 @@ index 0000000..2aab47d
 +{
 +    x32_dsp_sock_init();
 +    return g_dsp_sock.enabled;
++}
++
++size_t x32_dsp_sock_aes50_recv(void *buf, size_t len)
++{
++    ssize_t n;
++
++    x32_dsp_sock_init();
++    if (g_dsp_sock.aes50_fd == X32_INVALID_SOCK || len == 0) {
++        return 0;
++    }
++    n = recv(g_dsp_sock.aes50_fd, buf, len, 0);
++    if (n > 0) {
++        return n;
++    }
++    /* QEMU's wrapper sets errno on Windows too. */
++    if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
++        return 0;
++    }
++    x32_sock_close(g_dsp_sock.aes50_fd);
++    g_dsp_sock.aes50_fd = X32_INVALID_SOCK;
++    return 0;
 +}
 +
 +void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val)
@@ -5975,16 +6015,17 @@ index 0000000..2aab47d
 +DEFINE_TYPES(x32_dsp_types)
 diff --git a/hw/ssi/x32_fpga.c b/hw/ssi/x32_fpga.c
 new file mode 100755
-index 0000000..2975f31
+index 0000000..5104358
 --- /dev/null
 +++ b/hw/ssi/x32_fpga.c
-@@ -0,0 +1,393 @@
+@@ -0,0 +1,526 @@
 +/*
 + * Lattice ECP5 SPI configuration/status slave for the X32 (bring-up model).
 + *
 + * SPDX-License-Identifier: GPL-2.0-or-later
 + */
 +#include "qemu/osdep.h"
++#include "qemu/bswap.h"
 +#include "qemu/log.h"
 +#include "qemu/module.h"
 +#include "migration/vmstate.h"
@@ -6097,6 +6138,110 @@ index 0000000..2975f31
 +    }
 +}
 +
++/*
++ * Messages on the AES50 connection, little endian:
++ *   u32 magic, u16 kind, u16 words, then the words.
++ * Kind 2 has one word, the down bits as in register 0xF.  Kinds 0 and 1 are a
++ * control packet received on port A or B, as it goes into a receive slot.
++ */
++#define AES50_MSG_MAGIC 0x58303541u /* "A50X" */
++#define AES50_MSG_STATE 2
++
++static void x32_fpga_aes50_message(X32FpgaState *s, unsigned kind,
++                                   const uint8_t *data, unsigned words)
++{
++    unsigned slot, i;
++
++    if (kind == AES50_MSG_STATE) {
++        s->aes50_down = ldl_le_p(data) & 0xcu;
++        for (i = 0; i < 2; i++) {
++            if (s->aes50_down & (4u << i)) {
++                s->aes50_full[i] = 0;
++            }
++        }
++        return;
++    }
++    if (kind > 1) {
++        return;
++    }
++    if (!(s->aes50_full[kind] & 1)) {
++        slot = 0;
++    } else if (!(s->aes50_full[kind] & 2)) {
++        slot = 1;
++    } else {
++        return; /* lost, as on the wire: stage boxes repeat their packets */
++    }
++    memset(s->aes50_rx[kind][slot], 0, sizeof(s->aes50_rx[kind][slot]));
++    for (i = 0; i < words; i++) {
++        s->aes50_rx[kind][slot][i] = ldl_le_p(data + 4 * i);
++    }
++    s->aes50_full[kind] |= 1u << slot;
++}
++
++static void x32_fpga_aes50_poll(X32FpgaState *s)
++{
++    for (;;) {
++        size_t want = 8;
++
++        if (s->aes50_in_len >= 8) {
++            unsigned words = lduw_le_p(s->aes50_in + 6);
++
++            if (ldl_le_p(s->aes50_in) != AES50_MSG_MAGIC || words == 0 ||
++                words > X32_FPGA_AES50_SLOT_WORDS) {
++                /* Not a message: look for the next one byte by byte. */
++                memmove(s->aes50_in, s->aes50_in + 1, --s->aes50_in_len);
++                continue;
++            }
++            want = 8 + 4 * words;
++            if (s->aes50_in_len == want) {
++                x32_fpga_aes50_message(s, lduw_le_p(s->aes50_in + 4),
++                                       s->aes50_in + 8, words);
++                s->aes50_in_len = 0;
++                continue;
++            }
++        }
++        size_t n = x32_dsp_sock_aes50_recv(s->aes50_in + s->aes50_in_len,
++                                           want - s->aes50_in_len);
++        if (n == 0) {
++            return;
++        }
++        s->aes50_in_len += n;
++    }
++}
++
++static bool x32_fpga_is_aes50_access(uint32_t word)
++{
++    uint32_t bank = word & 0x7fff0000u;
++
++    return bank == 0x00040000u || bank == 0x00050000u || word == 0x8000000fu;
++}
++
++static uint32_t x32_fpga_aes50_read(X32FpgaState *s, uint32_t addr)
++{
++    unsigned port = (addr >> 16) & 1;
++    unsigned off = addr & 0xffff;
++
++    if (addr == 0xf) {
++        x32_fpga_aes50_poll(s);
++        return s->aes50_down;
++    }
++    if (off == 0x3002) {
++        x32_fpga_aes50_poll(s);
++        return s->aes50_full[port];
++    }
++    if (off >= 0x2000 && off < 0x2000 + 2 * X32_FPGA_AES50_SLOT_WORDS) {
++        return s->aes50_rx[port][(off >> 8) & 1][off & 0xff];
++    }
++    return 0;
++}
++
++static void x32_fpga_aes50_write(X32FpgaState *s, uint32_t addr, uint32_t val)
++{
++    if ((addr & 0xffff) == 0x3002) {
++        s->aes50_full[(addr >> 16) & 1] &= ~val;
++    }
++}
++
 +/* Firmware-visible registers of the configured FPGA.  It scans 16 status
 + * registers (0x000600NN via opcodes 0xC0..0xCF) and writes a routing table
 + * at 0x000700NN.  Keep the last value for each so the access is observable
@@ -6121,6 +6266,26 @@ index 0000000..2975f31
 +        return;
 +    }
 +
++    if (s->wr_phase == 4) {
++        if (word != 0x00000000u) {
++            s->wr_phase = 0;
++            return;
++        }
++        s->wr_phase = 5;
++        if (s->aes50_addr & 0x80000000u) {
++            s->rd_value = x32_fpga_aes50_read(s, s->aes50_addr & 0x7fffffffu);
++        }
++        return;
++    }
++    if (s->wr_phase == 5) {
++        s->wr_phase = 0;
++        s->rd_value = 0;
++        if (!(s->aes50_addr & 0x80000000u)) {
++            x32_fpga_aes50_write(s, s->aes50_addr, word);
++        }
++        return;
++    }
++
 +    if (word == 0x00000001u) {
 +        s->wr_phase = 1;
 +        return;
@@ -6128,6 +6293,11 @@ index 0000000..2975f31
 +
 +    if (s->wr_phase == 1) {
 +        s->wr_phase = 0;
++        if (x32_fpga_is_aes50_access(word)) {
++            s->aes50_addr = word;
++            s->wr_phase = 4;
++            return;
++        }
 +        if ((word & 0xffff0000u) == 0x00070000u) {
 +            s->table_writes++;
 +            s->fpga_table[a & 0x1ff] = word;
@@ -6230,6 +6400,9 @@ index 0000000..2975f31
 +        /* Configured logic: firmware speaks 32-bit words aligned to byte_pos 0..3. */
 +        if (s->rt_byte_idx == 0 && byte_pos != 0) {
 +            return out;
++        }
++        if (s->wr_phase == 5) {
++            out = s->rd_value >> (24 - 8 * s->rt_byte_idx);
 +        }
 +        s->rt_word = (s->rt_word << 8) | in;
 +        if (++s->rt_byte_idx == 4) {
@@ -7721,10 +7894,10 @@ index 0000000..82ed63f
 +#endif
 diff --git a/include/hw/ssi/x32_dsp.h b/include/hw/ssi/x32_dsp.h
 new file mode 100755
-index 0000000..ecd7b27
+index 0000000..3467904
 --- /dev/null
 +++ b/include/hw/ssi/x32_dsp.h
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,49 @@
 +/*
 + * SHARC (ADSP-2137x) SPI slave stub and live dual-SHARC socket bridge for
 + * the X32 DSP bus (CSPI1).
@@ -7766,14 +7939,20 @@ index 0000000..ecd7b27
 +void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val);
 +/* Forward an expansion-card UART3 control event (e.g. X-USB mode/rate/reset) as cs=3. */
 +void x32_dsp_sock_card_ctl(uint16_t subcmd, uint32_t val);
++/*
++ * Second connection to the same endpoint: what the two AES50 ports received
++ * from their stage boxes.  Never blocks; returns the bytes read, 0 when there
++ * are none (also with a server that does not serve this connection).
++ */
++size_t x32_dsp_sock_aes50_recv(void *buf, size_t len);
 +
 +#endif
 diff --git a/include/hw/ssi/x32_fpga.h b/include/hw/ssi/x32_fpga.h
 new file mode 100755
-index 0000000..4815695
+index 0000000..a59e218
 --- /dev/null
 +++ b/include/hw/ssi/x32_fpga.h
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,89 @@
 +/*
 + * Lattice ECP5 SPI configuration/status slave for the X32 FPGA bus.
 + *
@@ -7785,7 +7964,8 @@ index 0000000..4815695
 + * configuration stream on the fly: preamble FFFFFFBDB3, VERIFY_ID (E2) with
 + * the 0x41111043 IDCODE and LSC_PROG_INCR_RTI (82) with its frame count.
 + * This is transport/configuration interpretation only — no configured logic
-+ * (audio routing / AES50) is modelled.
++ * (audio routing) is modelled, except the AES50 receive mailboxes through
++ * which the firmware learns what is connected to its two AES50 ports.
 + *
 + * SPDX-License-Identifier: GPL-2.0-or-later
 + */
@@ -7796,6 +7976,8 @@ index 0000000..4815695
 +
 +#define TYPE_X32_FPGA "x32-fpga"
 +OBJECT_DECLARE_SIMPLE_TYPE(X32FpgaState, X32_FPGA)
++
++#define X32_FPGA_AES50_SLOT_WORDS 0x100
 +
 +struct X32FpgaState {
 +    SSIPeripheral parent_obj;
@@ -7844,6 +8026,19 @@ index 0000000..4815695
 +    uint32_t route_forwarded;
 +    uint8_t spi_byte_pos;
 +    uint8_t wr_phase;
++
++    /*
++     * AES50 receive mailboxes, port A at 0x40000 and port B at 0x50000: two
++     * packet slots each at +0x2000 and +0x2100, their full bits at +0x3002
++     * (write 1 to clear).  Bits 2 and 3 of register 0xF: port A / B is down.
++     */
++    uint32_t aes50_down;
++    uint32_t aes50_rx[2][2][X32_FPGA_AES50_SLOT_WORDS];
++    uint32_t aes50_full[2];
++    uint32_t aes50_addr;        /* register of the access in progress */
++    uint32_t rd_value;          /* shifted out with the data word of a read */
++    uint8_t aes50_in[8 + 4 * X32_FPGA_AES50_SLOT_WORDS];
++    uint32_t aes50_in_len;
 +};
 +
 +#endif

@@ -2426,6 +2426,129 @@ void fx_tx(void* ctx, unsigned n, unsigned ch, unsigned slot,
     else if (n == 2 && ch == 0) st->fx_to_mix[st->wr_bank][f][2][slot] = value;
 }
 
+// Tells QEMU's FPGA model what arrives on the two AES50 ports: whether a stage box is connected and the
+// control packets it sends.  The firmware shows them under Connected Devices.  QEMU opens a second
+// connection to the server socket for this; an older QEMU never does, and then nothing happens here.
+class Aes50MailboxServer {
+public:
+    Aes50MailboxServer(SockHandle srv, x32::stagebox::Aes50Link* a, x32::stagebox::Aes50Link* b)
+        : srv_(srv), links_{a, b} {}
+    ~Aes50MailboxServer() { stop(); }
+
+    void start() { th_ = std::thread([this] { run(); }); }
+    void stop() {
+        stop_.store(true, std::memory_order_release);
+        if (th_.joinable()) th_.join();
+    }
+
+private:
+    static constexpr std::uint32_t kMsgMagic = 0x58303541u; // "A50X", as in QEMU's x32_fpga.c
+    static constexpr std::uint32_t kAuxMagic = 0x43363153u; // "S16C", as in s16_server.cpp
+    static constexpr std::size_t kMaxWords = 0x100;
+    static constexpr std::size_t kMaxQueued = 64 * 1024;
+
+    static std::uint32_t u32(const std::uint8_t* p) {
+        return p[0] | (std::uint32_t{p[1]} << 8) | (std::uint32_t{p[2]} << 16) | (std::uint32_t{p[3]} << 24);
+    }
+
+    void queue(unsigned kind, const std::uint8_t* words, std::size_t n) {
+        const auto put = [this](std::uint32_t v, unsigned bytes) {
+            for (unsigned i = 0; i < bytes; ++i) out_.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+        };
+        put(kMsgMagic, 4);
+        put(kind, 2);
+        put(static_cast<std::uint32_t>(n), 2);
+        out_.insert(out_.end(), words, words + n * 4);
+    }
+
+    void queue_packets(unsigned port) {
+        auto& in = in_[port];
+        std::uint8_t buf[1024];
+        while (const std::size_t n = links_[port]->poll_aux(buf, sizeof(buf))) in.insert(in.end(), buf, buf + n);
+        std::size_t at = 0;
+        while (in.size() - at >= 8) {
+            const std::uint8_t* p = in.data() + at;
+            const std::size_t words = p[4] | (std::size_t{p[5]} << 8);
+            if (u32(p) != kAuxMagic || words == 0 || words > kMaxWords) {
+                ++at;
+                continue;
+            }
+            if (in.size() - at < 8 + words * 4) break;
+            if (cli_ != kInvalidSock && out_.size() < kMaxQueued) queue(port, p + 8, words);
+            at += 8 + words * 4;
+        }
+        in.erase(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(at));
+    }
+
+    void drop_client() {
+        close_sock(cli_);
+        cli_ = kInvalidSock;
+        out_.clear();
+    }
+
+    void flush() {
+        while (!out_.empty()) {
+#ifdef _WIN32
+            const int k = ::send(cli_, reinterpret_cast<const char*>(out_.data()), static_cast<int>(out_.size()), 0);
+            const bool again = k < 0 && ::WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+#ifdef MSG_NOSIGNAL
+            const ssize_t k = ::send(cli_, out_.data(), out_.size(), MSG_NOSIGNAL);
+#else
+            const ssize_t k = ::send(cli_, out_.data(), out_.size(), 0);
+#endif
+            const bool again = k < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR);
+#endif
+            if (again) return;
+            if (k <= 0) return drop_client();
+            out_.erase(out_.begin(), out_.begin() + k);
+        }
+    }
+
+    void run() {
+        std::uint32_t sent_down = ~0u;
+        while (!stop_.load(std::memory_order_acquire) && !g_stop) {
+            if (cli_ == kInvalidSock && wait_sock_readable(srv_, 0) > 0) {
+                cli_ = ::accept(srv_, nullptr, nullptr);
+                if (cli_ != kInvalidSock) {
+                    set_sock_nonblock(cli_, true);
+#ifdef SO_NOSIGPIPE
+                    int one = 1;
+                    ::setsockopt(cli_, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+#endif
+                    sent_down = ~0u;
+                }
+            }
+            std::uint32_t down = 0;
+            for (unsigned port = 0; port < 2; ++port) {
+                if (!links_[port] || !links_[port]->connected()) {
+                    down |= 4u << port;
+                    in_[port].clear(); // half a packet of a cable that was pulled
+                }
+            }
+            if (cli_ != kInvalidSock && down != sent_down) {
+                const std::uint8_t word[4] = {static_cast<std::uint8_t>(down), 0, 0, 0};
+                queue(2, word, 1);
+                sent_down = down;
+            }
+            for (unsigned port = 0; port < 2; ++port) {
+                if (links_[port]) queue_packets(port);
+            }
+            if (cli_ != kInvalidSock) flush();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        drop_client();
+    }
+
+    SockHandle srv_;
+    x32::stagebox::Aes50Link* links_[2];
+    SockHandle cli_ = kInvalidSock;
+    std::vector<std::uint8_t> in_[2];
+    std::vector<std::uint8_t> out_;
+    std::atomic<bool> stop_{false};
+    std::thread th_;
+};
+
 // Persistent FX worker thread running lockstep blocks in parallel with Mix main thread.
 // Uses an atomic spin-then-wait generation barrier to eliminate per-block futex storms.
 class ParallelCoSimRunner {
@@ -3114,6 +3237,8 @@ int run_dsp_server(const DspServerOptions& opts) {
 #endif
     std::fprintf(stderr, "dsp-server: QEMU CSPI1 connected\n");
     std::fflush(stderr);
+    Aes50MailboxServer aes50_mailbox(srv, st.aes50a_link, st.aes50b_link);
+    aes50_mailbox.start();
 
     {
         constexpr double kCclk = 266.0e6;
@@ -3334,6 +3459,7 @@ int run_dsp_server(const DspServerOptions& opts) {
         }
     }
 
+    aes50_mailbox.stop();
     aes50a_ctrl.stop();
     aes50b_ctrl.stop();
     aes50a_link.close();
