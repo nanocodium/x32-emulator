@@ -335,14 +335,16 @@ struct AudioRing {
         return avail;
     }
 
-    // Smoothly consume input frames with prefill + 1-sample drift compensation
-    // instead of hard 1024-sample jumps or zero-padding gaps.
+    // Smoothly consume input frames with multi-quantum prefill + gentle 1-sample
+    // drift compensation so PipeWire/CoreAudio 1024-frame quanta never underrun.
     std::size_t pop_frames_hold(float* out, std::size_t want) {
         std::size_t rpos = rd.load(std::memory_order_relaxed);
         const std::size_t w = wr.load(std::memory_order_acquire);
         const std::size_t fill = (w >= rpos) ? (w - rpos) : 0;
         if (!prefilled) {
-            if (fill < 768) {
+            // Prefill 6 full 1024-frame quanta (~128 ms) — strictly larger than the
+            // output ring's 4096-frame startup burst so in_ring never runs dry.
+            if (fill < 6144) {
                 for (std::size_t i = 0; i < want; ++i) {
                     out[2 * i] = 0.0f;
                     out[2 * i + 1] = 0.0f;
@@ -351,16 +353,16 @@ struct AudioRing {
             }
             prefilled = true;
         }
-        if (fill > 3072) {
-            rpos = w - 1024;
+        if (fill > 12288) {
+            rpos = w - 6144;
         }
         std::size_t consume = want;
         ++drift_ctr;
-        if (fill > 1536 && (drift_ctr % 4) == 0 && want > 1) {
-            // Slip 1 extra frame to gently drain high watermark
+        if (fill > 9216 && (drift_ctr % 16) == 0 && want > 1) {
+            // Slip 1 extra frame gently to drain high watermark
             ++rpos;
-        } else if (fill < 384 && fill > want && (drift_ctr % 4) == 0 && want > 1) {
-            // Duplicate 1 frame to gently recover low watermark
+        } else if (fill < 3072 && fill > want && (drift_ctr % 16) == 0 && want > 1) {
+            // Duplicate 1 frame gently to rebuild low watermark
             consume = want - 1;
         }
         const std::size_t avail = std::min(consume, w - rpos);
@@ -372,12 +374,26 @@ struct AudioRing {
         if (avail < want) {
             if (avail < consume) {
                 underruns.fetch_add(1, std::memory_order_relaxed);
-            }
-            const float last_l = avail > 0 ? out[2 * (avail - 1)] : 0.0f;
-            const float last_r = avail > 0 ? out[2 * (avail - 1) + 1] : 0.0f;
-            for (std::size_t i = avail; i < want; ++i) {
-                out[2 * i] = last_l;
-                out[2 * i + 1] = last_r;
+                // Smooth fade-out instead of a hard flat-top step (prevents crackle)
+                // and re-prefill cleanly if completely drained.
+                const float last_l = avail > 0 ? out[2 * (avail - 1)] : 0.0f;
+                const float last_r = avail > 0 ? out[2 * (avail - 1) + 1] : 0.0f;
+                const std::size_t rem = want - avail;
+                for (std::size_t i = 0; i < rem; ++i) {
+                    const float g = 1.0f - static_cast<float>(i + 1) / static_cast<float>(rem);
+                    out[2 * (avail + i)] = last_l * g;
+                    out[2 * (avail + i) + 1] = last_r * g;
+                }
+                if (avail == 0) {
+                    prefilled = false;
+                }
+            } else {
+                const float last_l = avail > 0 ? out[2 * (avail - 1)] : 0.0f;
+                const float last_r = avail > 0 ? out[2 * (avail - 1) + 1] : 0.0f;
+                for (std::size_t i = avail; i < want; ++i) {
+                    out[2 * i] = last_l;
+                    out[2 * i + 1] = last_r;
+                }
             }
         }
         rd.store(rpos + avail, std::memory_order_release);
@@ -643,9 +659,9 @@ struct PulseAudioOut {
         const pa_sample_spec ss{PA_SAMPLE_FLOAT32LE, 48000, 2};
         pa_buffer_attr attr{};
         attr.maxlength = static_cast<std::uint32_t>(-1);
-        attr.tlength = 2048 * 2 * sizeof(float);
-        attr.prebuf = static_cast<std::uint32_t>(-1);
-        attr.minreq = 512 * 2 * sizeof(float);
+        attr.tlength = 4096 * 2 * sizeof(float);
+        attr.prebuf = 2048 * 2 * sizeof(float);
+        attr.minreq = 1024 * 2 * sizeof(float);
         attr.fragsize = static_cast<std::uint32_t>(-1);
 
         int err = 0;
@@ -671,15 +687,15 @@ struct PulseAudioOut {
     void run() {
         constexpr std::size_t kChunk = 512;
         float buf[kChunk * 2];
-        // Wait for initial prefill (~2048 frames) before draining
-        while (!stop_flag.load(std::memory_order_relaxed) && ring->size() < 2048) {
+        // Wait for initial prefill (~3072 frames = 64 ms) before draining
+        while (!stop_flag.load(std::memory_order_relaxed) && ring->size() < 3072) {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
         while (!stop_flag.load(std::memory_order_relaxed)) {
-            if (ring->size() < kChunk) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-                if (ring->size() == 0) continue;
+            while (!stop_flag.load(std::memory_order_relaxed) && ring->size() < kChunk) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
             }
+            if (stop_flag.load(std::memory_order_relaxed)) break;
             ring->pop_frames(buf, kChunk);
             int err = 0;
             if (pa_simple_write(pa, buf, sizeof(buf), &err) < 0) {
@@ -737,7 +753,7 @@ struct PulseAudioIn {
                 attr1.tlength = static_cast<std::uint32_t>(-1);
                 attr1.prebuf = static_cast<std::uint32_t>(-1);
                 attr1.minreq = static_cast<std::uint32_t>(-1);
-                attr1.fragsize = 256 * sizeof(float);
+                attr1.fragsize = 512 * sizeof(float);
 
                 pa_simple* p1 = pa_simple_new(nullptr, "x32emu", PA_STREAM_RECORD,
                                               def_src.c_str(), "X32 Input 1",
@@ -766,7 +782,7 @@ struct PulseAudioIn {
         attr.tlength = static_cast<std::uint32_t>(-1);
         attr.prebuf = static_cast<std::uint32_t>(-1);
         attr.minreq = static_cast<std::uint32_t>(-1);
-        attr.fragsize = 256 * 2 * sizeof(float);
+        attr.fragsize = 512 * 2 * sizeof(float);
 
         const char* dev = dev_match.empty() ? nullptr : dev_match.c_str();
         pa = pa_simple_new(nullptr, "x32emu", PA_STREAM_RECORD, dev,
@@ -788,21 +804,57 @@ struct PulseAudioIn {
     }
 
     void run() {
-        constexpr std::size_t kChunk = 256;
+        constexpr std::size_t kChunk = 512;
         if (pa2) {
             float buf1[kChunk];
             float buf2[kChunk];
             float lr[kChunk * 2];
+            // Persistent helper thread reads Mic2 concurrently with Mic1 so PipeWire
+            // quanta don't stall sequentially and no threads are spawned per chunk.
+            std::mutex mu;
+            std::condition_variable cv_go, cv_done;
+            bool go = false, done = false, exit_t2 = false;
+            int rc2 = 0;
+            std::thread t2([&] {
+                for (;;) {
+                    std::unique_lock<std::mutex> lk(mu);
+                    cv_go.wait(lk, [&] { return go || exit_t2; });
+                    if (exit_t2) return;
+                    go = false;
+                    lk.unlock();
+                    int err2 = 0;
+                    rc2 = pa_simple_read(pa2, buf2, sizeof(buf2), &err2);
+                    lk.lock();
+                    done = true;
+                    cv_done.notify_one();
+                }
+            });
             while (!stop_flag.load(std::memory_order_relaxed)) {
-                int err = 0;
-                if (pa_simple_read(pa, buf1, sizeof(buf1), &err) < 0) break;
-                if (pa_simple_read(pa2, buf2, sizeof(buf2), &err) < 0) break;
+                {
+                    std::lock_guard<std::mutex> lk(mu);
+                    done = false;
+                    go = true;
+                }
+                cv_go.notify_one();
+                int err1 = 0;
+                const int rc1 = pa_simple_read(pa, buf1, sizeof(buf1), &err1);
+                {
+                    std::unique_lock<std::mutex> lk(mu);
+                    cv_done.wait(lk, [&] { return done; });
+                }
+                if (rc1 < 0 || rc2 < 0) break;
                 for (std::size_t i = 0; i < kChunk; ++i) {
                     lr[2 * i] = buf1[i];
                     lr[2 * i + 1] = buf2[i];
                 }
                 ring->push_frames(lr, kChunk);
             }
+            {
+                std::lock_guard<std::mutex> lk(mu);
+                exit_t2 = true;
+            }
+            cv_go.notify_one();
+            t2.join();
         } else {
             float buf[kChunk * 2];
             while (!stop_flag.load(std::memory_order_relaxed)) {
@@ -2267,7 +2319,7 @@ int run_dsp_server(const DspServerOptions& opts) {
                 // when both DSPs are booted, or steady_clock when input-only.
                 if (st.booted[0] && st.booted[1]) {
                     if (st.use_ring) {
-                        constexpr std::size_t kTargetFill = 2560;
+                        constexpr std::size_t kTargetFill = 4096;
                         const std::size_t fill = st.ring.size();
                         if (fill < kTargetFill) {
                             const std::uint64_t f_run = std::min<std::uint64_t>(
@@ -2300,7 +2352,7 @@ int run_dsp_server(const DspServerOptions& opts) {
                     }
                 }
 
-                wait_sock_readable(cli, (st.booted[0] && st.booted[1]) ? 1 : 10);
+                wait_sock_readable(cli, (st.booted[0] && st.booted[1]) ? 2 : 10);
             }
         }
     }
