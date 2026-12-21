@@ -41,6 +41,7 @@ python3 "$SCRIPT_DIR/patch_ramtrace.py"
 python3 "$SCRIPT_DIR/patch_phy.py"
 python3 "$SCRIPT_DIR/patch_uart_boards.py"
 python3 "$SCRIPT_DIR/patch_rtc.py"
+python3 "$SCRIPT_DIR/patch_usb.py"
 
 NPROC=$(nproc 2>/dev/null || echo 4)
 ninja -C build -j"$NPROC"

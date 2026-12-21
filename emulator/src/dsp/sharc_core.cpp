@@ -675,6 +675,12 @@ void SharcCore::iop_write(std::uint32_t addr, std::uint32_t value) {
         return;
     }
     if (addr == 0x1826) {
+        if (ep0_pending) {
+            // Never silently drop an in-flight FX delay-line DMA / P9I interrupt.
+            ep0_pending = false;
+            run_ep_dma(dm[0x180B], ep0_cp);
+            raise_interrupt(20);
+        }
         if (dm[0x180B] & 1u) {
             ep0_cp = value & 0x7FFFFu;
             ep0_due_step = steps + 24;
@@ -683,6 +689,12 @@ void SharcCore::iop_write(std::uint32_t addr, std::uint32_t value) {
         return;
     }
     if (addr == 0x1836) {
+        if (ep0_pending) {
+            // Complete pending EP0 SDRAM read before EP1 writes delay-line SDRAM.
+            ep0_pending = false;
+            run_ep_dma(dm[0x180B], ep0_cp);
+            raise_interrupt(20);
+        }
         if (dm[0x180C] & 1u) {
             run_ep_dma(dm[0x180C], value & 0x7FFFFu);
         }

@@ -145,6 +145,7 @@ def main():
         time.sleep(1.5)
 
         # Mute CH1 -> Main LR & all buses 01..16, ensure FX1 return & Bus 13 are up
+        osc_rw("/config/routing/IN/1-8", 0)
         osc_rw("/ch/01/mix/on", 1)
         osc_rw("/ch/01/mix/fader", 0.75)
         osc_rw("/ch/01/mix/pan", 0.5)

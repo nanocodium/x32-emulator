@@ -61,12 +61,15 @@ constexpr SockHandle kInvalidSock = -1;
 #ifdef __APPLE__
 #include <AudioToolbox/AudioQueue.h>
 #include <CoreAudio/CoreAudio.h>
+#include <pthread/qos.h>
 #include <CoreFoundation/CoreFoundation.h>
 #endif
 
 #ifdef __linux__
 #include <pulse/error.h>
+#include <pthread.h>
 #include <pulse/simple.h>
+#include <sys/resource.h>
 #endif
 
 namespace x32::dsp {
@@ -647,6 +650,22 @@ struct CoreAudioIn {
 };
 #endif
 
+// Sound threads go ahead of ordinary work, so background builds cannot crackle audio.
+void raise_audio_thread_priority() {
+#ifdef _WIN32
+    ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#elif defined(__APPLE__)
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#elif defined(__linux__)
+    struct sched_param sp{};
+    sp.sched_priority = 20;
+    if (::pthread_setschedparam(::pthread_self(), SCHED_RR, &sp) != 0) {
+        // Unprivileged fallback: raise thread nice priority gently if permitted.
+        ::setpriority(PRIO_PROCESS, 0, -5);
+    }
+#endif
+}
+
 #ifdef __linux__
 struct PulseAudioOut {
     pa_simple* pa = nullptr;
@@ -685,6 +704,7 @@ struct PulseAudioOut {
     }
 
     void run() {
+        raise_audio_thread_priority();
         constexpr std::size_t kChunk = 512;
         float buf[kChunk * 2];
         // Wait for initial prefill (~3072 frames = 64 ms) before draining
@@ -804,6 +824,7 @@ struct PulseAudioIn {
     }
 
     void run() {
+        raise_audio_thread_priority();
         constexpr std::size_t kChunk = 512;
         if (pa2) {
             float buf1[kChunk];
