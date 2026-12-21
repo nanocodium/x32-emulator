@@ -25,6 +25,7 @@ Full-system hardware emulator for the Behringer X32 / Midas M32 digital mixing c
 
 | Firmware | Status | Notes |
 | --- | --- | --- |
+| **X32 Firmware 4.15** (`dcp_corefs_release-4.15-*.update`) | **Supported (Boots OK)** | Verified 197/197 members (`4.15-0-g01d3ed4f`); boots through `Board #0..#13`. Note: Behringer renamed the 4.15 file to `dcp_corefs_release-4.15-<date>.update`. |
 | **X32 Firmware 4.13** (`X32_Firmware_4.13.update`) | **Supported (Recommended)** | Full 197-member package (`dcpapp.bin`, Mix & FX SHARC DSP images, Xilinx + Lattice FPGA bitstreams, all 8 surface MCUs). |
 | **M32 Firmware 4.13** (`M32_Firmware_4.13.update`) | **Supported** | Same 197-member `4.13-0-g2e3bea4e` container format and contents. |
 | **X32 2.x / early 4.x** | Partial / Untested | Container parses with `x32emu inspect`, but emulation is tuned and tested against **4.13**. |
