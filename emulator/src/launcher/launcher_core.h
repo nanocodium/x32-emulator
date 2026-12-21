@@ -19,7 +19,7 @@ namespace x32::launcher {
 namespace fs = std::filesystem;
 
 inline constexpr const char* kBehringerFirmwareUrl =
-    "https://www.behringer.com/behringer/product?modelCode=0603-ACE";
+    "https://www.behringer.com/en/support";
 
 struct Config {
     std::string x32emu_path;
@@ -100,7 +100,7 @@ public:
     ~EmulatorStack();
     bool is_running();
     fs::path log_path() const;
-    bool start(const Config& cfg, std::string& err);
+    bool start(Config& cfg, std::string& err);
     void stop();
 
 private:

@@ -15,8 +15,8 @@ repository or its releases. See the root [README](../README.md) for the full
 quick-start guide.
 
 1. Download the official X32 firmware (**4.13** recommended) from the
-   [Behringer X32 product page](https://www.behringer.com/behringer/product?modelCode=0603-ACE)
-   (**Downloads → Firmware**) and unzip `X32_Firmware_4.13.update`.
+   [Behringer Support page](https://www.behringer.com/en/support)
+   (search for **X32 → Firmware**) and unzip `X32_Firmware_4.13.update`.
 2. Either open **`x32launcher`** (home page GUI for Linux, macOS, and Windows)
    and click **Prepare SD + ELF**, or run the CLI commands below:
 

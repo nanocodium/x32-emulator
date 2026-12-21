@@ -122,13 +122,18 @@ void build_ui(HWND hwnd) {
     add_ctrl("EDIT", std::to_string(static_cast<int>(g_app.cfg.tone_freq)).c_str(), WS_BORDER, 710, y, 70, 24, ID_TONE_FREQ);
     y += 30;
 
-    row("Input Device", ID_IN_DEV, g_app.cfg.audio_in_dev, ID_B_WAVIN, "WAV In");
-    row("Output Device", ID_OUT_DEV, g_app.cfg.audio_out_dev, ID_B_WAVOUT, "WAV Out");
+    add_ctrl("STATIC", "Input Device", 0, 14, y + 3, 95, 20, 0);
+    add_ctrl("EDIT", g_app.cfg.audio_in_dev.c_str(), ES_AUTOHSCROLL | WS_BORDER, 114, y, 270, 24, ID_IN_DEV);
+    add_ctrl("STATIC", "Output Device", 0, 396, y + 3, 95, 20, 0);
+    add_ctrl("EDIT", g_app.cfg.audio_out_dev.c_str(), ES_AUTOHSCROLL | WS_BORDER, 496, y, 284, 24, ID_OUT_DEV);
+    y += 30;
 
     add_ctrl("STATIC", "WAV In", 0, 14, y + 3, 55, 20, 0);
-    add_ctrl("EDIT", g_app.cfg.wav_in.c_str(), ES_AUTOHSCROLL | WS_BORDER, 72, y, 290, 24, ID_WAV_IN);
-    add_ctrl("STATIC", "WAV Out", 0, 376, y + 3, 58, 20, 0);
-    add_ctrl("EDIT", g_app.cfg.wav_out.c_str(), ES_AUTOHSCROLL | WS_BORDER, 438, y, 342, 24, ID_WAV_OUT);
+    add_ctrl("EDIT", g_app.cfg.wav_in.c_str(), ES_AUTOHSCROLL | WS_BORDER, 72, y, 224, 24, ID_WAV_IN);
+    add_ctrl("BUTTON", "Browse", BS_PUSHBUTTON, 302, y, 74, 24, ID_B_WAVIN);
+    add_ctrl("STATIC", "WAV Out", 0, 392, y + 3, 58, 20, 0);
+    add_ctrl("EDIT", g_app.cfg.wav_out.c_str(), ES_AUTOHSCROLL | WS_BORDER, 454, y, 246, 24, ID_WAV_OUT);
+    add_ctrl("BUTTON", "Browse", BS_PUSHBUTTON, 706, y, 74, 24, ID_B_WAVOUT);
     y += 30;
 
     add_ctrl("STATIC", "VNC", 0, 14, y + 3, 35, 20, 0);
@@ -204,6 +209,7 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     sync_from_ui();
                     save_config(g_app.cfg);
                     if (g_app.stack.start(g_app.cfg, err)) {
+                        sync_to_ui();
                         set_text(ID_STATUS, "Running.");
                         EnableWindow(GetDlgItem(hwnd, ID_LAUNCH), FALSE);
                         EnableWindow(GetDlgItem(hwnd, ID_STOP), TRUE);

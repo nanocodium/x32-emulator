@@ -14,6 +14,11 @@
 #ifdef _WIN32
   #include <commdlg.h>
   #include <shellapi.h>
+#elif defined(__APPLE__)
+  #include <mach-o/dyld.h>
+  #include <fcntl.h>
+  #include <sys/wait.h>
+  #include <unistd.h>
 #else
   #include <fcntl.h>
   #include <sys/wait.h>
@@ -355,6 +360,16 @@ fs::path get_exe_dir(const char* argv0) {
     char buf[MAX_PATH * 4];
     DWORD len = ::GetModuleFileNameA(nullptr, buf, sizeof(buf));
     if (len > 0 && len < sizeof(buf)) return fs::path(buf).parent_path();
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    if (size > 0) {
+        std::string buf(size, '\0');
+        if (_NSGetExecutablePath(buf.data(), &size) == 0) {
+            fs::path p = fs::weakly_canonical(fs::path(buf.c_str()), ec);
+            if (!ec) return p.parent_path();
+        }
+    }
 #elif defined(__linux__)
     if (fs::exists("/proc/self/exe", ec)) {
         return fs::read_symlink("/proc/self/exe", ec).parent_path();
@@ -743,8 +758,7 @@ bool EmulatorStack::is_running() {
 
 fs::path EmulatorStack::log_path() const { return get_work_dir() / "launcher.log"; }
 
-bool EmulatorStack::start(const Config& cfg_in, std::string& err) {
-    Config cfg = cfg_in;
+bool EmulatorStack::start(Config& cfg, std::string& err) {
     // Auto-prepare SD card image and ARM ELF if missing and user chose a .update file.
     if ((!is_file(cfg.sd_path) || !is_file(cfg.elf_path)) && is_file(cfg.firmware_path) && is_file(cfg.x32emu_path)) {
         std::string prep_out, prep_err;
@@ -934,9 +948,15 @@ ProcessHandle EmulatorStack::spawn_process(const std::vector<std::string>& args,
 }
 
 void EmulatorStack::reap_locked() {
+    bool qemu_was_valid = qemu_.valid();
     check_one(panel_);
     check_one(qemu_);
     check_one(dsp_);
+    // If QEMU exits or crashes, stop the stray DSP server and panel so the UI
+    // doesn't stay stuck on "Running" forever.
+    if (qemu_was_valid && !qemu_.valid()) {
+        stop_locked();
+    }
 }
 
 void EmulatorStack::stop_locked() {

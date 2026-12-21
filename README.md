@@ -13,11 +13,25 @@ Full-system hardware emulator for the Behringer X32 / Midas M32 digital mixing c
    - **Linux:** `./emulator/build/x32launcher` (or `bin/x32launcher` from a release)
    - **macOS:** double-click **`X32 Emulator Launcher.app`**
    - **Windows:** double-click **`x32launcher.exe`**
-2. **Step 1 — Get the firmware:** Click **Download from Behringer**, open **Downloads → Firmware**, unzip the downloaded file, then click **Pick Firmware File (.update)** and select `X32_Firmware_4.13.update`.
+2. **Step 1 — Get the firmware:** Click **Download from Behringer** (opens [Behringer Support](https://www.behringer.com/en/support)), search for **X32**, open **Firmware**, download & unzip the archive, then click **Pick Firmware File (.update)** and select `X32_Firmware_4.13.update`.
 3. **Step 2 — Pick audio (optional):** Click **Speakers** or **Mic / Input** to pick your device, or leave them on **Default**.
 4. **Step 3 — Click `START X32 EMULATOR`!** Everything else (building the virtual SD card and preparing the console software) happens automatically on first launch.
 
-> **No firmware or SD card images are included with this repository or its releases.** You supply your own free official Behringer firmware file from [Behringer's X32 product page](https://www.behringer.com/behringer/product?modelCode=0603-ACE).
+> **No firmware or SD card images are included with this repository or its releases.** You supply your own free official Behringer firmware file from [Behringer Support](https://www.behringer.com/en/support).
+
+---
+
+## Supported Firmware Versions
+
+| Firmware | Status | Notes |
+| --- | --- | --- |
+| **X32 Firmware 4.13** (`X32_Firmware_4.13.update`) | **Supported (Recommended)** | Full 197-member package (`dcpapp.bin`, Mix & FX SHARC DSP images, Xilinx + Lattice FPGA bitstreams, all 8 surface MCUs). |
+| **M32 Firmware 4.13** (`M32_Firmware_4.13.update`) | **Supported** | Same 197-member `4.13-0-g2e3bea4e` container format and contents. |
+| **X32 2.x / early 4.x** | Partial / Untested | Container parses with `x32emu inspect`, but emulation is tuned and tested against **4.13**. |
+| **X32 1.03 / 1.15** | Inspect/Extract only | Missing `mixdsp_image_48k_2`, `fxdsp_image_48k_2`, and `styles/ablesque.rsrc.z` (1.03 also lacks `core_A.bin` and `prefs/X32.init`). |
+| **X Air / XR18** | Not compatible | Different container header format (`directory MD5 mismatch`, 0 members). |
+
+*(Note: All three platforms share the same `launcher_core` engine with automatic first-time SD + ELF setup. Linux currently has the tabbed 3-step `Easy Start` UI; macOS and Windows use native single-window Cocoa / Win32 layouts.)*
 
 ---
 
@@ -25,8 +39,8 @@ Full-system hardware emulator for the Behringer X32 / Midas M32 digital mixing c
 
 ### 1. Download the official firmware
 
-1. Go to the official [Behringer X32 product page](https://www.behringer.com/behringer/product?modelCode=0603-ACE).
-2. Open **Downloads → Firmware** and download the X32 firmware update archive (**4.13** is the version tested with this emulator).
+1. Go to the official [Behringer Support page](https://www.behringer.com/en/support) and search for **X32**.
+2. Open **Firmware** and download the X32 firmware update archive (**4.13** is the version tested with this emulator).
 3. Extract the ZIP archive to obtain **`X32_Firmware_4.13.update`** and place it somewhere convenient (for example, `firmware/X32_Firmware_4.13.update` — that folder is gitignored so it will never be committed).
 
 > Tip: You can check that your download is intact and unmodified at any time with:

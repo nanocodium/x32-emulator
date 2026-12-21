@@ -21,8 +21,8 @@ jobs:
             libglib2.0-dev libpixman-1-dev libslirp-dev zlib1g-dev libfdt-dev
       - name: Build x32emu, x32panel & x32launcher
         run: |
-          cmake -S emulator -B emulator/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DX32_PORTABLE=ON
-          cmake --build emulator/build -j"$(nproc)" --target x32emu x32panel x32launcher
+          cmake -S emulator -B emulator/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DX32_PORTABLE=ON
+          cmake --build emulator/build-ci -j"$(nproc)" --target x32emu x32panel x32launcher
       - name: Build patched QEMU
         run: |
           QEMU_DIR="$PWD/.qemu-src" sh emulator/qemu/build_qemu.sh
@@ -30,7 +30,7 @@ jobs:
         run: |
           OUT="dist/x32-emulator-linux-x86_64"
           mkdir -p "$OUT/bin" "$OUT/lib" "$OUT/data"
-          cp emulator/build/x32emu emulator/build/x32panel emulator/build/x32launcher "$PWD/.qemu-src/build/qemu-system-arm" "$OUT/bin/"
+          cp emulator/build-ci/x32emu emulator/build-ci/x32panel emulator/build-ci/x32launcher "$PWD/.qemu-src/build/qemu-system-arm" "$OUT/bin/"
           strip "$OUT/bin/x32emu" "$OUT/bin/x32panel" "$OUT/bin/x32launcher" "$OUT/bin/qemu-system-arm" || true
           cp README.md "$OUT/"
           cat > "$OUT/data/README.txt" << 'EOF'
@@ -64,9 +64,11 @@ jobs:
             mingw-w64-x86_64-python
             mingw-w64-x86_64-glib2
             mingw-w64-x86_64-pixman
-            mingw-w64-x86_64-libslirp
             mingw-w64-x86_64-zlib
             git
+      - name: Install optional MSYS2 libslirp if available
+        run: |
+          pacman -S --noconfirm --needed mingw-w64-x86_64-libslirp || echo "libslirp package not in repo; QEMU will use internal slirp subproject if needed"
       - name: Build x32emu.exe, x32panel.exe & x32launcher.exe
         run: |
           cmake -S emulator -B emulator/build-win64 -G Ninja \

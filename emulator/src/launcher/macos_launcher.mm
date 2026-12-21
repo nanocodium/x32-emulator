@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#include <algorithm>
 #include "launcher/launcher_core.h"
 
 using namespace x32::launcher;
@@ -202,9 +203,9 @@ static NSString* ns(const std::string& s) {
     y -= 28;
 
     lblStatus_ = addLabel(@"Ready. No firmware is bundled — select X32_Firmware_4.13.update.", 20, y, 780, NO);
-    y -= 208;
+    CGFloat logH = std::max<CGFloat>(100, y - 28);
 
-    NSScrollView* sv = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 20, 780, y + 190)];
+    NSScrollView* sv = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 20, 780, logH)];
     [sv setHasVerticalScroller:YES];
     tvLog_ = [[NSTextView alloc] initWithFrame:[[sv contentView] bounds]];
     [tvLog_ setEditable:NO];
@@ -224,9 +225,9 @@ static NSString* ns(const std::string& s) {
     cfg_.firmware_path = [[tfFw_ stringValue] UTF8String] ?: "";
     cfg_.sd_path = [[tfSd_ stringValue] UTF8String] ?: "";
     cfg_.elf_path = [[tfElf_ stringValue] UTF8String] ?: "";
-    cfg_.audio_in = [[[popIn_ titleOfSelectedItem] UTF8String] ?: "auto"];
-    cfg_.audio_out = [[[popOut_ titleOfSelectedItem] UTF8String] ?: "auto"];
-    cfg_.out_tap = [[[popTap_ titleOfSelectedItem] UTF8String] ?: "main"];
+    cfg_.audio_in = [popIn_ titleOfSelectedItem] ? [[popIn_ titleOfSelectedItem] UTF8String] : "auto";
+    cfg_.audio_out = [popOut_ titleOfSelectedItem] ? [[popOut_ titleOfSelectedItem] UTF8String] : "auto";
+    cfg_.out_tap = [popTap_ titleOfSelectedItem] ? [[popTap_ titleOfSelectedItem] UTF8String] : "main";
     cfg_.audio_in_dev = [[tfInDev_ stringValue] UTF8String] ?: "";
     cfg_.audio_out_dev = [[tfOutDev_ stringValue] UTF8String] ?: "";
     cfg_.audio_in_ch = std::clamp([tfInCh_ intValue], 1, 32);
@@ -302,6 +303,7 @@ static NSString* ns(const std::string& s) {
     save_config(cfg_);
     std::string err;
     if (stack_.start(cfg_, err)) {
+        [self syncToUi];
         [lblStatus_ setStringValue:@"Running."];
         [btnLaunch_ setEnabled:NO];
         [btnStop_ setEnabled:YES];

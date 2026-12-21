@@ -295,9 +295,9 @@ int main(int argc, char** argv) {
         {{190, 382, 120, 30}, "Tone Ch (0-40)", &tone_ch_s, false, true},
         {{450, 382, 120, 30}, "Tone Hz", &tone_freq_s, false, true},
         {{710, 382, 120, 30}, "Tone Amp", &cfg.tone_amp, false, true},
-        {{190, 424, 240, 30}, "PCM Bridge", &cfg.pcm_bridge, false, true},
-        {{560, 424, 180, 30}, "AES50-A Listen", &cfg.aes50a_listen, false, true},
-        {{755, 424, 180, 30}, "AES50-B Listen", &cfg.aes50b_listen, false, true},
+        {{190, 424, 190, 30}, "PCM Bridge", &cfg.pcm_bridge, false, true},
+        {{492, 424, 165, 30}, "AES50-A", &cfg.aes50a_listen, false, true},
+        {{769, 424, 165, 30}, "AES50-B", &cfg.aes50b_listen, false, true},
     };
 
     // Tab 2 fields (Advanced Setup)
@@ -326,7 +326,7 @@ int main(int argc, char** argv) {
     std::vector<Button> btns_easy = {
         {{44, 176, 280, 42}, "1. Download from Behringer", Button::Secondary, true, [&]() {
             open_url(kBehringerFirmwareUrl);
-            set_msg("Opened Behringer's page. Click Downloads -> Firmware, then unzip it!", kMuted);
+            set_msg("Opened Behringer Support. Search for X32, open Firmware, download & unzip!", kMuted);
         }},
         {{342, 176, 290, 42}, "2. Pick Firmware File (.update)", Button::Normal, true, [&]() {
             browse_into(&cfg.firmware_path, "all", true);
@@ -414,7 +414,7 @@ int main(int argc, char** argv) {
         {{850, 146, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32emu_path, "exe"); }},
         {{850, 184, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32panel_path, "exe"); }},
         {{850, 222, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.qemu_path, "exe"); }},
-        {{850, 114, 92, 24}, "Auto-Detect", Button::Normal, true, [&]() {
+        {{832, 114, 110, 24}, "Auto-Detect", Button::Normal, true, [&]() {
             auto_detect(cfg, exe_dir);
             save_config(cfg);
             set_msg("Auto-detected available paths.", kGreen);
@@ -583,10 +583,11 @@ int main(int argc, char** argv) {
             }
             fill_rect(ren, b.rect, bg);
             draw_rect(ren, b.rect, bd);
+            std::string shown_lbl = tail_fit_text(f_bold, b.label, b.rect.w - 14);
             int tw = 0, th = 0;
-            if (f_bold) TTF_SizeUTF8(f_bold, b.label.c_str(), &tw, &th);
-            draw_text(ren, f_bold, b.label, b.rect.x + (b.rect.w - tw) / 2,
-                      b.rect.y + (b.rect.h - th) / 2, fg);
+            if (f_bold) TTF_SizeUTF8(f_bold, shown_lbl.c_str(), &tw, &th);
+            draw_text(ren, f_bold, shown_lbl, b.rect.x + (b.rect.w - tw) / 2,
+                      b.rect.y + (b.rect.h - th) / 2, fg, b.rect.w - 10);
         };
 
         for (auto& b : top_btns) draw_button(b);
@@ -597,7 +598,7 @@ int main(int argc, char** argv) {
             fill_rect(ren, c1, kPanel);
             draw_rect(ren, c1, fw_ok || data_ok ? kGreen : kAmber);
             draw_text(ren, f_big, "Step 1  —  Get the X32 Firmware (Free from Behringer)", 44, 128, kText);
-            draw_text(ren, f_sm, "Click Download, open Downloads -> Firmware, unzip it, then pick X32_Firmware_4.13.update.", 44, 152, kMuted);
+            draw_text(ren, f_sm, "Click Download, search for X32 -> Firmware, unzip it, then pick X32_Firmware_4.13.update.", 44, 152, kMuted);
             if (fw_ok) {
                 draw_text(ren, f_bold, "OK  Selected: " + basename_only(cfg.firmware_path), 654, 188, kGreen, 286);
             } else if (data_ok) {
@@ -615,7 +616,11 @@ int main(int argc, char** argv) {
             SDL_Rect ch_box{726, 308, 142, 38};
             fill_rect(ren, ch_box, kCard2);
             draw_rect(ren, ch_box, kAmber);
-            draw_text(ren, f_bold, format_ch_pair(cfg.audio_in_ch), ch_box.x + 42, ch_box.y + 11, kAmber);
+            std::string ch_txt = format_ch_pair(cfg.audio_in_ch);
+            int cw = 0, chh = 0;
+            if (f_bold) TTF_SizeUTF8(f_bold, ch_txt.c_str(), &cw, &chh);
+            draw_text(ren, f_bold, ch_txt, ch_box.x + (ch_box.w - cw) / 2,
+                      ch_box.y + (ch_box.h - chh) / 2, kAmber);
 
             // STEP 3 card
             SDL_Rect c3{24, 378, kWinW - 48, 116};
