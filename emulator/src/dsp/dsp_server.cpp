@@ -1,5 +1,8 @@
 #include "dsp/dsp_server.h"
+#include "dsp/xusb_usbip.h"
 #include "dsp/sharc_core.h"
+#include "stagebox/aes50_link.h"
+#include "stagebox/aes50_control.h"
 
 #include <algorithm>
 #include <atomic>
@@ -67,6 +70,10 @@ constexpr SockHandle kInvalidSock = -1;
 #ifdef __linux__
 #include <pulse/error.h>
 #include <pulse/simple.h>
+#ifdef X32_HAVE_PIPEWIRE
+#include <pipewire/pipewire.h>
+#include <spa/param/audio/format-utils.h>
+#endif
 #endif
 
 namespace x32::dsp {
@@ -382,6 +389,336 @@ struct AudioRing {
         }
         rd.store(rpos + avail, std::memory_order_release);
         return avail;
+    }
+};
+
+// Lock-free multi-channel single-producer single-consumer float ring buffer.
+template <unsigned NCh, std::size_t CapFrames = 8192>
+struct MultiAudioRing {
+    static_assert(NCh > 0 && CapFrames >= 1920, "Invalid ring dimensions");
+    float data[CapFrames * NCh] = {};
+    std::atomic<std::size_t> wr{0};
+    std::atomic<std::size_t> rd{0};
+    std::atomic<std::uint64_t> underruns{0};
+    bool prefilled = false;
+    std::uint64_t drift_ctr = 0;
+
+    void reset() {
+        rd.store(wr.load(std::memory_order_acquire), std::memory_order_release);
+        prefilled = false;
+        drift_ctr = 0;
+    }
+
+    std::size_t size() const {
+        const std::size_t w = wr.load(std::memory_order_acquire);
+        const std::size_t r = rd.load(std::memory_order_acquire);
+        return (w >= r) ? (w - r) : 0;
+    }
+
+    void push_frame(const float* sample_ch) {
+        const std::size_t w = wr.load(std::memory_order_relaxed);
+        const std::size_t rpos = rd.load(std::memory_order_acquire);
+        if (w - rpos >= CapFrames) {
+            return;
+        }
+        const std::size_t idx = (w % CapFrames) * NCh;
+        std::memcpy(&data[idx], sample_ch, NCh * sizeof(float));
+        wr.store(w + 1, std::memory_order_release);
+    }
+
+    void push_frames(const float* src, std::size_t n_frames) {
+        if (n_frames == 0) return;
+        const std::size_t w = wr.load(std::memory_order_relaxed);
+        const std::size_t rpos = rd.load(std::memory_order_acquire);
+        const std::size_t free_sp = (w - rpos >= CapFrames) ? 0 : (CapFrames - (w - rpos));
+        const std::size_t count = std::min(n_frames, free_sp);
+        if (count == 0) return;
+        const std::size_t idx = w % CapFrames;
+        const std::size_t first = std::min(count, CapFrames - idx);
+        std::memcpy(&data[idx * NCh], src, first * NCh * sizeof(float));
+        if (count > first) {
+            std::memcpy(&data[0], src + first * NCh, (count - first) * NCh * sizeof(float));
+        }
+        wr.store(w + count, std::memory_order_release);
+    }
+
+    std::size_t pop_frames_exact(float* out, std::size_t want) {
+        const std::size_t rpos = rd.load(std::memory_order_relaxed);
+        const std::size_t w = wr.load(std::memory_order_acquire);
+        const std::size_t avail = (w >= rpos) ? (w - rpos) : 0;
+        if (avail < want) return 0;
+        const std::size_t idx = rpos % CapFrames;
+        const std::size_t first = std::min(want, CapFrames - idx);
+        std::memcpy(out, &data[idx * NCh], first * NCh * sizeof(float));
+        if (want > first) {
+            std::memcpy(out + first * NCh, &data[0], (want - first) * NCh * sizeof(float));
+        }
+        rd.store(rpos + want, std::memory_order_release);
+        return want;
+    }
+
+    // Smooth input consumption with 20 ms jitter prefill and cosine fade-out on underrun.
+    std::size_t pop_frames_smooth(float* out, std::size_t want) {
+        std::size_t rpos = rd.load(std::memory_order_relaxed);
+        const std::size_t w = wr.load(std::memory_order_acquire);
+        const std::size_t fill = (w >= rpos) ? (w - rpos) : 0;
+        if (!prefilled) {
+            if (fill < 960) {
+                std::memset(out, 0, want * NCh * sizeof(float));
+                return 0;
+            }
+            prefilled = true;
+        }
+        if (fill > 3840) {
+            rpos = w - 1440; // cap latency at ~30 ms if producer surged
+        }
+        std::size_t consume = want;
+        ++drift_ctr;
+        if (fill > 2400 && (drift_ctr % 8) == 0 && want > 1) {
+            ++rpos; // gently slip 1 sample to track consumer clock
+        }
+        const std::size_t avail = std::min(consume, w - rpos);
+        for (std::size_t i = 0; i < avail; ++i) {
+            const std::size_t idx = ((rpos + i) % CapFrames) * NCh;
+            std::memcpy(&out[i * NCh], &data[idx], NCh * sizeof(float));
+        }
+        if (avail < want) {
+            if (avail < consume) {
+                underruns.fetch_add(1, std::memory_order_relaxed);
+            }
+            if (avail == 0) {
+                std::memset(out, 0, want * NCh * sizeof(float));
+            } else {
+                const float* tail = &out[(avail - 1) * NCh];
+                const std::size_t rem = want - avail;
+                for (std::size_t i = avail; i < want; ++i) {
+                    const float atten = 1.0f - static_cast<float>(i - avail + 1) / static_cast<float>(rem + 1);
+                    for (unsigned c = 0; c < NCh; ++c) {
+                        out[i * NCh + c] = tail[c] * atten;
+                    }
+                }
+            }
+        }
+        rd.store(rpos + avail, std::memory_order_release);
+        return avail;
+    }
+};
+
+struct PcmBridgeHdr {
+    std::uint32_t magic;    // 0x3250434D ('MCP2' LE)
+    std::uint32_t seq;
+    std::uint32_t frames;   // 960 (20 ms @ 48 kHz)
+    std::uint32_t channels; // 32 (in to X32) or 16 (out from X32)
+};
+static_assert(sizeof(PcmBridgeHdr) == 16, "PcmBridgeHdr must be 16 bytes");
+
+class PcmBridge {
+public:
+    static constexpr std::uint32_t kMagic = 0x3250434Du;
+    static constexpr std::size_t kFrameSamples = 960;
+
+    MultiAudioRing<32, 8192> in_ring;
+    MultiAudioRing<16, 8192> out_ring;
+
+    bool start(const std::string& spec) {
+        if (spec.empty()) return false;
+        std::string host;
+        int port = 0;
+        if (!parse_tcp_spec(spec, host, port)) {
+            std::fprintf(stderr, "dsp-server: invalid --pcm-bridge spec: %s\n", spec.c_str());
+            return false;
+        }
+        addrinfo hints{};
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        hints.ai_flags = AI_PASSIVE;
+        addrinfo* res = nullptr;
+        const std::string port_s = std::to_string(port);
+        if (::getaddrinfo(host.c_str(), port_s.c_str(), &hints, &res) != 0 || !res) {
+            std::fprintf(stderr, "dsp-server: pcm-bridge resolve failed: %s:%d\n", host.c_str(), port);
+            return false;
+        }
+        srv_ = ::socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+        if (srv_ == kInvalidSock) {
+            ::freeaddrinfo(res);
+            std::perror("dsp-server: pcm-bridge socket");
+            return false;
+        }
+        int one = 1;
+        ::setsockopt(srv_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&one), sizeof(one));
+        if (::bind(srv_, res->ai_addr, static_cast<int>(res->ai_addrlen)) != 0 ||
+            ::listen(srv_, 2) != 0) {
+            ::freeaddrinfo(res);
+            std::perror("dsp-server: pcm-bridge bind/listen");
+            close_sock(srv_);
+            srv_ = kInvalidSock;
+            return false;
+        }
+        ::freeaddrinfo(res);
+        set_sock_nonblock(srv_, true);
+        stop_.store(false, std::memory_order_release);
+        active_ = true;
+        th_ = std::thread([this] { run_loop(); });
+        std::fprintf(stderr, "dsp-server: PCM bridge listening on %s:%d (32 in / 16 out @ 48 kHz)\n",
+                     host.c_str(), port);
+        return true;
+    }
+
+    void stop() {
+        stop_.store(true, std::memory_order_release);
+        if (th_.joinable()) th_.join();
+        if (cli_ != kInvalidSock) {
+            close_sock(cli_);
+            cli_ = kInvalidSock;
+        }
+        if (srv_ != kInvalidSock) {
+            close_sock(srv_);
+            srv_ = kInvalidSock;
+        }
+        connected_.store(false, std::memory_order_release);
+        active_ = false;
+    }
+
+    ~PcmBridge() { stop(); }
+
+    bool active() const { return active_; }
+    bool connected() const { return connected_.load(std::memory_order_acquire); }
+
+private:
+    SockHandle srv_ = kInvalidSock;
+    SockHandle cli_ = kInvalidSock;
+    std::atomic<bool> stop_{false};
+    std::atomic<bool> connected_{false};
+    bool active_ = false;
+    std::thread th_;
+
+    void run_loop() {
+        std::vector<std::uint8_t> rx_buf;
+        rx_buf.reserve(sizeof(PcmBridgeHdr) + 2048 * 32 * sizeof(std::int16_t));
+        std::vector<float> rx_f32(2048 * 32, 0.0f);
+        std::vector<float> tx_f32(kFrameSamples * 16, 0.0f);
+        std::vector<std::uint8_t> tx_pkt(sizeof(PcmBridgeHdr) + kFrameSamples * 16 * sizeof(std::int16_t));
+        std::uint32_t tx_seq = 0;
+
+        while (!stop_.load(std::memory_order_acquire) && !g_stop) {
+            if (cli_ == kInvalidSock) {
+                SockHandle acc = ::accept(srv_, nullptr, nullptr);
+                if (acc == kInvalidSock) {
+                    wait_sock_readable(srv_, 10);
+                    continue;
+                }
+                int one = 1;
+                ::setsockopt(acc, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), sizeof(one));
+                ::setsockopt(acc, SOL_SOCKET, SO_KEEPALIVE, reinterpret_cast<const char*>(&one), sizeof(one));
+#ifdef SO_NOSIGPIPE
+                ::setsockopt(acc, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+#endif
+                set_sock_nonblock(acc, true);
+                cli_ = acc;
+                rx_buf.clear();
+                in_ring.reset();
+                out_ring.reset();
+                tx_seq = 0;
+                connected_.store(true, std::memory_order_release);
+                std::fprintf(stderr, "dsp-server: PCM bridge client connected\n");
+            }
+
+            // 1. Read incoming 32-ch frames from RackWorks AudioServer.
+            std::uint8_t tmp[16384];
+            bool dead = false;
+            for (int iter = 0; iter < 16; ++iter) {
+#ifdef _WIN32
+                const int k = ::recv(cli_, reinterpret_cast<char*>(tmp), sizeof(tmp), 0);
+                if (k > 0) {
+                    rx_buf.insert(rx_buf.end(), tmp, tmp + k);
+                } else if (k == 0) {
+                    dead = true; break;
+                } else {
+                    const int err = ::WSAGetLastError();
+                    if (err == WSAEINTR) continue;
+                    if (err == WSAEWOULDBLOCK) break;
+                    dead = true; break;
+                }
+#else
+                const ssize_t k = ::recv(cli_, tmp, sizeof(tmp), MSG_DONTWAIT);
+                if (k > 0) {
+                    rx_buf.insert(rx_buf.end(), tmp, tmp + k);
+                } else if (k == 0) {
+                    dead = true; break;
+                } else {
+                    if (errno == EINTR) continue;
+                    if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                    dead = true; break;
+                }
+#endif
+            }
+
+            std::size_t off = 0;
+            while (rx_buf.size() - off >= sizeof(PcmBridgeHdr)) {
+                PcmBridgeHdr hdr{};
+                std::memcpy(&hdr, rx_buf.data() + off, sizeof(hdr));
+                if (hdr.magic != kMagic || hdr.frames == 0 || hdr.frames > 2048 ||
+                    hdr.channels == 0 || hdr.channels > 32) {
+                    dead = true;
+                    break;
+                }
+                const std::size_t payload_bytes = static_cast<std::size_t>(hdr.frames) * hdr.channels * sizeof(std::int16_t);
+                if (rx_buf.size() - off < sizeof(PcmBridgeHdr) + payload_bytes) {
+                    break;
+                }
+                const auto* samples = reinterpret_cast<const std::int16_t*>(rx_buf.data() + off + sizeof(PcmBridgeHdr));
+                const std::size_t nf = hdr.frames;
+                const unsigned nch = hdr.channels;
+                for (std::size_t f = 0; f < nf; ++f) {
+                    float* dst = &rx_f32[f * 32];
+                    for (unsigned c = 0; c < nch; ++c) {
+                        std::int16_t sv = 0;
+                        std::memcpy(&sv, &samples[f * nch + c], sizeof(sv));
+                        dst[c] = static_cast<float>(sv) * (1.0f / 32768.0f);
+                    }
+                    for (unsigned c = nch; c < 32; ++c) {
+                        dst[c] = 0.0f;
+                    }
+                }
+                in_ring.push_frames(rx_f32.data(), nf);
+                off += sizeof(PcmBridgeHdr) + payload_bytes;
+            }
+            if (off > 0) {
+                rx_buf.erase(rx_buf.begin(), rx_buf.begin() + static_cast<std::ptrdiff_t>(off));
+            }
+
+            // 2. Send completed 960-frame 16-ch blocks to RackWorks AudioServer.
+            while (!dead && out_ring.size() >= kFrameSamples) {
+                if (out_ring.pop_frames_exact(tx_f32.data(), kFrameSamples) != kFrameSamples) {
+                    break;
+                }
+                PcmBridgeHdr hdr{kMagic, tx_seq++, static_cast<std::uint32_t>(kFrameSamples), 16u};
+                std::memcpy(tx_pkt.data(), &hdr, sizeof(hdr));
+                auto* out_s = tx_pkt.data() + sizeof(hdr);
+                for (std::size_t i = 0; i < kFrameSamples * 16; ++i) {
+                    const float clamped = std::max(-1.0f, std::min(1.0f, tx_f32[i]));
+                    const std::int16_t iv = static_cast<std::int16_t>(std::lrint(clamped * 32767.0f));
+                    std::memcpy(out_s + i * sizeof(iv), &iv, sizeof(iv));
+                }
+                if (!write_exact(cli_, tx_pkt.data(), tx_pkt.size())) {
+                    dead = true;
+                    break;
+                }
+            }
+
+            if (dead) {
+                std::fprintf(stderr, "dsp-server: PCM bridge client disconnected\n");
+                connected_.store(false, std::memory_order_release);
+                close_sock(cli_);
+                cli_ = kInvalidSock;
+                rx_buf.clear();
+                in_ring.reset();
+                out_ring.reset();
+                continue;
+            }
+
+            wait_sock_readable(cli_, 2);
+        }
     }
 };
 
@@ -827,6 +1164,313 @@ struct PulseAudioIn {
 };
 #endif
 
+#if defined(__linux__) && defined(X32_HAVE_PIPEWIRE)
+class PipeWireXUsbCard {
+public:
+    MultiAudioRing<32, 8192> host_to_card; // Linux Playback -> X32 CARD IN 1-32
+    MultiAudioRing<32, 8192> card_to_host; // X32 CARD OUT 1-32 -> Linux Capture
+
+    std::atomic<unsigned> active_in_ch{32};  // X32 CARD IN active channels (from host)
+    std::atomic<unsigned> active_out_ch{32}; // X32 CARD OUT active channels (to host)
+    std::atomic<unsigned> mode_idx{0};
+    std::atomic<std::uint64_t> rx_frames{0};
+    std::atomic<std::uint64_t> tx_frames{0};
+
+    void set_xusb_mode(unsigned mode) {
+        // Firmware 0x801607a0 table:
+        // 0: 32in/32out, 1: 16in/16out, 2: 32in/8out (32 host->X32, 8 X32->host),
+        // 3: 8in/32out (8 host->X32, 32 X32->host), 4: 8in/8out, 5: 2in/2out
+        static constexpr unsigned kHostToX32[6] = {32, 16, 32, 8, 8, 2};
+        static constexpr unsigned kX32ToHost[6] = {32, 16, 8, 32, 8, 2};
+        const unsigned m = mode < 6 ? mode : 0;
+        const unsigned prev_in = active_in_ch.exchange(kHostToX32[m], std::memory_order_acq_rel);
+        const unsigned prev_out = active_out_ch.exchange(kX32ToHost[m], std::memory_order_acq_rel);
+        mode_idx.store(m, std::memory_order_release);
+        if (active_ && loop_ && (prev_in != kHostToX32[m] || prev_out != kX32ToHost[m])) {
+            reconnect_streams(kHostToX32[m], kX32ToHost[m]);
+        }
+    }
+
+    bool start(const std::string& base_name) {
+        base_name_ = base_name.empty() ? "alsa_xusb.usb-BEHRINGER_X-USB-00" : base_name;
+        pw_init(nullptr, nullptr);
+        pw_inited_ = true;
+
+        loop_ = pw_thread_loop_new("x32-xusb", nullptr);
+        if (!loop_) return false;
+        ctx_ = pw_context_new(pw_thread_loop_get_loop(loop_), nullptr, 0);
+        if (!ctx_) {
+            stop();
+            return false;
+        }
+        core_ = pw_context_connect(ctx_, nullptr, 0);
+        if (!core_) {
+            std::fprintf(stderr, "dsp-server: PipeWire daemon unavailable for X-USB card\n");
+            stop();
+            return false;
+        }
+
+        const unsigned n_in = active_in_ch.load(std::memory_order_acquire);
+        const unsigned n_out = active_out_ch.load(std::memory_order_acquire);
+        if (!create_and_connect_streams_locked(n_in, n_out)) {
+            stop();
+            return false;
+        }
+        if (pw_thread_loop_start(loop_) < 0) {
+            stop();
+            return false;
+        }
+        active_ = true;
+        std::fprintf(stderr,
+                     "dsp-server: Behringer X-USB card connected to Linux PipeWire (%uch in / %uch out @ 48 kHz, sink=%s.playback source=%s.capture)\n",
+                     n_in, n_out, base_name_.c_str(), base_name_.c_str());
+        return true;
+    }
+
+    void stop() {
+        active_ = false;
+        if (loop_) {
+            pw_thread_loop_stop(loop_);
+        }
+        destroy_streams_locked();
+        if (core_) {
+            pw_core_disconnect(core_);
+            core_ = nullptr;
+        }
+        if (ctx_) {
+            pw_context_destroy(ctx_);
+            ctx_ = nullptr;
+        }
+        if (loop_) {
+            pw_thread_loop_destroy(loop_);
+            loop_ = nullptr;
+        }
+        if (pw_inited_) {
+            pw_deinit();
+            pw_inited_ = false;
+        }
+    }
+
+    ~PipeWireXUsbCard() { stop(); }
+    bool active() const { return active_; }
+
+private:
+    std::string base_name_;
+    pw_thread_loop* loop_ = nullptr;
+    pw_context* ctx_ = nullptr;
+    pw_core* core_ = nullptr;
+    pw_stream* sink_ = nullptr;   // Audio/Sink (host apps play into X-USB -> X32 CARD IN)
+    pw_stream* source_ = nullptr; // Audio/Source (host apps record from X-USB <- X32 CARD OUT)
+    spa_hook sink_listener_{};
+    spa_hook source_listener_{};
+    unsigned sink_ch_ = 32;
+    unsigned source_ch_ = 32;
+    bool pw_inited_ = false;
+    bool active_ = false;
+
+    static void on_sink_process(void* userdata) {
+        auto* self = static_cast<PipeWireXUsbCard*>(userdata);
+        if (!self || !self->sink_) return;
+        pw_buffer* b = pw_stream_dequeue_buffer(self->sink_);
+        if (!b) return;
+        if (b->buffer && b->buffer->n_datas > 0 && b->buffer->datas[0].data && b->buffer->datas[0].chunk) {
+            const unsigned nch = self->sink_ch_;
+            const std::uint32_t stride = nch * sizeof(float);
+            const std::uint32_t sz = b->buffer->datas[0].chunk->size;
+            const std::uint32_t off = b->buffer->datas[0].chunk->offset;
+            if (stride > 0 && sz >= stride && off + sz <= b->buffer->datas[0].maxsize) {
+                const std::size_t nf = sz / stride;
+                const auto* src = reinterpret_cast<const float*>(
+                    static_cast<const std::uint8_t*>(b->buffer->datas[0].data) + off);
+                if (nch == 32) {
+                    self->host_to_card.push_frames(src, nf);
+                } else {
+                    float frame32[32] = {};
+                    for (std::size_t i = 0; i < nf; ++i) {
+                        std::memcpy(frame32, &src[i * nch], nch * sizeof(float));
+                        self->host_to_card.push_frame(frame32);
+                    }
+                }
+                self->rx_frames.fetch_add(nf, std::memory_order_relaxed);
+            }
+        }
+        pw_stream_queue_buffer(self->sink_, b);
+    }
+
+    static void on_source_process(void* userdata) {
+        auto* self = static_cast<PipeWireXUsbCard*>(userdata);
+        if (!self || !self->source_) return;
+        pw_buffer* b = pw_stream_dequeue_buffer(self->source_);
+        if (!b) return;
+        if (b->buffer && b->buffer->n_datas > 0 && b->buffer->datas[0].data && b->buffer->datas[0].chunk) {
+            const unsigned nch = self->source_ch_;
+            const std::uint32_t stride = nch * sizeof(float);
+            const std::uint32_t max_f = stride > 0 ? (b->buffer->datas[0].maxsize / stride) : 0;
+            const std::uint32_t nf = b->requested
+                ? std::min<std::uint32_t>(static_cast<std::uint32_t>(b->requested), max_f)
+                : std::min<std::uint32_t>(256u, max_f);
+            auto* dst = static_cast<float*>(b->buffer->datas[0].data);
+            if (nf > 0) {
+                if (nch == 32) {
+                    self->card_to_host.pop_frames_smooth(dst, nf);
+                } else {
+                    float tmp[256 * 32];
+                    std::uint32_t done = 0;
+                    while (done < nf) {
+                        const std::uint32_t chunk = std::min<std::uint32_t>(nf - done, 256u);
+                        self->card_to_host.pop_frames_smooth(tmp, chunk);
+                        for (std::uint32_t i = 0; i < chunk; ++i) {
+                            std::memcpy(&dst[(done + i) * nch], &tmp[i * 32], nch * sizeof(float));
+                        }
+                        done += chunk;
+                    }
+                }
+                self->tx_frames.fetch_add(nf, std::memory_order_relaxed);
+            }
+            b->buffer->datas[0].chunk->offset = 0;
+            b->buffer->datas[0].chunk->stride = stride;
+            b->buffer->datas[0].chunk->size = nf * stride;
+        }
+        pw_stream_queue_buffer(self->source_, b);
+    }
+
+    void destroy_streams_locked() {
+        if (sink_) {
+            spa_hook_remove(&sink_listener_);
+            pw_stream_destroy(sink_);
+            sink_ = nullptr;
+        }
+        if (source_) {
+            spa_hook_remove(&source_listener_);
+            pw_stream_destroy(source_);
+            source_ = nullptr;
+        }
+    }
+
+    static const spa_pod* build_format_pod(spa_pod_builder* b, unsigned nch) {
+        spa_audio_info_raw info{};
+        info.format = SPA_AUDIO_FORMAT_F32;
+        info.rate = 48000;
+        info.channels = nch;
+        if (nch == 2) {
+            info.position[0] = SPA_AUDIO_CHANNEL_FL;
+            info.position[1] = SPA_AUDIO_CHANNEL_FR;
+        } else {
+            for (unsigned i = 0; i < nch; ++i) {
+                info.position[i] = SPA_AUDIO_CHANNEL_START_Aux + i;
+            }
+        }
+        return spa_format_audio_raw_build(b, SPA_PARAM_EnumFormat, &info);
+    }
+
+    bool create_and_connect_streams_locked(unsigned n_in, unsigned n_out) {
+        static const pw_stream_events kSinkEvents = [] {
+            pw_stream_events ev{};
+            ev.version = PW_VERSION_STREAM_EVENTS;
+            ev.process = on_sink_process;
+            return ev;
+        }();
+        static const pw_stream_events kSourceEvents = [] {
+            pw_stream_events ev{};
+            ev.version = PW_VERSION_STREAM_EVENTS;
+            ev.process = on_source_process;
+            return ev;
+        }();
+
+        sink_ch_ = std::clamp(n_in, 2u, 32u);
+        source_ch_ = std::clamp(n_out, 2u, 32u);
+
+        char sink_desc[128], src_desc[128];
+        std::snprintf(sink_desc, sizeof(sink_desc), "Behringer X-USB (%uch Playback -> X32 Card In)", sink_ch_);
+        std::snprintf(src_desc, sizeof(src_desc), "Behringer X-USB (%uch Capture <- X32 Card Out)", source_ch_);
+        const std::string sink_node = base_name_ + ".playback";
+        const std::string src_node = base_name_ + ".capture";
+
+        sink_ = pw_stream_new(core_, "Behringer X-USB Playback", pw_properties_new(
+            PW_KEY_MEDIA_TYPE, "Audio",
+            PW_KEY_MEDIA_CATEGORY, "Playback",
+            PW_KEY_MEDIA_CLASS, "Audio/Sink",
+            PW_KEY_NODE_DRIVER, "true",
+            PW_KEY_PRIORITY_DRIVER, "300000",
+            PW_KEY_NODE_NAME, sink_node.c_str(),
+            PW_KEY_NODE_NICK, "X-USB",
+            PW_KEY_NODE_DESCRIPTION, sink_desc,
+            PW_KEY_DEVICE_VENDOR_NAME, "BEHRINGER",
+            PW_KEY_DEVICE_VENDOR_ID, "0x1397",
+            PW_KEY_DEVICE_PRODUCT_NAME, "X-USB",
+            PW_KEY_DEVICE_PRODUCT_ID, "0x0002",
+            PW_KEY_NODE_LATENCY, "256/48000",
+            nullptr));
+        if (!sink_) return false;
+        std::memset(&sink_listener_, 0, sizeof(sink_listener_));
+        pw_stream_add_listener(sink_, &sink_listener_, &kSinkEvents, this);
+
+        source_ = pw_stream_new(core_, "Behringer X-USB Capture", pw_properties_new(
+            PW_KEY_MEDIA_TYPE, "Audio",
+            PW_KEY_MEDIA_CATEGORY, "Capture",
+            PW_KEY_MEDIA_CLASS, "Audio/Source",
+            PW_KEY_NODE_DRIVER, "true",
+            PW_KEY_PRIORITY_DRIVER, "300000",
+            PW_KEY_NODE_NAME, src_node.c_str(),
+            PW_KEY_NODE_NICK, "X-USB",
+            PW_KEY_NODE_DESCRIPTION, src_desc,
+            PW_KEY_DEVICE_VENDOR_NAME, "BEHRINGER",
+            PW_KEY_DEVICE_VENDOR_ID, "0x1397",
+            PW_KEY_DEVICE_PRODUCT_NAME, "X-USB",
+            PW_KEY_DEVICE_PRODUCT_ID, "0x0002",
+            PW_KEY_NODE_LATENCY, "256/48000",
+            nullptr));
+        if (!source_) return false;
+        std::memset(&source_listener_, 0, sizeof(source_listener_));
+        pw_stream_add_listener(source_, &source_listener_, &kSourceEvents, this);
+
+        std::uint8_t buf_in[1024], buf_out[1024];
+        spa_pod_builder b_in = SPA_POD_BUILDER_INIT(buf_in, sizeof(buf_in));
+        spa_pod_builder b_out = SPA_POD_BUILDER_INIT(buf_out, sizeof(buf_out));
+        const spa_pod* p_in[1] = { build_format_pod(&b_in, sink_ch_) };
+        const spa_pod* p_out[1] = { build_format_pod(&b_out, source_ch_) };
+
+        const auto flags = static_cast<pw_stream_flags>(
+            PW_STREAM_FLAG_DRIVER | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS);
+        if (pw_stream_connect(sink_, PW_DIRECTION_INPUT, PW_ID_ANY, flags, p_in, 1) < 0) {
+            return false;
+        }
+        if (pw_stream_connect(source_, PW_DIRECTION_OUTPUT, PW_ID_ANY, flags, p_out, 1) < 0) {
+            return false;
+        }
+        return true;
+    }
+
+    void reconnect_streams(unsigned n_in, unsigned n_out) {
+        pw_thread_loop_lock(loop_);
+        destroy_streams_locked();
+        host_to_card.reset();
+        card_to_host.reset();
+        const bool ok = create_and_connect_streams_locked(n_in, n_out);
+        pw_thread_loop_unlock(loop_);
+        if (ok) {
+            std::fprintf(stderr, "dsp-server: Behringer X-USB reconfigured to %uin / %uout @ 48 kHz\n",
+                         n_in, n_out);
+        }
+    }
+};
+#else
+class PipeWireXUsbCard {
+public:
+    MultiAudioRing<32, 8192> host_to_card;
+    MultiAudioRing<32, 8192> card_to_host;
+    std::atomic<unsigned> active_in_ch{32};
+    std::atomic<unsigned> active_out_ch{32};
+    std::atomic<unsigned> mode_idx{0};
+    std::atomic<std::uint64_t> rx_frames{0};
+    std::atomic<std::uint64_t> tx_frames{0};
+    void set_xusb_mode(unsigned m) { mode_idx.store(m < 6 ? m : 0); }
+    bool start(const std::string&) { return false; }
+    void stop() {}
+    bool active() const { return false; }
+};
+#endif
+
 #ifdef _WIN32
 struct WinMmAudioOut {
     HWAVEOUT hwo = nullptr;
@@ -1216,10 +1860,40 @@ struct CoSimState {
     unsigned fx_blk_f = 0;
     unsigned blk_pos = 0;
 
-    // Live CoreAudio input staging per block
+    // Live CoreAudio/Pulse/WinMM input staging per block
     float in_blk[kBlockFrames * 2] = {};
     bool use_in_ring = false;
     AudioRing in_ring;
+
+    // RackWorks 32-in / 16-out 48 kHz PCM TCP bridge
+    float pcm_in_blk[kBlockFrames * 32] = {};
+    float pcm_out_frame[16] = {};
+    bool use_pcm_bridge = false;
+    PcmBridge* pcm_bridge = nullptr;
+
+    // Virtual AES50 endpoints.  AES50-A/B IN are the X32 FPGA's receive
+    // direction (stage box -> console); the OUT frames are generated from the
+    // same routing matrix as XLR/CARD/P16 outputs.
+    float aes50a_in_blk[kBlockFrames * 48] = {};
+    float aes50b_in_blk[kBlockFrames * 48] = {};
+    float aes50a_out_frame[48] = {};
+    float aes50b_out_frame[48] = {};
+    bool use_aes50a = false;
+    bool use_aes50b = false;
+    x32::stagebox::Aes50Link* aes50a_link = nullptr;
+    x32::stagebox::Aes50Link* aes50b_link = nullptr;
+    x32::stagebox::Aes50ControlPlane* aes50a_ctrl = nullptr;
+    x32::stagebox::Aes50ControlPlane* aes50b_ctrl = nullptr;
+
+    // Behringer X-USB 32-in / 32-out 48 kHz expansion card (Linux PipeWire)
+    float xusb_in_blk[kBlockFrames * 32] = {};
+    float xusb_out_frame[32] = {};
+    bool use_xusb = false;
+    ::x32emu::UsbIpXUsbCard* xusb_card = nullptr;
+    std::uint64_t xusb_ctl_events = 0;
+
+    // Live Mix SHARC TX taps (blk 21..25: Out 1-8, Out 9-16, P16 1-8, P16 9-16, Aux/Mon 1-8)
+    float mix_tx_bus[5][8] = {};
 
     // Main L/R telemetry (Mix SP7B slot 0/1)
     double main_l_sumsq = 0.0;
@@ -1297,6 +1971,10 @@ struct CoSimState {
                 }
             }
         }
+        const x32::stagebox::Aes50Link::Stats a50a_stats =
+            aes50a_link ? aes50a_link->stats() : x32::stagebox::Aes50Link::Stats{};
+        const x32::stagebox::Aes50Link::Stats a50b_stats =
+            aes50b_link ? aes50b_link->stats() : x32::stagebox::Aes50Link::Stats{};
         std::fprintf(f,
                      "mix_words=%llu\n"
                      "fx_words=%llu\n"
@@ -1322,7 +2000,30 @@ struct CoSimState {
                      "mfx0_peak=%.6g\n"
                      "mfx1_peak=%.6g\n"
                      "fx0_peak=%.6g\n"
-                     "fx1_peak=%.6g\n",
+                     "fx1_peak=%.6g\n"
+                     "xusb_active=%d\n"
+                     "xusb_mode=%u\n"
+                     "xusb_in_ch=%u\n"
+                     "xusb_out_ch=%u\n"
+                     "xusb_rx_frames=%llu\n"
+                     "xusb_tx_frames=%llu\n"
+                     "xusb_ctl_events=%llu\n"
+                     "aes50a_active=%d\n"
+                     "aes50a_connected=%d\n"
+                     "aes50a_rx_frames=%llu\n"
+                     "aes50a_tx_frames=%llu\n"
+                     "aes50a_rx_underruns=%llu\n"
+                     "aes50b_active=%d\n"
+                     "aes50b_connected=%d\n"
+                     "aes50b_rx_frames=%llu\n"
+                     "aes50b_tx_frames=%llu\n"
+                     "aes50b_rx_underruns=%llu\n"
+                     "aes50a_ctrl_tx=%llu\n"
+                     "aes50a_ctrl_headamp_tx=%llu\n"
+                     "aes50a_ctrl_osc_replies=%llu\n"
+                     "aes50b_ctrl_tx=%llu\n"
+                     "aes50b_ctrl_headamp_tx=%llu\n"
+                     "aes50b_ctrl_osc_replies=%llu\n",
                      static_cast<unsigned long long>(words[0]),
                      static_cast<unsigned long long>(words[1]),
                      booted[0] ? 1 : 0,
@@ -1347,11 +2048,37 @@ struct CoSimState {
                      mfx0_peak,
                      mfx1_peak,
                      fx0_peak,
-                     fx1_peak);
+                     fx1_peak,
+                     (use_xusb && xusb_card && xusb_card->active()) ? 1 : 0,
+                     (xusb_card ? xusb_card->mode_idx.load() : 0u),
+                     (xusb_card ? xusb_card->active_in_ch.load() : 0u),
+                     (xusb_card ? xusb_card->active_out_ch.load() : 0u),
+                     static_cast<unsigned long long>(xusb_card ? xusb_card->rx_frames.load() : 0ull),
+                     static_cast<unsigned long long>(xusb_card ? xusb_card->tx_frames.load() : 0ull),
+                     static_cast<unsigned long long>(xusb_ctl_events),
+                     use_aes50a ? 1 : 0,
+                     (aes50a_link && aes50a_link->connected()) ? 1 : 0,
+                     static_cast<unsigned long long>(a50a_stats.rx_frames),
+                     static_cast<unsigned long long>(a50a_stats.tx_frames),
+                     static_cast<unsigned long long>(a50a_stats.rx_underruns),
+                     use_aes50b ? 1 : 0,
+                     (aes50b_link && aes50b_link->connected()) ? 1 : 0,
+                     static_cast<unsigned long long>(a50b_stats.rx_frames),
+                     static_cast<unsigned long long>(a50b_stats.tx_frames),
+                     static_cast<unsigned long long>(a50b_stats.rx_underruns),
+                     static_cast<unsigned long long>(aes50a_ctrl ? aes50a_ctrl->tx_packets() : 0ull),
+                     static_cast<unsigned long long>(aes50a_ctrl ? aes50a_ctrl->tx_headamp_packets() : 0ull),
+                     static_cast<unsigned long long>(aes50a_ctrl ? aes50a_ctrl->osc_replies() : 0ull),
+                     static_cast<unsigned long long>(aes50b_ctrl ? aes50b_ctrl->tx_packets() : 0ull),
+                     static_cast<unsigned long long>(aes50b_ctrl ? aes50b_ctrl->tx_headamp_packets() : 0ull),
+                     static_cast<unsigned long long>(aes50b_ctrl ? aes50b_ctrl->osc_replies() : 0ull));
         std::fclose(f);
 #ifdef _WIN32
         ::MoveFileExA(tmp.c_str(), opts.stats_path.c_str(), MOVEFILE_REPLACE_EXISTING);
 #else
+#ifdef _WIN32
+        std::remove(opts.stats_path.c_str()); // rename does not replace a file here
+#endif
         std::rename(tmp.c_str(), opts.stats_path.c_str());
 #endif
     }
@@ -1406,6 +2133,32 @@ std::uint32_t mix_rx(void* ctx, unsigned n, unsigned ch, unsigned slot,
     }
     if (ext_ch < 0) return 0;
 
+    if (ext_ch >= 40 && ext_ch < 88 && st->use_aes50a && st->aes50a_link) {
+        const unsigned ch48 = static_cast<unsigned>(ext_ch - 40);
+        const float sample = st->aes50a_in_blk[f * 48 + ch48];
+        const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(sample)));
+        return static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(clamped * 2147483647.0));
+    }
+    if (ext_ch >= 88 && ext_ch < 136 && st->use_aes50b && st->aes50b_link) {
+        const unsigned ch48 = static_cast<unsigned>(ext_ch - 88);
+        const float sample = st->aes50b_in_blk[f * 48 + ch48];
+        const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(sample)));
+        return static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(clamped * 2147483647.0));
+    }
+
+    if (st->use_xusb && st->xusb_card && ext_ch >= 136 && ext_ch < 168) {
+        const unsigned card_ch = static_cast<unsigned>(ext_ch - 136);
+        if (card_ch < st->xusb_card->active_in_ch.load(std::memory_order_relaxed)) {
+            const float sample = st->xusb_in_blk[f * 32 + card_ch];
+            const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(sample)));
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(clamped * 2147483647.0));
+        }
+        return 0;
+    }
+
     if (st->wav_in.loaded()) {
         const int in0 = static_cast<int>(st->opts.audio_in_ch ? st->opts.audio_in_ch - 1 : 0);
         const int ch_off = ext_ch - in0;
@@ -1417,6 +2170,18 @@ std::uint32_t mix_rx(void* ctx, unsigned n, unsigned ch, unsigned slot,
                 static_cast<std::int32_t>(v * 2147483647.0));
         }
         return 0;
+    }
+
+    if (st->use_pcm_bridge) {
+        if (ext_ch >= 0 && ext_ch < 32) {
+            const float sample = st->pcm_in_blk[f * 32 + ext_ch];
+            const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(sample)));
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(clamped * 2147483647.0));
+        }
+        if (st->opts.tone_ch <= 0) {
+            return 0;
+        }
     }
 
     if (st->use_in_ring) {
@@ -1449,6 +2214,165 @@ void mix_tx(void* ctx, unsigned n, unsigned ch, unsigned slot,
     if (n == 4 && slot < 16) {
         st->mix_to_fx[st->wr_bank][f][ch & 1][slot] = value;
         return;
+    }
+    // Resolve any FPGA source block (Local, AES50, CARD IN, Mix SHARC Out/P16/Aux, Aux In)
+    // to its current floating-point sample (-1.0..+1.0).
+    auto resolve_fpga_source = [&](unsigned src_blk, unsigned src_ch) -> float {
+        if (src_ch >= 8) return 0.0f;
+        switch (src_blk) {
+        case 0: return 0.0f;
+        case 1: // Local 1-8
+        case 3: // Local 9-16 (rev-A remap)
+        case 2: // Local 17-24
+        case 4: // Local 25-32
+        {
+            const unsigned loc_idx =
+                (src_blk == 1 ? 0u : (src_blk == 3 ? 8u : (src_blk == 2 ? 16u : 24u))) + src_ch;
+            if (st->use_pcm_bridge && loc_idx < 32) {
+                return st->pcm_in_blk[f * 32 + loc_idx];
+            }
+            if (st->use_in_ring) {
+                const unsigned in0 = st->opts.audio_in_ch ? (st->opts.audio_in_ch - 1u) : 0u;
+                if (loc_idx == in0 || loc_idx == in0 + 1u) {
+                    return st->in_blk[f * 2 + (loc_idx - in0)];
+                }
+            }
+            if (st->opts.tone_ch > 0 && static_cast<int>(loc_idx) == st->opts.tone_ch - 1) {
+                return static_cast<float>(
+                    st->opts.tone_amp *
+                    std::sin(2.0 * 3.14159265358979323846 *
+                             st->opts.tone_freq *
+                             static_cast<double>(st->dsp[0].frames) / 48000.0));
+            }
+            return 0.0f;
+        }
+        case 5:  // AES50-A In 1-8
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 10: // AES50-A In 41-48
+            if (st->use_aes50a && st->aes50a_link) {
+                return st->aes50a_in_blk[f * 48 + (src_blk - 5u) * 8u + src_ch];
+            }
+            return 0.0f;
+        case 11: // AES50-B In 1-8
+        case 12:
+        case 13:
+        case 14:
+        case 15:
+        case 16: // AES50-B In 41-48
+            if (st->use_aes50b && st->aes50b_link) {
+                return st->aes50b_in_blk[f * 48 + (src_blk - 11u) * 8u + src_ch];
+            }
+            return 0.0f;
+        case 17: // Card In 1-8
+        case 18: // Card In 9-16
+        case 19: // Card In 17-24
+        case 20: // Card In 25-32
+            if (st->use_xusb && st->xusb_card) {
+                const unsigned cidx = (src_blk - 17u) * 8u + src_ch;
+                if (cidx < st->xusb_card->active_in_ch.load(std::memory_order_relaxed)) {
+                    return st->xusb_in_blk[f * 32 + cidx];
+                }
+            }
+            return 0.0f;
+        case 21: // Mix SHARC Out 1-8 (SP5A)
+        case 22: // Mix SHARC Out 9-16 (SP5B)
+        case 23: // Mix SHARC P16 1-8 (SP6A)
+        case 24: // Mix SHARC P16 9-16 (SP6B)
+        case 25: // Mix SHARC Aux Out 1-6 + Mon L/R (SP7A)
+            return st->mix_tx_bus[src_blk - 21u][src_ch];
+        default:
+            return 0.0f;
+        }
+    };
+
+    if (n >= 5 && n <= 7 && ch < 2 && slot < 8) {
+        const float sample = static_cast<float>(
+            static_cast<double>(static_cast<std::int32_t>(value)) / 2147483648.0);
+        if (n == 5) {
+            st->mix_tx_bus[ch][slot] = sample; // 21 (Out 1-8), 22 (Out 9-16)
+        } else if (n == 6) {
+            st->mix_tx_bus[2 + ch][slot] = sample; // 23 (P16 1-8), 24 (P16 9-16)
+        } else if (n == 7 && ch == 0) {
+            st->mix_tx_bus[4][slot] = sample; // 25 (Aux Out 1-6 + Mon L/R)
+        }
+    }
+
+    if (st->use_pcm_bridge && st->pcm_bridge && n == 5 && ch < 2 && slot < 8) {
+        const float sample = st->mix_tx_bus[ch][slot];
+        const unsigned dst_blk = (ch == 0) ? 21u : 20u; // rev-A XLR Out 1-8 = blk 21, Out 9-16 = blk 20
+        if (st->route_seen[slot][dst_blk]) {
+            const std::uint32_t rv = st->route_val[slot][dst_blk];
+            st->pcm_out_frame[ch * 8 + slot] = resolve_fpga_source(rv & 0x1Fu, (rv >> 5) & 7u);
+        } else {
+            st->pcm_out_frame[ch * 8 + slot] = sample;
+        }
+        if (ch == 1 && slot == 7 && st->booted[0] && st->booted[1] && st->pcm_bridge->connected()) {
+            st->pcm_bridge->out_ring.push_frame(st->pcm_out_frame);
+        }
+    }
+
+    // Complete both 48-channel AES50 output frames once per 48 kHz sample.
+    // Destination blocks follow the X32 FPGA's AES50-A/B TDM groups:
+    // A = destination blocks 4..9 and B = blocks 10..15.  (These are
+    // destination indices; AES50-A/B input source blocks are 5..16.)
+    // Unprogrammed outputs are OFF.
+    if (n == 7 && ch == 1 && slot == 7 && st->booted[0] && st->booted[1]) {
+        if (st->use_aes50a && st->aes50a_link) {
+            for (unsigned blk_idx = 0; blk_idx < 6; ++blk_idx) {
+                const unsigned dst_blk = 4u + blk_idx;
+                for (unsigned c = 0; c < 8; ++c) {
+                    const unsigned out_ch = blk_idx * 8u + c;
+                    if (st->route_seen[c][dst_blk]) {
+                        const std::uint32_t rv = st->route_val[c][dst_blk];
+                        st->aes50a_out_frame[out_ch] = resolve_fpga_source(rv & 0x1Fu, (rv >> 5) & 7u);
+                    } else {
+                        st->aes50a_out_frame[out_ch] = 0.0f;
+                    }
+                }
+            }
+            st->aes50a_link->push_tx_frame(st->aes50a_out_frame);
+        }
+        if (st->use_aes50b && st->aes50b_link) {
+            for (unsigned blk_idx = 0; blk_idx < 6; ++blk_idx) {
+                const unsigned dst_blk = 10u + blk_idx;
+                for (unsigned c = 0; c < 8; ++c) {
+                    const unsigned out_ch = blk_idx * 8u + c;
+                    if (st->route_seen[c][dst_blk]) {
+                        const std::uint32_t rv = st->route_val[c][dst_blk];
+                        st->aes50b_out_frame[out_ch] = resolve_fpga_source(rv & 0x1Fu, (rv >> 5) & 7u);
+                    } else {
+                        st->aes50b_out_frame[out_ch] = 0.0f;
+                    }
+                }
+            }
+            st->aes50b_link->push_tx_frame(st->aes50b_out_frame);
+        }
+    }
+
+    // Complete 32-channel CARD OUT frame on the final Mix SHARC TX slot of each 48 kHz sample (SP7B slot 7).
+    if (st->use_xusb && st->xusb_card && n == 7 && ch == 1 && slot == 7 &&
+        st->booted[0] && st->booted[1]) {
+        const unsigned max_out = st->xusb_card->active_out_ch.load(std::memory_order_relaxed);
+        for (unsigned blk_idx = 0; blk_idx < 4; ++blk_idx) {
+            const unsigned dst_blk = 16u + blk_idx; // FPGA dst_blk 16..19 = CARD OUT 1..32
+            for (unsigned c = 0; c < 8; ++c) {
+                const unsigned out_ch = blk_idx * 8u + c;
+                if (out_ch >= max_out) {
+                    st->xusb_out_frame[out_ch] = 0.0f;
+                } else if (st->route_seen[c][dst_blk]) {
+                    const std::uint32_t rv = st->route_val[c][dst_blk];
+                    st->xusb_out_frame[out_ch] = resolve_fpga_source(rv & 0x1Fu, (rv >> 5) & 7u);
+                } else {
+                    // Firmware default before routing init: Local 1-32
+                    static constexpr unsigned kDefLocalBlk[4] = {1u, 3u, 2u, 4u};
+                    st->xusb_out_frame[out_ch] = resolve_fpga_source(kDefLocalBlk[blk_idx], c);
+                }
+            }
+        }
+        st->xusb_card->push_card_frame_interleaved(st->xusb_out_frame);
     }
     const bool is_monitor = (st->opts.out_tap == "monitor");
     const unsigned tap_n = is_monitor ? 7u : 5u;
@@ -1539,6 +2463,18 @@ public:
             }
             if (st.use_in_ring && n_ticks > 0 && st.booted[0]) {
                 st.in_ring.pop_frames_hold(&st.in_blk[st.blk_pos * 2], n_ticks);
+            }
+            if (st.use_pcm_bridge && st.pcm_bridge && n_ticks > 0 && st.booted[0]) {
+                st.pcm_bridge->in_ring.pop_frames_smooth(&st.pcm_in_blk[st.blk_pos * 32], n_ticks);
+            }
+            if (st.use_aes50a && st.aes50a_link && n_ticks > 0 && st.booted[0]) {
+                st.aes50a_link->pop_rx_frames(&st.aes50a_in_blk[st.blk_pos * 48], n_ticks);
+            }
+            if (st.use_aes50b && st.aes50b_link && n_ticks > 0 && st.booted[0]) {
+                st.aes50b_link->pop_rx_frames(&st.aes50b_in_blk[st.blk_pos * 48], n_ticks);
+            }
+            if (st.use_xusb && st.xusb_card && n_ticks > 0 && st.booted[0]) {
+                st.xusb_card->pop_host_frames_interleaved(&st.xusb_in_blk[st.blk_pos * 32], n_ticks);
             }
 
             const bool run_fx = st.booted[1];
@@ -1995,6 +2931,81 @@ int run_dsp_server(const DspServerOptions& opts) {
     }
 #endif
 
+    PcmBridge pcm_bridge;
+    if (!opts.pcm_bridge_spec.empty()) {
+        if (!pcm_bridge.start(opts.pcm_bridge_spec)) {
+            return 1;
+        }
+        st.pcm_bridge = &pcm_bridge;
+        st.use_pcm_bridge = true;
+    }
+
+    x32::stagebox::Aes50Link aes50a_link("x32-aes50a");
+    x32::stagebox::Aes50Link aes50b_link("x32-aes50b");
+    if (!opts.aes50a_listen.empty()) {
+        if (!aes50a_link.listen(opts.aes50a_listen)) {
+            std::fprintf(stderr, "dsp-server: failed to listen for AES50-A on %s\n",
+                         opts.aes50a_listen.c_str());
+            pcm_bridge.stop();
+            return 1;
+        }
+        st.aes50a_link = &aes50a_link;
+        st.use_aes50a = true;
+    }
+    if (!opts.aes50b_listen.empty()) {
+        if (!aes50b_link.listen(opts.aes50b_listen)) {
+            std::fprintf(stderr, "dsp-server: failed to listen for AES50-B on %s\n",
+                         opts.aes50b_listen.c_str());
+            aes50a_link.close();
+            pcm_bridge.stop();
+            return 1;
+        }
+        st.aes50b_link = &aes50b_link;
+        st.use_aes50b = true;
+    }
+
+    std::string aes50_ctrl_host;
+    int aes50_ctrl_port = 0;
+    if (!opts.aes50_control_osc.empty() &&
+        !parse_tcp_spec(opts.aes50_control_osc, aes50_ctrl_host, aes50_ctrl_port)) {
+        std::fprintf(stderr, "dsp-server: invalid --aes50-control-osc endpoint %s\n",
+                     opts.aes50_control_osc.c_str());
+        aes50a_link.close();
+        aes50b_link.close();
+        pcm_bridge.stop();
+        return 1;
+    }
+    x32::stagebox::Aes50ControlPlane::Options ctrl_a_opts;
+    ctrl_a_opts.link = &aes50a_link;
+    ctrl_a_opts.osc_host = aes50_ctrl_host;
+    ctrl_a_opts.osc_port = aes50_ctrl_port;
+    ctrl_a_opts.osc_base = 32;
+    ctrl_a_opts.channels = opts.aes50_control_channels;
+    ctrl_a_opts.verbose = opts.verbose;
+    x32::stagebox::Aes50ControlPlane aes50a_ctrl(ctrl_a_opts);
+    x32::stagebox::Aes50ControlPlane::Options ctrl_b_opts = ctrl_a_opts;
+    ctrl_b_opts.link = &aes50b_link;
+    ctrl_b_opts.osc_base = 80;
+    x32::stagebox::Aes50ControlPlane aes50b_ctrl(ctrl_b_opts);
+    if (st.use_aes50a) {
+        aes50a_ctrl.start();
+        st.aes50a_ctrl = &aes50a_ctrl;
+    }
+    if (st.use_aes50b) {
+        aes50b_ctrl.start();
+        st.aes50b_ctrl = &aes50b_ctrl;
+    }
+
+    ::x32emu::UsbIpXUsbCard xusb_card;
+    if (opts.xusb) {
+        if (xusb_card.start(opts.xusb_name)) {
+            st.xusb_card = &xusb_card;
+            st.use_xusb = true;
+        } else {
+            std::fprintf(stderr, "dsp-server: warning: X-USB PipeWire connection unavailable; continuing without host card\n");
+        }
+    }
+
     std::string tcp_host;
     int tcp_port = 0;
     const bool use_tcp = parse_tcp_spec(opts.sock_path, tcp_host, tcp_port);
@@ -2076,6 +3087,8 @@ int run_dsp_server(const DspServerOptions& opts) {
     }
     if (cli == kInvalidSock) {
         if (!g_stop) std::perror("dsp-server: accept");
+        xusb_card.stop();
+        pcm_bridge.stop();
         st.wav.close();
 #ifdef __APPLE__
         ca_in.stop();
@@ -2123,7 +3136,8 @@ int run_dsp_server(const DspServerOptions& opts) {
         unsigned hs_idx[2] = {0, 0};
         bool in_hs[2] = {false, false};
 
-        const bool rt_paced = (st.use_ring || st.use_in_ring);
+        const bool rt_paced = (st.use_ring || st.use_in_ring || st.use_pcm_bridge || st.use_xusb ||
+                               st.use_aes50a || st.use_aes50b);
         auto rt_origin = std::chrono::steady_clock::now();
         std::uint64_t rt_base_frames = 0;
         bool rt_clock_started = false;
@@ -2150,6 +3164,20 @@ int run_dsp_server(const DspServerOptions& opts) {
                 } else {
                     st.fpga_route_write(st.route_pending_addr, msg.word);
                 }
+                return true;
+            }
+            if (cs == 3) {
+                ++st.xusb_ctl_events;
+                if (msg.pad == 1 && st.xusb_card) {
+                    // X-USB UART3 *8C<rate><mode># mode switch (0..5)
+                    const unsigned mode = msg.word & 0xFFu;
+                    st.xusb_card->set_xusb_mode(mode);
+                } else if (msg.pad == 2 && st.xusb_card) {
+                    // X-UF UART3 *8C<F|U><rate><mode># mode switch (0..3)
+                    const unsigned mode = msg.word & 0xFFu;
+                    st.xusb_card->set_xusb_mode(mode);
+                }
+                st.write_stats();
                 return true;
             }
 
@@ -2274,25 +3302,29 @@ int run_dsp_server(const DspServerOptions& opts) {
                             continue;
                         }
                     } else if (rt_clock_started) {
-                        const auto now = std::chrono::steady_clock::now();
-                        const double elapsed_s =
-                            std::chrono::duration<double>(now - rt_origin).count();
-                        std::uint64_t target_frames = static_cast<std::uint64_t>(elapsed_s * 48000.0);
-                        const std::uint64_t rt_frames_run = st.dsp[0].frames - rt_base_frames;
-                        if (target_frames > rt_frames_run + 2304u) {
-                            rt_origin = now;
-                            rt_base_frames = st.dsp[0].frames;
-                            target_frames = kBlockFrames;
-                            runner.advance(target_frames * kSampleSteps);
-                            maybe_flush_stats();
-                            continue;
-                        }
-                        if (target_frames > rt_frames_run) {
-                            const std::uint64_t f_run = std::min<std::uint64_t>(
-                                target_frames - rt_frames_run, 256u);
-                            runner.advance(f_run * kSampleSteps);
-                            maybe_flush_stats();
-                            continue;
+                        const bool bridge_backpressure =
+                            st.use_pcm_bridge && pcm_bridge.connected() && pcm_bridge.out_ring.size() >= 3840;
+                        if (!bridge_backpressure) {
+                            const auto now = std::chrono::steady_clock::now();
+                            const double elapsed_s =
+                                std::chrono::duration<double>(now - rt_origin).count();
+                            std::uint64_t target_frames = static_cast<std::uint64_t>(elapsed_s * 48000.0);
+                            const std::uint64_t rt_frames_run = st.dsp[0].frames - rt_base_frames;
+                            if (target_frames > rt_frames_run + 2304u) {
+                                rt_origin = now;
+                                rt_base_frames = st.dsp[0].frames;
+                                target_frames = kBlockFrames;
+                                runner.advance(target_frames * kSampleSteps);
+                                maybe_flush_stats();
+                                continue;
+                            }
+                            if (target_frames > rt_frames_run) {
+                                const std::uint64_t f_run = std::min<std::uint64_t>(
+                                    target_frames - rt_frames_run, 256u);
+                                runner.advance(f_run * kSampleSteps);
+                                maybe_flush_stats();
+                                continue;
+                            }
                         }
                     }
                 }
@@ -2302,6 +3334,12 @@ int run_dsp_server(const DspServerOptions& opts) {
         }
     }
 
+    aes50a_ctrl.stop();
+    aes50b_ctrl.stop();
+    aes50a_link.close();
+    aes50b_link.close();
+    xusb_card.stop();
+    pcm_bridge.stop();
     st.write_stats();
     st.wav.close();
 #ifdef __APPLE__

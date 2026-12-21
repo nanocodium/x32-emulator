@@ -570,6 +570,24 @@ verified (tools/osc_sub_test.py):
 Meter streams (`/meters/N`) are produced by the audio engine; with the DSPs
 stubbed the values are silent, so this is not usefully testable yet.
 
+### Meter subscription command form (2026-11-18, supersedes the note above)
+
+`/meters` takes a **string** argument naming the meter node — not an integer
+and not a `/subscribe` node.  The handler at `0x800e381c` collects up to 64
+string arguments and compares them against the `/meters/` prefix literal at
+`0x8015afb8` (xref at `0x800e3948`, `ldr r1,[pc,#0x108]`).  Working sequence:
+
+```
+/xremote
+/meters "/meters/1"          # OSC type tag: ,s
+```
+
+The console then streams `/meters/1 ,b <blob>` packets (408 bytes, ~10/s).
+Verified by `tools/osc_meter_regress.py` (51 packets in 5 s) on the live
+firmware with the patched QEMU.  Earlier probes with `/meters 1` or
+`/subscribe /meters/1 1` produced nothing, which caused the wrong initial
+conclusion that the meter path was dead.
+
 Parameter tree coverage (verified by `tools/osc_scan.py` /
 `tools/osc_addr_check.py`):
 
@@ -1069,3 +1087,134 @@ experiments; the missing piece is the ARM-side table-generation path
 (r5-chain/builder inputs) or equivalently the SD/concert-scene load
 path, pursued statically or via console-UI state, never by forcing
 DSP memory.
+
+
+## 2026-11-20: SHARC Type 19a/7a `Id ⊕ Is` ISA bug fixed; full -20.04 dB fader-to-SPORT-TX audio proven (retracts 2026-10-10/12 "unrouted console" and "USTAT4 BTF-skip" conclusions)
+
+### Root cause: SHARC Type 19a & Type 7a destination index XOR encoding (`Id ⊕ Is`)
+In the ADSP-2136x/2137x/214xx SHARC Programming Reference Manual (PRM Table 10-1 p. 10-3, Type 7a p. 10-12, Type 19a p. 10-25), the 3-bit destination index field in `MODIFY` / `BITREV` instructions does **not** encode `Id` directly; it encodes **`Id ⊕ Is`** (`000` => `Id == Is`). Furthermore, per PRM p. 9-69 ("Circular Buffering"), `MODIFY` instructions perform modulo circular-buffer wrapping whenever `Ln != 0`, independent of `MODE1.CBUFEN`.
+
+Prior to this fix, `sharc_core.cpp` decoded bits `[29:27]` of Type 19a (`MODIFY (Is, data32) -> Id`) as raw `Id` instead of `Is ^ ((ins >> 27) & 7)`. Because almost every `MODIFY(In, imm)` in `mixdsp_image_48k_2` has `Id == Is` (encoded as `000`), `MODIFY(I7, 3)` at `0x90379` in the channel strip loop wrote the modified pointer into **`I0`** (or `I8` for DAG2) instead of advancing `I7`!
+- Consequently, `I7` remained stuck at the start of the `e0e32` pointer table (`0xE0E32`, holding `0x99152`) across the entire channel strip loop, and `I0` (`0x99252`, the biquad/dynamics state pointer) was overwritten by `I7 + 3 = 0xE0E35`.
+- At the end of the channel strip (`0x9047e: DM(I3,M5)=R4` in SIMD after `0x9047c: I3=DM(M6,I7)`), `I3` loaded `DM[0xE0E32] = 0x99152` instead of `DM[0xE0E56] = 0x99A32` (CH1 post-fader output buffer), overwriting the raw input buffer instead of writing the post-fader channel output `0x99A32..0x99AEF`.
+
+### Complete SHARC ISA & replay fixes implemented
+1. **`Type 19a` (`sharc_core.cpp`)**: decoded `d = s ^ ((ins >> 27) & 7)`; passed `force_cbuf = true` to `post_mod()`; implemented `rev == 1` (`BITREV(Ia, data32)`) via 32-bit bit-reversal (`bitrev32(nv)`).
+2. **`Type 7a` (`sharc_core.cpp`)**: decoded `d = s ^ ((ins >> 32) & 7)`; passed `force_cbuf = true` to `post_mod()`; removed erroneous SIMD `L_d == 0` double-increment on `MODIFY`.
+3. **`Type 5a` & `Type 5b` (`sharc_core.cpp`)**:
+   - `Type 5a` (`bit43=0`, `UREG = UREG` with parallel compute): latched `src_x` and `src_y` **before** running the compute unit (per PRM parallel move semantics); added full complementary register pair mapping in SIMD (`R0-15 <-> S0-15`, `PX1 <-> PX2`, `USTAT1 <-> USTAT2`, `USTAT3 <-> USTAT4`, `ASTATx <-> ASTATy`, `STKYx <-> STKYy`); evaluated condition codes independently on PEx and PEy (`cond_ok` / `cond_ok_y`).
+   - `Type 5b` (`bit43=1`, `Dreg <-> CDreg` swap with parallel compute): implemented `Rx <-> Sy` swap after compute (both SISD and SIMD modes).
+4. **`StatusCtx` (`sharc_core.h`)**: added `astaty` to `StatusCtx` push/pop (`Mode1Bit::ASTAT_STK`) alongside `astat`.
+5. **Mix DSP float-format inter-DSP RX channels (`main.cpp` `cmd_dsp_replay`)**:
+   - Disassembly of the Mix DSP RX fanout (`0x9030d..0x9032d`) and TX converter (`0x906e7..0x90741`) proved that the first 5 RX DMA blocks (`SP0A`, `SP0B`, `SP1A`, `SP1B`, `SP3A` = 40 channels: CH1..32 + Aux 1..8) convert Q31 fixed-point to float via `F1 = FLOAT R0 BY R5`, whereas the last 3 RX DMA blocks (`SP3B`, `SP2A`, `SP2B` = 24 channels: FX / inter-DSP returns) and TX `SP4A/4B` (`0x90736..0x90741`, FX sends) copy **raw IEEE-754 32-bit floats** directly without `FLOAT`/`FIX`.
+   - Updated `cmd_dsp_replay` to feed IEEE-754 `float` bits on `cs == 0` for `SP2A`, `SP2B`, and `SP3B` (`n == 2 || (n == 3 && ch == 1)`), eliminating the `0xffd97aa7 (nan)` and `-1.0` (`0x80000000`) saturation during `--multitone` probes.
+
+### Retractions (supersedes 2026-10-10 and 2026-10-12 conclusions)
+- **Retracted: "TX converters BTF-skip every bus read because USTAT4.0 stays 0"**:
+  - `0x902fb` (`BIT CLR ASTATx 0x40000`) and `0x902fc` (`BIT SET ASTATy 0x40000`) explicitly set **`ASTATx.BTF = 0` and `ASTATy.BTF = 1`** across the SIMD audio frame!
+  - Therefore, `0x90713: IF TF PM(I15,M9) = R0` (after `0x90711: R0 = PM(I14,M8)`) is **not** a mute gate testing `USTAT4`; it is an intentional **PEy-only conditional load** (`S0 = PM(I15+1)`) that pairs with PEx's load (`R0 = PM(I14)`) to pack two independent pointer-table lookups (`I14` for PEx even channel, `I15+1` for PEy odd channel) into `[R0, S0]` for SIMD `CLIP` + `FIX` conversion!
+- **Retracted: "Recorded console is unrouted in `rec_fader.txt` and `rec_minimal.txt`"**:
+  - Both `rec_fader.txt` (factory boot + CH1 source=1, ST=1, ON=1, master UP, fader `0.75 -> 0.375`) and `rec_minimal.txt` (`analysis/minimal_routed.scn`, fader `0.75 -> 0.375` at `--mark-ms 59000`) **are completely routed**!
+  - Note on `rec_minimal.txt` `--mark-ms`: the fader move (`0xC088E: 0x3F7FB649 -> 0x3DCBA69D`) in `rec_minimal.txt` was recorded at `t = 59.108 s` (`--mark-ms 59000`), whereas `--mark-ms 53500` placed both measurement windows before the fader move.
+  - Note on Mix DSP bus addresses: `0xC17E4..0xC1A15` are Mix Buses 1..16 (`0xC19C4`/`0xC1A14` are Buses 13/14 and 15/16). Main L/R/M sums at `0x9051e..0x9056b` into circular buffer `0x99C6C` (length `0x50`), runs Main EQ/insert/dynamics at `0x90577..0x905b1` into pre-fader `0x99DE9` and post-fader **`0x99E29` (Main L) / `0x99E2A` (Main R)**, which `e0d39` routes directly to SPORT TX (`SP7B slot0/1`, `SP5B slot6/7`, `SP7A slot6/7`, `SP7B slot2/3`).
+
+### Verified end-to-end audio & fader metrics (`tools/dsp_fader_regress.sh` PASS)
+- **`rec_fader.txt` (`--mark-ms 70000`, 1 kHz `-12.04 dBFS` on `SP0A slot0`)**:
+  - Target gain `0xC088E`: `0.998875 -> 0.0994389` (`-20.048 dB`); working gain `0xE0ED3`: `0.99887 -> 0.099439`.
+  - Pre-fader strip `0x999E2`: `0.314603 -> 0.314603` (`0.00 dB`); post-fader Main sum `0x99C6C`: `0.222296 -> 0.022130` (`-20.04 dB`); Main L/R output `0x99E29`/`0x99E2A`: `0.222052 -> 0.022106` (`-20.04 dB`).
+  - SPORT TX outputs: `SP7B slot0/1` (`-13.06 -> -33.10 dBFS`, **`-20.04 dB`**), `SP5B slot6/7`, `SP7A slot6/7`, `SP7B slot2/3` (`-13.07 -> -33.11 dBFS`, **`-20.04 dB`**); direct passthrough `SP6A slot0` stays `-13.05 dBFS` (`0.00 dB`).
+- **`rec_minimal.txt` (`--mark-ms 59000`, 1 kHz `-12.04 dBFS` on `SP0A slot0`)**:
+  - Post-fader send `SP5A slot0/1` (Bus 1/3) drops `-13.07 -> -33.11 dBFS` (**`-20.04 dB`**).
+  - Main L/R + Matrix TX slots (`SP5B slot6/7`, `SP7A slot6/7`, `SP7B slot0..3`) drop `-3.53/-3.54 -> -23.56/-23.57 dBFS` (**`-20.04 dB`**).
+  - Waveform harmonic analysis on `SP7B slot0` (2,400 samples W1 & W2): pure 1 kHz sine with `DC = 0.000000`, 2nd harmonic = `0.000000`, 3rd harmonic = `0.000000` (zero distortion).
+- **64-channel `--multitone` routing verification (`in_k = 200*(k+1) Hz` at `-33.98 dBFS`)**:
+  - Zero `NaN`s, zero clipping, linear superposition: `in0` (CH1, 200 Hz) drops `-20.0 dB` on Main L/R (`-32.0 -> -52.0 dBFS` in `rec_fader.txt`, `-22.5 -> -42.5 dBFS` in `rec_minimal.txt`), `in1` (CH2, 400 Hz) sits at `-62.1 dBFS` (`0.0 dB` delta), stereo FX returns `in40,42,44,46` (L) and `in41,43,45,47` (R) mix cleanly into Main L/R at `-34.0 dBFS` (`0.0 dB` delta), and `SP6A/6B slot0..7` carry `in0..in15` at `-32.0 dBFS`.
+- **FX DSP (`cs=1`) replay (`./build/x32emu dsp-replay run4/rec_minimal.txt 1 --mark-ms 59000`)**:
+  - Boots via SPI (`0.726 s`, `P1I = 0x063e00090e75`, reply `0x0000073e`), applies 48 runtime frames, services 15,984 P6I interrupts with `0` unsupported instructions, and outputs active processed stereo audio on `SP2A slot0/1` (`-3.19 dBFS`), `SP3A slot0..7` (`-5.47 dBFS`), `SP3B slot0..7` (`-3.19 dBFS`), `SP5A slot0/1` (`-15.05 dBFS`), and `SP7A slot0/1` (`-15.05 dBFS`).
+
+## 2026-11-20: Surface & Expansion MCU buses (`Board #1..#12`) reverse-engineered and modelled in QEMU
+
+### 1. UART3 (`0x5000C000`, AVIC IRQ 18) — Expansion / Converter / Card / AES50 bus (`Board #1..#6, #12`)
+- **Driver**: `libs/hw/hw_converters.cpp`, `libs/hw/hw_clocking.cpp`, `libs/hw/hw_p16.cpp`; UART3 init at `0x801364fc`, ISR at `0x801361c0`, TX framing at `0x8013624c`, RX framing at `0x80136318`, board probe at `0x801363d4`.
+- **Framing**: ASCII packets `'*' <id_char> <payload> '#'`.
+- **Enumeration (`0x8013662c..0x80136700`)**: for full-size X32 (`model_id <= 1`), probes `(id=0..5 -> Board #1..#6)` and `(id=8 -> Board #12)` by sending `*<id>I#`.
+- **Response parsing (`0x801363f4..0x801364dc`)**: strips `*` and `#`, checks byte 0 == `'0' + id`, lowercases the board name before `':'`, replaces `':'` with `' '`, appends the version string after `':'`, and calls `set_board_version(board_num, "<name> <ver>")` at `0x801313e4`.
+- **Runtime clock check (`0x8012e900` / `0x8012e954`)**: sends `*8...#` and compares the reply against `"8YY"` (`0x8016064c`) / `"8Y"` (`0x80160650`).
+
+### 2. UART2 (`0x43F94000`, AVIC IRQ 32) — Surface MCU bus (`Board #7..#11`)
+- **Driver**: `surface/surface.cpp` (`0x80141b80..0x8014259c`), `app/surface/x32/surface_x32.cpp` (`0x801054f4..0x80105c6c`).
+- **Framing**:
+  - Start of frame: `0xFE`, followed by `(0x80 | board_id)` (`board_id` in `0..15`).
+  - Body: `cmd`, `subcmd`, `payload[0..N-1]` (up to 63 bytes), with `0xFE` byte-stuffed as `0xFE 0xFF`.
+  - End of frame: `0xFE`, followed by 7-bit checksum `chk = (0xFE - board_id - cmd - subcmd - N - sum(payload)) & 0x7F` (where `chk` has bit 7 == 0, distinguishing it from start-of-frame `0x80 | board_id` and escape `0xFF`).
+- **Enumeration (`0x80105bb4..0x80105c04`)**:
+  - Probes 5 surface MCUs via `0x801055f8(this, board_id, name)` -> `0x801054f4(this, board_id, subcmd=0, len=0, &resp)` -> `0x801423d4(this, board_id, cmd=0x42 ('B'), subcmd=0, payload=NULL, len=0)` and maps `board_id` through `0x8015d34c = [7, 8, 99, 99, 9, 10, 99, 99, 11]`:
+    - `board_id = 0` (`"userctrl"`) -> **`Board #7`**
+    - `board_id = 1` (`"chedit"`) -> **`Board #8`**
+    - `board_id = 4` (`"fader_l"`) -> **`Board #9`**
+    - `board_id = 5` (`"fader_m"`) -> **`Board #10`**
+    - `board_id = 8` (`"fader_r"`) -> **`Board #11`**
+  - When a reply frame with `cmd=0x42`, `subcmd=0x00` arrives, the RX callback `0x800fc344` (`0x800fc810`) copies up to 8 payload bytes `[board_id|0x80, rev_char, major, minor, ...]` to `[this+0x1b5..0x1bc]` and sets `[this+0x1b4] = 1`.
+  - `0x80105638..0x801057b8` formats `"%s %c%d.%d"` (`name, rev_char, major, minor`), calls `set_board_version(board_num, str)`, and compares `(minor, major, rev_char, board_id|0x80)` against the 4-byte header at offset `0x28..0x2B` of `binary/<name>_<rev_char>.bin` in corefs (`userctrl_A.bin`: `[9, 1, 'A', 0x80]` -> `A1.9`; `chedit_A.bin`: `[8, 1, 'A', 0x81]` -> `A1.8`; `fader_l_A.bin`: `[9, 1, 'A', 0x84]` -> `A1.9`; `fader_m_A.bin`: `[9, 1, 'A', 0x85]` -> `A1.9`; `fader_r_A.bin`: `[9, 1, 'A', 0x88]` -> `A1.9`). When versions match, it sends boot-done `cmd=0x42, subcmd=0x02` and skips firmware reflashing.
+- **QEMU implementation**: `emulator/qemu/patch_uart_boards.py` (wired into `emulator/qemu/build_qemu.sh`) implements the UART3 and UART2 board responders in `hw/char/imx_serial.c`; `emulator/tools/board_enum_regress.py` verifies all 14 boards (`Board #0..#13`) enumerate with zero `n/a` slots.
+
+## 2026-11-20 (cont.): SHARC performance (~22x speedup), live Dual-SHARC co-simulation (`X32_DSP_SOCK`), and bidirectional UART2 surface I/O (`X32_SURFACE_SOCK`)
+
+### 1. SHARC Engine 1:1 ISA Additions & ~22x Performance Optimization (`src/dsp/sharc_core.h/.cpp`, `CMakeLists.txt`)
+- **Additional 1:1 ADSP-21371 ISA mechanics**:
+  - `MODE1.TRUNC` (bit 16) honoured in `FIX` truncation vs nearest-even rounding.
+  - 4 independent 80-bit multiplier accumulators `MrAcc` (`mrf`, `mrb`, `msf`, `msb`) with unified `RND` (`0x18..0x1F`) and 80-bit `SAT`.
+  - Register-form `FEXT`/`FDEP` bitfield operations (`exec_fext_fdep` using `pos = bits[5:0]` and `len = bits[11:6]`).
+  - Multi-wrap `post_mod()` circular addressing and `Type 15a` SIMD complementary `S`-register transfers.
+- **Hot-loop & compiler optimizations**:
+  - Switched non-MSVC Release builds in `CMakeLists.txt` to `-O3 -march=native` and linked `AudioToolbox` on macOS.
+  - Templated `exec_inst<bool Trace>` and guarded trace formatting (`if constexpr (Trace)`) to eliminate per-cycle `snprintf`/`std::string` allocation.
+  - O(1) `has_pending_interrupt()`, `collect_btf_stats`-gated `tst_sites`, Block-0 `DecodedInst` cache (`kDecodeBase = 0x80000 .. kDecodeEnd = 0x95556`), and zero-swap PEy templates (`compute_lane<PeY>`, `compute_imm_shift_lane<PeY>`).
+  - Lazy page-coherent RAM PM/DM aliasing (`pm_page_valid` / `dm_page_aliased`) eliminating runtime byte repacking on DM writes.
+  - Tight `run_cycles()` execution loop with exact `IDLE` fast-forward and pure spin-wait fast-forward (`0x1002`/`0x1084` excluded from non-pure IOP reads; checking `astat`, `flags`, `ustat`, `r`, `ireg`).
+- **Measured speedups**:
+  - `x32emu dsp-run ../firmware/X32_Firmware_4.13.update --member binary/mixdsp_image_48k_2 --steps 20000000 --sample-steps 5541 --rx-tone`: `8.675 s` (`2.32 MIPS`) -> `0.44 s real / 0.40 s user` (**`50.0 MIPS`** raw active compute, **21.7x** speedup), `unsupported=0`.
+  - `sh tools/dsp_fader_regress.sh` (`585,251,580` steps = `2.200 s` DSP time): `>120 s` -> `8.43 s real / 8.33 s user` (**`70.3` effective MIPS**).
+  - `sh tools/dsp_spiboot_regress.sh`: `1.65 s real / 1.46 s user` (Mix + FX SPI boot).
+  - FX replay (`x32emu dsp-replay run4/rec_minimal.txt 1 --mark-ms 59000`): `3.10 s real / 3.00 s user` (**`132.6` effective MIPS**).
+
+### 2. Live QEMU <-> Dual-SHARC Co-Simulation & CoreAudio (`X32_DSP_SOCK`, `src/dsp/dsp_server.cpp`)
+- **QEMU side (`emulator/qemu/x32_dsp.h`, `x32_dsp.c`, `fsl_cspi.c`)**:
+  - Added UNIX domain socket RPC (`X32_DSP_SOCK`: `x32_dsp_sock_enabled()`, `x32_dsp_sock_exchange(cs, tx_word, t_ns)`) on CSPI1 index 0 with 256-word TX batching and per-CS FSM sync on verify handshakes (`0x73E`) and READ frames.
+  - Compensated macOS `QEMU_CLOCK_VIRTUAL` wall-clock skew by tracking blocked RPC wait time (`g_blocked_ns`) in `x32_dsp.c` and splitting stepping in `dsp_server.cpp` into Phase A (SPI boot timing `8190`/`27M`) and Phase B (clamped inter-frame delta during runtime).
+- **Host side (`emulator/src/dsp/dsp_server.{h,cpp}`, `src/main.cpp` `dsp-server`)**:
+  - Runs Mix SHARC (`cs=0`) and FX SHARC (`cs=1`) in lockstep with bidirectional inter-DSP IEEE-754 float SPORT fabric (`Mix SP4A/4B -> FX SP0A/0B` verified directly at FX `0x90198` `PM(I0,M3) => R9; F13=MAX(F9,F13); F9=ABS F9`, and `FX SP2A/3A/3B -> Mix SP2A/2B/3B`).
+  - Supports Q31 sine tone injection (`--tone-ch`, `--tone-freq`, `--tone-amp`), rolling Main L/R `SP7B slot0/1` RMS dBFS telemetry (`--stats`), 48 kHz stereo PCM WAV capture (`--wav-out`), and real-time macOS CoreAudio `AudioQueue` output (`--audio-out coreaudio`).
+- **Live proof (`tools/cosim_live_regress.py`)**:
+  - QEMU booted to `Board #13` in `39.2 s`; live `CS0` (`12700` words) & `CS1` (`8070` words) returned `0000073e`, `mix_unsupported=0`, `fx_unsupported=0`; live `/meters/1` returned `meter1[0]=0.3147 max=1.0000`; `SP7B` Main L dropped `-3.51 dBFS -> -23.55 dBFS` (`delta=-20.04 dB`); captured `wav_frames=93341`.
+
+### 3. Bidirectional UART2 Surface MCU Socket & Turnkey Console Launcher (`X32_SURFACE_SOCK`)
+- **`emulator/qemu/patch_uart_boards.py`**: added `X32_SURFACE_SOCK` non-blocking UNIX socket listener (`qemu_set_fd_handler`) on UART2 (`0x43F94000`), injecting incoming surface bytes into `rx_fifo` (`imx_put_data`) and forwarding ARM -> Surface TX packets back while preserving built-in `cmd=0x42` version responders.
+- **Verified live (`tools/surface_io_regress.py`)**:
+  - Captured live ARM -> Surface TX (`3961 bytes, 144 frames`, cmds `['B', 'C', 'D', 'F', 'L', 'M', 'R']`).
+  - Injected UART2 CH1 fader (`board_id=4`, `cmd=0x66`, `subcmd=0x00`, `0x0180`) -> moved `/ch/01/mix/fader` `0.7497556 -> 0.0938416`.
+  - Injected UART2 CH1 Mute (`board_id=4`, `cmd=0x62`, `subcmd=0x80`, code `0x40`) -> toggled `/ch/01/mix/on` `1 -> 0`.
+- **Console launcher (`emulator/tools/run_x32_console.sh`)**: launches `x32emu dsp-server` (`--audio-out coreaudio`) paired with patched QEMU (`X32_DSP_SOCK` + `X32_SURFACE_SOCK` + VNC + OSC).
+
+## 2026-11-20 (cont.): Real-time JIT v2 (1.51x RT), CoreAudio I/O device selection, dynamic CSPI2 FPGA audio routing matrix, and native macOS `x32panel`
+
+### 1. LLVM/Clang `.dylib` JIT v2 & Parallel 2-Thread Mix+FX + CoreAudio I/O (`sharc_jit.cpp`, `sharc_core.{h,cpp}`, `dsp_server.{h,cpp}`)
+- **SHARC engine & JIT v2 correctness/speed fixes**:
+  - Deferred `MODE2.IMDW` switch commit to instruction end (`imdw_pending` in `sharc_core.{h,cpp}`), fixing `FINAL_INIT` `0x90004` word-size transition without corrupting in-flight fetches.
+  - Replaced `sync_all_ram_pm()` in `sharc_jit.cpp` / `main.cpp` with lazy `ensure_pm_valid` during BFS block compilation and cleared `dm_page_aliased` on full PM page eviction (`invalidate_pm_for_dm`).
+  - Added exact ASTAT flag liveness (`compute_block_flag_liveness`, `compute_loop_body_flag_liveness`), `bool Flags` specialization in `sharc_ops_inl.h`, SISD/SIMD/`!imdw` loop/block specialization, inline `(DB)` branches, chunked translation units compiled in parallel via `posix_spawnp` + `waitpid` (`-O2 -march=native`), sparse `kChunkOf` dispatcher, and batched indirect-target recompile (`jit_is_leader`, `jit_miss_steps`).
+  - Verified performance: Mix `+4.0s` replay `1.503x` real-time; FX `+4.0s` replay `5.29x` real-time; 2-thread Mix+FX `ParallelCoSimRunner` (`x32emu dsp-bench run4/rec_fader.txt --seconds 2.0`) **`1.51x` real-time** (`2.000s` audio in `1.321s` wall, `mix_unsupported=0 fx_unsupported=0`), zero `diff` vs `X32_NO_JIT=1` across `dsp_fader_regress.sh` (`-20.04 dB`).
+- **CoreAudio I/O selection (`dsp_server.{h,cpp}`, `main.cpp`)**:
+  - Added `--list-audio`, `--audio-in <coreaudio|none>`, `--audio-in-dev <name>`, `--audio-out <coreaudio|none>`, `--audio-out-dev <name>`, and `--audio-in-ch <1..32>` using CoreAudio HAL enumeration (`list_audio_devices()`, `find_audio_device_uid()`, `AudioQueue` input/output bound via `kAudioQueueProperty_CurrentDevice`) and real-time 48 kHz pacing.
+  - Note: on this macOS host (`Darwin 24.6.0`), system `coreaudiod` was hung (`AudioQueueStart` and `/usr/bin/afplay` blocked in `HALC_ProxyObject::SetPropertyData -> mach_msg2_trap`), so live CoreAudio hardware playback could not run without a host audio daemon reset; `--list-audio` device enumeration and live 48 kHz WAV/meter/co-sim execution are verified.
+
+### 2. Dynamic CSPI2 FPGA Routing Table -> SHARC SPORT Matrix (`x32_fpga.c`, `x32_dsp.c`, `dsp_server.cpp`)
+- **CSPI2 alignment & protocol fixes (`emulator/qemu/x32_fpga.c`, `x32_dsp.c`)**:
+  - Fixed two stateful bugs in `x32_fpga_bitstream_byte`: random bitstream payload bytes (`0x82 0x91`) no longer clear `configured=true` back to `false`, and random `0x26` bytes no longer drop out of `in_bitstream` mid-word.
+  - Tracked exact 32-bit word boundary (`spi_byte_pos`), matched `[0x00000001, 0x0007xxxx, 0x00000000, val]` 4-word routing writes (`table_writes`), and forwarded them immediately over `X32_DSP_SOCK` via `x32_dsp_sock_fpga_route` (`cs=2`).
+- **`FpgaMatrix` in `dsp_server.cpp` & live verification (`tools/fpga_route_live_regress.py`)**:
+  - Updated `FpgaMatrix` (`dst_blk=0..3, ch=0..7 -> src_blk, src_ch` mapping Mix `SP0A/0B/1A/1B/3A`) on boot writes (`rc=184`) and live OSC `/config/routing/IN/1-8` switches: toggling `0 -> 1 -> 0` (Local 1-8 <-> Local 9-16) dropped Mix Main L & `/meters/1[0]` rms from `-3.51 dBFS` (`m=0.3147`) to `-200.00 dBFS` (`m=0.0001`, silenced) and recovered to `-3.51 dBFS` (`m=0.3147`).
+
+### 3. Native macOS Physical Console UI (`x32panel`) over VNC + UART2 (`src/panel/*`)
+- Built `x32panel` (`src/panel/surface_proto.{h,cpp}`, `vnc_client.{h,cpp}`, `macos_panel.mm`) rendering QEMU's 800x480 TFT VNC screen alongside 25 motorized faders (`'F'`/`'f'`), `'C'`/`'D'` scribble strips (`[color, a0, 46, 08, text...]`), illuminated `SEL`/`SOLO`/`MUTE` & layer/nav LEDs (`'L'`/`'b'`), 6-segment strip & 24-segment Main/Solo meters (`'M'`), bank layer switches, and screen encoders (`'e'`) over `X32_SURFACE_SOCK`.
+- Integrated into `tools/run_x32_console.sh` (`--panel`/`--no-panel`, `--audio-in*`, `--audio-out*`, `--list-audio`) and verified live via `tools/panel_live_regress.py`: `x32panel --self-test` received `800x480` VNC (`non_black=320150`), UART2 `F/L/M/D` frames (`ch1_scribble=Ch01/KICK`), flipped CH1 Mute LED `0->1`, and updated live OSC `/ch/01/mix/fader` (`0.4995`) and `/ch/01/mix/on` (`0`).

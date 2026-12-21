@@ -55,7 +55,7 @@ bool point_in_rect(int x, int y, const RectI& r) {
 struct CliOptions {
   std::string surface_sock = "tcp:127.0.0.1:4592";
   std::string vnc_host = "127.0.0.1";
-  int vnc_port = 5900;
+  int vnc_port = 5932;
   bool self_test = false;
   double timeout_sec = 20.0;
   std::string title = "Behringer X32 Console";
