@@ -1370,11 +1370,30 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       }
       return 0;
     }
+    case WM_CHAR: {
+      if (wp >= 0x20 && wp <= 0x7E) {
+        const std::uint32_t ch = static_cast<std::uint32_t>(wp);
+        app->vnc->send_key_event(true, ch);
+        app->vnc->send_key_event(false, ch);
+      }
+      return 0;
+    }
     case WM_KEYDOWN:
     case WM_KEYUP: {
-      std::uint32_t sym = PanelApp::vk_to_x11_keysym(wp);
-      if (sym != 0) {
-        app->vnc->send_key_event(msg == WM_KEYDOWN, sym);
+      const bool ctrl_or_alt =
+          (GetKeyState(VK_CONTROL) & 0x8000) != 0 ||
+          (GetKeyState(VK_MENU) & 0x8000) != 0;
+      const bool is_printable_vk =
+          !ctrl_or_alt &&
+          ((wp >= '0' && wp <= '9') || (wp >= 'A' && wp <= 'Z') ||
+           wp == VK_SPACE || (wp >= VK_OEM_1 && wp <= VK_OEM_3) ||
+           (wp >= VK_OEM_4 && wp <= VK_OEM_7));
+      // Printable ASCII is delivered via WM_CHAR with proper shift/layout.
+      if (!is_printable_vk) {
+        std::uint32_t sym = PanelApp::vk_to_x11_keysym(wp);
+        if (sym != 0) {
+          app->vnc->send_key_event(msg == WM_KEYDOWN, sym);
+        }
       }
       return 0;
     }

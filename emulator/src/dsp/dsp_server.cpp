@@ -1638,7 +1638,7 @@ private:
         while (true) {
             std::uint64_t s = work_seq_.load(std::memory_order_acquire);
             if (s < next_seq) {
-                for (int spin = 0; spin < 4000; ++spin) {
+                for (int spin = 0; spin < 256; ++spin) {
                     x32_cpu_pause();
                     s = work_seq_.load(std::memory_order_acquire);
                     if (s >= next_seq) break;

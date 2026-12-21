@@ -91,6 +91,12 @@ replace("include/hw/char/imx_serial.h",
     uint8_t x32_cache_contrast_board;
     bool x32_cache_bright_valid;
     bool x32_cache_contrast_valid;
+    /* UART3 xlr8 preamp state (boards 0..3, 8 ch each) from *<id>G...# */
+    uint8_t x32_preamp_pad[4][8];
+    uint8_t x32_preamp_range[4][8];
+    uint8_t x32_preamp_step[4][8];
+    uint8_t x32_preamp_48v[4][8];
+    bool x32_preamp_valid[4][8];
 };""")
 
 # 2. Cross-platform socket + main-loop headers in hw/char/imx_serial.c
@@ -772,6 +778,21 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 case '8': x32_uart_push_str(s, "*8AES50:A1.0#"); break;
                 default: break;
                 }
+            } else if (s->x32_tx_len == 7 &&
+                       s->x32_tx_buf[0] >= '0' && s->x32_tx_buf[0] <= '3' &&
+                       s->x32_tx_buf[1] == 'G' &&
+                       s->x32_tx_buf[2] >= '0' && s->x32_tx_buf[2] <= '7') {
+                /* hw_converters.cpp preamp command: *<id>G<ch><d2><d3><d4><48v>#
+                 * rev 1: d2=pad ('0'/'1'), d3=range ('0'/'1'), d4=step ('0'..'5')
+                 * rev 2: d2='0', d3=tens, d4=ones (0..13)
+                 */
+                unsigned bid = (unsigned)(s->x32_tx_buf[0] - '0');
+                unsigned ch_idx = (unsigned)(s->x32_tx_buf[2] - '0');
+                s->x32_preamp_pad[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[3] - '0');
+                s->x32_preamp_range[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[4] - '0');
+                s->x32_preamp_step[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[5] - '0');
+                s->x32_preamp_48v[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[6] - '0');
+                s->x32_preamp_valid[bid][ch_idx] = true;
             } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '8') {
                 /* Board #12 (AES50 / clocking / X-USB card control proxy):
                  * - *8R#          : expansion card reset (subcmd=0)

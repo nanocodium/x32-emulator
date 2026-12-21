@@ -129,6 +129,7 @@ class SurfaceClient {
   std::thread th_;
 
   mutable std::mutex fd_mu_;
+  std::mutex tx_mu_;
   std::intptr_t fd_ = -1;
 
   mutable std::mutex state_mu_;

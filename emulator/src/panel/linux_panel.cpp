@@ -254,6 +254,22 @@ TTF_Font* open_best_font(int pt, bool bold = false) {
   for (const char* p : paths_reg) {
     if (TTF_Font* f = TTF_OpenFont(p, pt)) return f;
   }
+  // Fallback: query fontconfig via fc-match if standard paths are absent.
+  const char* cmd = bold ? "fc-match -f '%{file}' 'sans:bold' 2>/dev/null"
+                         : "fc-match -f '%{file}' 'sans' 2>/dev/null";
+  if (FILE* fp = ::popen(cmd, "r")) {
+    char buf[512]{};
+    if (std::fgets(buf, sizeof(buf), fp)) {
+      std::size_t n = std::strlen(buf);
+      while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) buf[--n] = '\0';
+      if (n > 0) {
+        ::pclose(fp);
+        if (TTF_Font* f = TTF_OpenFont(buf, pt)) return f;
+        return nullptr;
+      }
+    }
+    ::pclose(fp);
+  }
   return nullptr;
 }
 
@@ -1036,6 +1052,7 @@ int main(int argc, char** argv) {
   auto last_status_at = std::chrono::steady_clock::time_point{};
   bool last_vnc_conn = false;
   bool last_surf_conn = false;
+  SDL_StartTextInput();
   bool running = true;
   while (running) {
     const auto now = std::chrono::steady_clock::now();
@@ -1236,6 +1253,15 @@ int main(int argc, char** argv) {
             break;
           }
         }
+      } else if (ev.type == SDL_TEXTINPUT) {
+        const unsigned char* p = reinterpret_cast<const unsigned char*>(ev.text.text);
+        while (*p) {
+          std::uint32_t ch = *p++;
+          if (ch >= 0x20u && ch <= 0x7Eu) {
+            vnc.send_key_event(true, ch);
+            vnc.send_key_event(false, ch);
+          }
+        }
       } else if (ev.type == SDL_KEYDOWN || ev.type == SDL_KEYUP) {
         std::uint8_t nav_code = 0;
         switch (ev.key.keysym.sym) {
@@ -1250,9 +1276,16 @@ int main(int argc, char** argv) {
             surf.send_button(1, nav_code, ev.type == SDL_KEYDOWN);
           }
         } else {
-          std::uint32_t sym = sdl_key_to_x11_keysym(ev.key.keysym.sym);
-          if (sym != 0) {
-            vnc.send_key_event(ev.type == SDL_KEYDOWN, sym);
+          const SDL_Keycode kc = ev.key.keysym.sym;
+          const bool printable_ascii =
+              (kc >= 0x20 && kc <= 0x7E) &&
+              !(ev.key.keysym.mod & (KMOD_CTRL | KMOD_ALT | KMOD_GUI));
+          // Printable ASCII is delivered via SDL_TEXTINPUT with proper shift/layout.
+          if (!printable_ascii) {
+            std::uint32_t sym = sdl_key_to_x11_keysym(kc);
+            if (sym != 0) {
+              vnc.send_key_event(ev.type == SDL_KEYDOWN, sym);
+            }
           }
         }
       }

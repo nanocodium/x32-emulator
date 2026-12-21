@@ -73,6 +73,9 @@ struct SharcCore {
 
     // PX bus-exchange register: PX2 = bits 63-32, PX1 = bits 31-0.
     std::uint64_t px = 0;
+    // ADSP-21371 Core Timer registers (ureg 0x6E = TPERIOD, 0x6F = TCOUNT).
+    std::uint32_t tperiod = 0;
+    std::uint32_t tcount = 0;
     std::uint32_t ustat[4] = {};
     std::uint32_t mode1 = 0;
     std::uint32_t mode2 = 0;
@@ -211,6 +214,21 @@ struct SharcCore {
     static void decode_word(std::uint64_t inst, DecodedInst& d);
 
     void raise_interrupt(unsigned vec);
+    void tick_core_timer() {
+        // MODE2 bit 5 = TIMEN (ADSP-21371 Core Timer enable).
+        if (__builtin_expect((mode2 & (1u << 5)) == 0, 1)) return;
+        if (tcount == 0) {
+            if (tperiod != 0) {
+                tcount = tperiod;
+                raise_interrupt(5);   // TMZHI (timer = 0, high priority)
+                raise_interrupt(31);  // TMZLI (timer = 0, low priority)
+            }
+        } else if (--tcount == 0) {
+            tcount = tperiod;
+            raise_interrupt(5);
+            raise_interrupt(31);
+        }
+    }
     bool has_pending_interrupt() const {
         if (irq_depth > 0 || !(mode1 & (1u << 12))) return false;
         if (delay_slots && !idle) return false;

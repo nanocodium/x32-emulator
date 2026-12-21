@@ -93,6 +93,7 @@ void SharcCore::reset() {
     for (auto& v : alt_l) v = 0;
     for (auto& v : alt_b) v = 0;
     px = 0;
+    tperiod = tcount = 0;
     astaty = stkyy = 0;
     mrf = {};
     mrb = {};
@@ -897,6 +898,8 @@ std::uint64_t SharcCore::get_ureg(unsigned code) const {
         case 0xB: return px >> 32;
         case 0xC: return px & 0xFFFFFFFFull;
         case 0xD: return px >> 32;
+        case 0xE: return tperiod;
+        case 0xF: return tcount;
         default: return 0;
         }
     case 7:
@@ -952,6 +955,12 @@ void SharcCore::set_ureg(unsigned code, std::uint64_t value) {
             break;
         case 0xD:
             px = (px & 0xFFFFFFFFull) | ((value & 0xFFFFFFFFull) << 32);
+            break;
+        case 0xE:
+            tperiod = static_cast<std::uint32_t>(value);
+            break;
+        case 0xF:
+            tcount = static_cast<std::uint32_t>(value);
             break;
         default: break;
         }
@@ -3491,6 +3500,7 @@ std::uint64_t SharcCore::run_cycles_interp(std::uint64_t budget,
         if (__builtin_expect(ep0_pending && steps >= ep0_due_step, 0)) {
             tick_ep_dma();
         }
+        tick_core_timer();
         if (__builtin_expect(has_pending_interrupt(), 0)) {
             check_interrupts(nullptr);
             tracking = false;

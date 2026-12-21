@@ -26,9 +26,22 @@ struct Selection {
     std::vector<std::string> missing_required;
 };
 
-// Selection logic for the full-size X32, using the same member roles the stock
-// update carries. The firmware package is shared across models; per-model
-// prefs/logo members select the behaviour at runtime.
+enum class ConsoleModel {
+    X32Full,
+    X32Compact,
+    X32Producer,
+    X32Rack,
+    X32Core,
+    M32,
+    M32R,
+    M32C,
+};
+
+// Selection logic for any X32 / M32 hardware model, using the same member roles
+// the stock update carries. The firmware package is shared across models;
+// per-model prefs/logo/MCU members select the behaviour at runtime.
+Selection select_x32_model(const dcp::Container& c, ConsoleModel model,
+                           const std::string& hw_rev = "A");
 Selection select_full_size_x32(const dcp::Container& c, const std::string& hw_rev = "A");
 
 } // namespace x32::model
