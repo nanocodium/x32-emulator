@@ -7,13 +7,13 @@ enumerate with their valid hardware identities and firmware versions (zero 'n/a'
   - Board #0:  4.13 (main firmware)
   - Board #1..4: xlr8 A1.0 (UART3 *0I#..*3I#)
   - Board #5:  aux A1.0 (UART3 *4I#)
-  - Board #6:  x-usb A10 (UART3 *5I#)
+  - Board #6:  aes50 A1.0 (UART3 *5I#)
   - Board #7:  userctrl A1.9 (UART2 id=0 cmd=0x42, matches userctrl_A.bin)
   - Board #8:  chedit A1.8 (UART2 id=1 cmd=0x42, matches chedit_A.bin)
   - Board #9:  fader_l A1.9 (UART2 id=4 cmd=0x42, matches fader_l_A.bin)
   - Board #10: fader_m A1.9 (UART2 id=5 cmd=0x42, matches fader_m_A.bin)
   - Board #11: fader_r A1.9 (UART2 id=8 cmd=0x42, matches fader_r_A.bin)
-  - Board #12: aes50 A1.0 (UART3 *8I#)
+  - Board #12: x-usb A10 (UART3 *8I# — expansion card slot)
   - Board #13: EVALUATION (or configured SN)
 
 Environment overrides: QEMU, ELF, SD, WORK, MON_PORT, SECS.
@@ -43,13 +43,13 @@ EXPECTED = {
     3:  "xlr8 A1.0",
     4:  "xlr8 A1.0",
     5:  "aux A1.0",
-    6:  "x-usb A10",
+    6:  "aes50 A1.0",
     7:  "userctrl A1.9",
     8:  "chedit A1.8",
     9:  "fader_l A1.9",
     10: "fader_m A1.9",
     11: "fader_r A1.9",
-    12: "aes50 A1.0",
+    12: "x-usb A10",
     13: "EVALUATION",
 }
 

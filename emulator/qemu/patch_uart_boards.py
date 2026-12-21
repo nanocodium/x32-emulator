@@ -797,30 +797,30 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 case '2': x32_uart_push_str(s, "*2XLR8:A1.0#"); break;
                 case '3': x32_uart_push_str(s, "*3XLR8:A1.0#"); break;
                 case '4': x32_uart_push_str(s, "*4AUX:A1.0#"); break;
-                case '5': {
+                case '5': x32_uart_push_str(s, "*5AES50:A1.0#"); break;
+                case '8': {
                     const char *cid = getenv("X32_CARD_ID");
                     if (cid && cid[0]) {
-                        /* Explicit empty-slot mode: suppress *5 reply */
+                        /* Explicit empty-slot mode: suppress *8I reply */
                         if (g_ascii_strcasecmp(cid, "NONE") == 0 ||
                             g_ascii_strcasecmp(cid, "EMPTY") == 0) {
                             break;
                         }
                         char cbuf[64];
                         if (strchr(cid, ':') != NULL) {
-                            snprintf(cbuf, sizeof(cbuf), "*5%.48s#", cid);
+                            snprintf(cbuf, sizeof(cbuf), "*8%.48s#", cid);
                         } else if (g_ascii_strcasecmp(cid, "X-USB") == 0 ||
                                    g_ascii_strcasecmp(cid, "DN32-USB") == 0) {
-                            snprintf(cbuf, sizeof(cbuf), "*5%.40s:A10#", cid);
+                            snprintf(cbuf, sizeof(cbuf), "*8%.40s:A10#", cid);
                         } else {
-                            snprintf(cbuf, sizeof(cbuf), "*5%.40s:A1.0#", cid);
+                            snprintf(cbuf, sizeof(cbuf), "*8%.40s:A1.0#", cid);
                         }
                         x32_uart_push_str(s, cbuf);
                     } else {
-                        x32_uart_push_str(s, "*5X-USB:A10#");
+                        x32_uart_push_str(s, "*8X-USB:A10#");
                     }
                     break;
                 }
-                case '8': x32_uart_push_str(s, "*8AES50:A1.0#"); break;
                 default: break;
                 }
             } else if (s->x32_tx_len == 7 &&

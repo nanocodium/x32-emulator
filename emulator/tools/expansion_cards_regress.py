@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Live UART3 expansion card regression for ALL 16 X32/M32 cards + empty slot.
 
-Boots the real X32 firmware with each X32_CARD_ID and verifies Board #6 reports
-the exact card string decoded by dcpapp.elf (0x8012e0e8).
+Boots the real X32 firmware with each X32_CARD_ID and verifies Board #12 (*8I#,
+the real expansion card slot read by get_card_type() at 0x8012e0e8) reports the
+exact card string.
 """
 import os
 import re
@@ -58,7 +59,7 @@ def run_one(card_id, expected):
             while time.time() < deadline:
                 if os.path.exists(slog):
                     txt = open(slog, "r", errors="replace").read()
-                    m = re.search(r"Board #6:\s*([^\r\n]+)", txt)
+                    m = re.search(r"Board #12:\s*([^\r\n]+)", txt)
                     if m:
                         board6 = m.group(1).strip()
                         break
@@ -72,7 +73,7 @@ def run_one(card_id, expected):
                 p.wait()
         ok = (board6 is not None and board6.lower() == expected.lower())
         tag = "PASS" if ok else "FAIL"
-        print(f"{tag} {card_id:16s} -> Board #6: {board6!r} (expected {expected!r})", flush=True)
+        print(f"{tag} {card_id:16s} -> Board #12: {board6!r} (expected {expected!r})", flush=True)
         return ok
 
 def main():
