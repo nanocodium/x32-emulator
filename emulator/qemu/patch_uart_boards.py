@@ -885,7 +885,9 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 } else if (s->x32_tx_len == 6 && s->x32_tx_buf[1] == 'C' &&
                            (s->x32_tx_buf[2] == '5' || s->x32_tx_buf[2] == '6') &&
                            (s->x32_tx_buf[3] >= '0' && s->x32_tx_buf[3] <= '9') &&
-                           (s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '9')) {
+                           (s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '9') &&
+                           (s->x32_tx_buf[5] == '-' || s->x32_tx_buf[5] == 'O' ||
+                            s->x32_tx_buf[5] == 'C' || s->x32_tx_buf[5] == 'B')) {
                     uint32_t ch64 = (s->x32_tx_buf[2] == '6') ? 1u : 0u;
                     uint32_t tx_m = (uint32_t)(s->x32_tx_buf[3] - '0');
                     uint32_t rx_m = (uint32_t)(s->x32_tx_buf[4] - '0');
@@ -904,10 +906,54 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                     x32_uart_push_str(s, "*8YY#");
                 }
             } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '9') {
-                /* Board #9: X-LIVE / X-UREC / DN32-LIVE / DN32-UREC SD recorder commands */
-                uint32_t op = (s->x32_tx_len >= 2) ? (uint32_t)s->x32_tx_buf[1] : 0u;
-                uint32_t arg = (s->x32_tx_len >= 3) ? (uint32_t)s->x32_tx_buf[2] : 0u;
-                x32_dsp_sock_card_ctl(7, (op << 8) | arg);
+                /* Board #9: X-LIVE / X-UREC / DN32-LIVE / DN32-UREC dual-SD recorder (*9A..*9Z#).
+                 * Replies match dcpapp.elf jump table (0x8012f8c8): "00" = OK. */
+                uint8_t op = (s->x32_tx_len >= 2) ? s->x32_tx_buf[1] : 0u;
+                uint8_t arg = (s->x32_tx_len >= 3) ? s->x32_tx_buf[2] : 0u;
+                const char *sd_env = getenv("X32_XLIVE_SD_SLOTS");
+                unsigned sd_mask = (sd_env && sd_env[0]) ? (unsigned)atoi(sd_env) : 3u;
+                x32_dsp_sock_card_ctl(7, ((uint32_t)op << 8) | (uint32_t)arg);
+                {
+                    char rbuf[64];
+                    switch (op) {
+                    case 'A':
+                        if (arg == 'F') {
+                            x32_uart_push_str(s, "*9AF0000000000000000#");
+                        } else if (arg == 'N') {
+                            x32_uart_push_str(s, "*9AN00000000#");
+                        } else {
+                            x32_uart_push_str(s, "*9A00#");
+                        }
+                        break;
+                    case 'B':
+                        /* *9B00<idx3><trk2><st1><len8><flg1><pos8># */
+                        x32_uart_push_str(s, "*9B0000132000000000000000000#");
+                        break;
+                    case 'G': {
+                        unsigned slot = (arg == '1') ? 1u : 0u;
+                        unsigned present = (sd_mask >> slot) & 1u;
+                        /* *9G<slot><0|1><8-hex free sectors># (~30 GiB FAT32 when inserted) */
+                        snprintf(rbuf, sizeof(rbuf), "*9G%u%u%08X#",
+                                 slot, present, present ? 0x03B00000u : 0u);
+                        x32_uart_push_str(s, rbuf);
+                        break;
+                    }
+                    case 'I':
+                        x32_uart_push_str(s, "*9I0000000000#");
+                        break;
+                    case 'N':
+                        snprintf(rbuf, sizeof(rbuf), "*9N%c0#",
+                                 (arg >= '0' && arg <= '2') ? (char)arg : '0');
+                        x32_uart_push_str(s, rbuf);
+                        break;
+                    default:
+                        if (op >= 'A' && op <= 'Z') {
+                            snprintf(rbuf, sizeof(rbuf), "*9%c00#", (char)op);
+                            x32_uart_push_str(s, rbuf);
+                        }
+                        break;
+                    }
+                }
             }
             return;
         }

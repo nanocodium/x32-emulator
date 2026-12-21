@@ -19,6 +19,8 @@ struct DspServerOptions {
     std::string audio_in_dev;       // substring match on audio device name
     unsigned audio_in_ch = 1;       // 1-based starting Mix channel (L, R)
     std::string out_tap = "main";   // "main" (SP5B slot 6/7) or "monitor" (SP7A slot 6/7)
+    std::string card_bridge_spec;   // "tcp:HOST:PORT" 32x32 card PCM bridge (Dante/MADI/ADAT/WSG/etc.)
+    std::string xlive_dir;          // Directory for X-LIVE / DN32-LIVE 32-ch WAV session rec/play
     bool verbose = false;
 };
 

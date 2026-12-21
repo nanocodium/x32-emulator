@@ -43,7 +43,8 @@ void usage() {
         "                     [--wav-out FILE] [--wav-in FILE]\n"
         "                     [--audio-out none|auto|coreaudio|pulse] [--audio-out-dev NAME]\n"
         "                     [--audio-in none|auto|coreaudio|pulse] [--audio-in-dev NAME] [--audio-in-ch N]\n"
-        "                     [--out-tap main|monitor] [--list-audio] [--stats FILE]\n"
+        "                     [--out-tap main|monitor] [--card-bridge tcp:HOST:PORT]\n"
+        "                     [--xlive-dir DIR] [--list-audio] [--stats FILE]\n"
         "  x32emu dsp-bench   <rec.txt> [--seconds S] [--verbose]\n"
         "  x32emu run     <firmware.update> [--hw-rev X] [--workdir DIR] [--timeout N] [--qemu PATH]\n"
         "                 [--sd SD.img] [--gui] [--vnc SPEC] [--monitor SPEC] [--osc] [--no-trace]\n"
@@ -1662,6 +1663,8 @@ int main(int argc, char** argv) {
             opts.audio_in_ch = ch > 0 ? static_cast<unsigned>(ch) : 1u;
         }
         if (const char* p = arg_value(argc, argv, "--out-tap")) opts.out_tap = p;
+        if (const char* p = arg_value(argc, argv, "--card-bridge")) opts.card_bridge_spec = p;
+        if (const char* p = arg_value(argc, argv, "--xlive-dir")) opts.xlive_dir = p;
         if (const char* p = arg_value(argc, argv, "--stats")) opts.stats_path = p;
         opts.verbose = has_flag(argc, argv, "--verbose");
         return x32::dsp::run_dsp_server(opts);

@@ -1322,8 +1322,158 @@ struct CoSimState {
     unsigned card_madi_rx = 0;
     char card_madi_src = '-';    // '-', 'O', 'C', 'B'
     unsigned card_live_src = 0;  // X-LIVE/UREC 0=Card/SD, 1=USB
+    unsigned card_live_state = 0;// 0=stop, 1=play, 2=pause, 3=rec
+    unsigned card_in_ch = 32;    // resolved active Card IN channels
+    unsigned card_out_ch = 32;   // resolved active Card OUT channels
     std::uint64_t card_live_cmds = 0;
+    std::uint64_t card_live_frames = 0;
+    std::uint64_t card_bridge_rx_frames = 0;
+    std::uint64_t card_bridge_tx_frames = 0;
     std::uint64_t card_resets = 0;
+    float card_in_frame[32] = {};
+    float card_out_frame[32] = {};
+    bool use_card_bridge = false;
+    SockHandle card_srv = kInvalidSock;
+    SockHandle card_cli = kInvalidSock;
+    std::uint32_t card_seq = 0;
+    std::FILE* xlive_f = nullptr;
+    std::uint64_t xlive_rec_frames = 0;
+
+    static void resolve_card_ch(unsigned pad, unsigned mode, unsigned madi64,
+                                unsigned& in_ch, unsigned& out_ch) {
+        if (pad == 1) {
+            // X-USB / DN32-USB: 32/32, 16/16, 32/8, 8/32, 8/8, 2/2
+            static constexpr unsigned kIn[6]  = {32, 16, 32, 8, 8, 2};
+            static constexpr unsigned kOut[6] = {32, 16, 8, 32, 8, 2};
+            const unsigned m = std::min(mode, 5u);
+            in_ch = kIn[m]; out_ch = kOut[m];
+        } else if (pad == 2) {
+            // X-UF / X-UFW: 32/32, 16/16, 8/8, 2/2
+            static constexpr unsigned kCh[4] = {32, 16, 8, 2};
+            const unsigned m = std::min(mode, 3u);
+            in_ch = kCh[m]; out_ch = kCh[m];
+        } else if (pad == 6) {
+            // X-LIVE / X-UREC / DN32-LIVE / DN32-UREC: 32/32, 16/16, 8/8, 32/8, 8/32, 2/2
+            static constexpr unsigned kIn[6]  = {32, 16, 8, 32, 8, 2};
+            static constexpr unsigned kOut[6] = {32, 16, 8, 8, 32, 2};
+            const unsigned m = std::min(mode, 5u);
+            in_ch = kIn[m]; out_ch = kOut[m];
+        } else if (pad == 5) {
+            // X-MADI / DN32-MADI: 56 or 64 ch (X32 routes 32 active slots at a time)
+            in_ch = out_ch = madi64 ? 64u : 56u;
+        } else {
+            // X-ADAT, X-DANTE, X-WSG, DN32-*
+            in_ch = out_ch = 32u;
+        }
+    }
+
+    void xlive_close() {
+        if (!xlive_f) return;
+        if (card_live_state == 3) {
+            const std::uint32_t data_bytes =
+                static_cast<std::uint32_t>(std::min<std::uint64_t>(
+                    xlive_rec_frames * 32u * 4u, 0xFFFFFFFFull - 36u));
+            const std::uint32_t riff_bytes = data_bytes + 36u;
+            std::fseek(xlive_f, 4, SEEK_SET);
+            std::fwrite(&riff_bytes, 4, 1, xlive_f);
+            std::fseek(xlive_f, 40, SEEK_SET);
+            std::fwrite(&data_bytes, 4, 1, xlive_f);
+        }
+        std::fclose(xlive_f);
+        xlive_f = nullptr;
+    }
+
+    void xlive_handle_cmd(unsigned op) {
+        ++card_live_cmds;
+        if (op == 'D') { // STOP
+            xlive_close();
+            card_live_state = 0;
+            return;
+        }
+        if (op == 'E') { // PAUSE
+            if (card_live_state == 1 || card_live_state == 3) card_live_state = 2;
+            return;
+        }
+        if (opts.xlive_dir.empty()) return;
+        const std::string path = opts.xlive_dir + "/session_001.wav";
+        if (op == 'C') { // REC (32-ch 48 kHz IEEE-754 float WAV)
+            xlive_close();
+            xlive_f = std::fopen(path.c_str(), "wb");
+            if (!xlive_f) return;
+            std::uint8_t hdr[44] = {};
+            std::memcpy(hdr + 0, "RIFF", 4);
+            std::memcpy(hdr + 8, "WAVE", 4);
+            std::memcpy(hdr + 12, "fmt ", 4);
+            const std::uint32_t fmt_len = 16, rate = 48000, byte_rate = 48000u * 32u * 4u;
+            const std::uint16_t fmt = 3, ch = 32, align = 32u * 4u, bits = 32;
+            std::memcpy(hdr + 16, &fmt_len, 4);
+            std::memcpy(hdr + 20, &fmt, 2);
+            std::memcpy(hdr + 22, &ch, 2);
+            std::memcpy(hdr + 24, &rate, 4);
+            std::memcpy(hdr + 28, &byte_rate, 4);
+            std::memcpy(hdr + 32, &align, 2);
+            std::memcpy(hdr + 34, &bits, 2);
+            std::memcpy(hdr + 36, "data", 4);
+            std::fwrite(hdr, 1, 44, xlive_f);
+            xlive_rec_frames = 0;
+            card_live_state = 3;
+        } else if (op == 'F') { // PLAY
+            xlive_close();
+            xlive_f = std::fopen(path.c_str(), "rb");
+            if (!xlive_f) return;
+            std::fseek(xlive_f, 44, SEEK_SET);
+            card_live_state = 1;
+        }
+    }
+
+    void card_bridge_tick() {
+        if (!use_card_bridge) return;
+        if (card_cli == kInvalidSock && card_srv != kInvalidSock) {
+            if (wait_sock_readable(card_srv, 0) > 0) {
+                card_cli = ::accept(card_srv, nullptr, nullptr);
+                if (card_cli != kInvalidSock) {
+                    set_sock_nonblock(card_cli, true);
+                }
+            }
+        }
+        if (card_cli == kInvalidSock) return;
+        struct CardHdr {
+            std::uint32_t magic;    // 'CRD2' = 0x32445243
+            std::uint32_t seq;
+            std::uint32_t frames;   // 1 frame per tick
+            std::uint32_t channels; // 32
+        } hdr{0x32445243u, card_seq++, 1u, 32u};
+        std::uint8_t pkt[16 + 32 * 4];
+        std::memcpy(pkt, &hdr, 16);
+        std::memcpy(pkt + 16, card_out_frame, 32 * 4);
+        const auto sent = ::send(card_cli, reinterpret_cast<const char*>(pkt), sizeof(pkt),
+#ifdef MSG_NOSIGNAL
+                                 MSG_NOSIGNAL
+#else
+                                 0
+#endif
+        );
+        if (sent == static_cast<decltype(sent)>(sizeof(pkt))) {
+            ++card_bridge_tx_frames;
+        } else if (sent == 0) {
+            close_sock(card_cli);
+            card_cli = kInvalidSock;
+            return;
+        }
+        std::uint8_t rxp[16 + 32 * 4];
+        const auto got = ::recv(card_cli, reinterpret_cast<char*>(rxp), sizeof(rxp), 0);
+        if (got == static_cast<decltype(got)>(sizeof(rxp))) {
+            std::uint32_t magic = 0;
+            std::memcpy(&magic, rxp, 4);
+            if (magic == 0x32445243u) {
+                std::memcpy(card_in_frame, rxp + 16, 32 * 4);
+                ++card_bridge_rx_frames;
+            }
+        } else if (got == 0) {
+            close_sock(card_cli);
+            card_cli = kInvalidSock;
+        }
+    }
     std::uint8_t preamp_pad[32] = {};
     std::uint8_t preamp_range[32] = {};
     std::uint8_t preamp_step[32] = {};
@@ -1418,7 +1568,23 @@ struct CoSimState {
                      "mfx0_peak=%.6g\n"
                      "mfx1_peak=%.6g\n"
                      "fx0_peak=%.6g\n"
-                     "fx1_peak=%.6g\n",
+                     "fx1_peak=%.6g\n"
+                     "card_in_ch=%u\n"
+                     "card_out_ch=%u\n"
+                     "card_rate_code=%u\n"
+                     "card_ifc=%u\n"
+                     "card_mode=%u\n"
+                     "card_adat_clk=%u\n"
+                     "card_adat_wc=%u\n"
+                     "card_madi_64=%u\n"
+                     "card_madi_src=%c\n"
+                     "card_live_src=%u\n"
+                     "card_live_state=%u\n"
+                     "card_live_cmds=%llu\n"
+                     "card_live_frames=%llu\n"
+                     "card_bridge_rx_frames=%llu\n"
+                     "card_bridge_tx_frames=%llu\n"
+                     "card_resets=%llu\n",
                      static_cast<unsigned long long>(words[0]),
                      static_cast<unsigned long long>(words[1]),
                      booted[0] ? 1 : 0,
@@ -1443,7 +1609,23 @@ struct CoSimState {
                      mfx0_peak,
                      mfx1_peak,
                      fx0_peak,
-                     fx1_peak);
+                     fx1_peak,
+                     card_in_ch,
+                     card_out_ch,
+                     card_rate_code,
+                     card_ifc,
+                     card_mode,
+                     card_adat_clk,
+                     card_adat_wc,
+                     card_madi_64,
+                     card_madi_src,
+                     card_live_src,
+                     card_live_state,
+                     static_cast<unsigned long long>(card_live_cmds),
+                     static_cast<unsigned long long>(card_live_frames),
+                     static_cast<unsigned long long>(card_bridge_rx_frames),
+                     static_cast<unsigned long long>(card_bridge_tx_frames),
+                     static_cast<unsigned long long>(card_resets));
         std::fclose(f);
 #ifdef _WIN32
         ::MoveFileExA(tmp.c_str(), opts.stats_path.c_str(), MOVEFILE_REPLACE_EXISTING);
@@ -1501,6 +1683,22 @@ std::uint32_t mix_rx(void* ctx, unsigned n, unsigned ch, unsigned slot,
         }
     }
     if (ext_ch < 0) return 0;
+
+    if (ext_ch >= 136 && ext_ch < 168) {
+        const unsigned card_ch = static_cast<unsigned>(ext_ch - 136);
+        if (card_ch < std::min(st->card_in_ch, 32u)) {
+            float sample = 0.0f;
+            if (st->use_card_bridge && st->card_cli != kInvalidSock) {
+                sample = st->card_in_frame[card_ch];
+            } else if (st->card_live_state == 1 && st->xlive_f) {
+                sample = st->card_in_frame[card_ch];
+            }
+            const double clamped = std::max(-1.0, std::min(1.0, static_cast<double>(sample)));
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(clamped * 2147483647.0));
+        }
+        return 0;
+    }
 
     if (st->wav_in.loaded()) {
         const int in0 = static_cast<int>(st->opts.audio_in_ch ? st->opts.audio_in_ch - 1 : 0);
@@ -1565,6 +1763,22 @@ void mix_tx(void* ctx, unsigned n, unsigned ch, unsigned slot,
             if (st->use_ring && st->booted[0] && st->booted[1]) {
                 st->ring.push(st->cur_l, st->cur_r);
             }
+            // Capture stereo Main L/R into Card Out ch 0/1 when no dedicated card tap writes it.
+            st->card_out_frame[0] = st->cur_l;
+            st->card_out_frame[1] = st->cur_r;
+            if (st->card_live_state == 3 && st->xlive_f) {
+                std::fwrite(st->card_out_frame, sizeof(float), 32, st->xlive_f);
+                ++st->xlive_rec_frames;
+                ++st->card_live_frames;
+            } else if (st->card_live_state == 1 && st->xlive_f) {
+                if (std::fread(st->card_in_frame, sizeof(float), 32, st->xlive_f) == 32) {
+                    ++st->card_live_frames;
+                } else {
+                    st->xlive_close();
+                    st->card_live_state = 0;
+                }
+            }
+            st->card_bridge_tick();
             if (st->main_rms_n >= 1024) {
                 const double rl = std::sqrt(st->main_l_sumsq / st->main_rms_n);
                 const double rr = std::sqrt(st->main_r_sumsq / st->main_rms_n);
@@ -1995,6 +2209,41 @@ int run_dsp_server(const DspServerOptions& opts) {
 
     CoSimState st;
     st.opts = opts;
+    if (!opts.card_bridge_spec.empty()) {
+        std::string chost;
+        int cport = 0;
+        if (parse_tcp_spec(opts.card_bridge_spec, chost, cport)) {
+            addrinfo hints{};
+            hints.ai_family = AF_INET;
+            hints.ai_socktype = SOCK_STREAM;
+            hints.ai_flags = AI_PASSIVE;
+            addrinfo* res = nullptr;
+            const std::string pstr = std::to_string(cport);
+            if (::getaddrinfo(chost.empty() ? "127.0.0.1" : chost.c_str(),
+                              pstr.c_str(), &hints, &res) == 0 && res) {
+                SockHandle cs = ::socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+                if (cs != kInvalidSock) {
+                    int one = 1;
+                    ::setsockopt(cs, SOL_SOCKET, SO_REUSEADDR,
+                                 reinterpret_cast<const char*>(&one), sizeof(one));
+                    if (::bind(cs, res->ai_addr, static_cast<int>(res->ai_addrlen)) == 0 &&
+                        ::listen(cs, 1) == 0) {
+                        set_sock_nonblock(cs, true);
+                        st.card_srv = cs;
+                        st.use_card_bridge = true;
+                        std::fprintf(stderr, "dsp-server: 32-ch expansion card bridge listening on %s\n",
+                                     opts.card_bridge_spec.c_str());
+                    } else {
+                        close_sock(cs);
+                    }
+                }
+                ::freeaddrinfo(res);
+            }
+        } else {
+            std::fprintf(stderr, "dsp-server: invalid --card-bridge spec: %s\n",
+                         opts.card_bridge_spec.c_str());
+        }
+    }
     for (int i = 0; i < 2; ++i) {
         st.dsp[i].boot_reset_spi_slave();
         st.dsp[i].io_ctx = &st;
@@ -2251,28 +2500,35 @@ int run_dsp_server(const DspServerOptions& opts) {
             if (cs == 3) {
                 if (msg.pad == 0) {
                     ++st.card_resets;
+                    st.xlive_close();
+                    st.card_live_state = 0;
                 } else if (msg.pad == 1) {
                     st.card_rate_code = (msg.word >> 8) & 0xFFu;
                     st.card_mode = msg.word & 0xFFu;
+                    CoSimState::resolve_card_ch(1, st.card_mode, 0, st.card_in_ch, st.card_out_ch);
                 } else if (msg.pad == 2) {
                     st.card_ifc = (msg.word >> 16) & 0xFFu;
                     st.card_rate_code = (msg.word >> 8) & 0xFFu;
                     st.card_mode = msg.word & 0xFFu;
+                    CoSimState::resolve_card_ch(2, st.card_mode, 0, st.card_in_ch, st.card_out_ch);
                 } else if (msg.pad == 4) {
                     st.card_adat_clk = msg.word & 0xFFu;
                     st.card_adat_wc = (msg.word >> 8) & 0xFFu;
+                    CoSimState::resolve_card_ch(4, 0, 0, st.card_in_ch, st.card_out_ch);
                 } else if (msg.pad == 5) {
                     st.card_madi_64 = (msg.word >> 24) & 0xFFu;
                     st.card_madi_tx = (msg.word >> 16) & 0xFFu;
                     st.card_madi_rx = (msg.word >> 8) & 0xFFu;
                     const char sc = static_cast<char>(msg.word & 0xFFu);
-                    st.card_madi_src = (sc >= 32 && sc < 127) ? sc : '-';
+                    st.card_madi_src = (sc == '-' || sc == 'O' || sc == 'C' || sc == 'B') ? sc : '-';
+                    CoSimState::resolve_card_ch(5, 0, st.card_madi_64, st.card_in_ch, st.card_out_ch);
                 } else if (msg.pad == 6) {
                     st.card_live_src = (msg.word >> 16) & 0xFFu;
                     st.card_rate_code = (msg.word >> 8) & 0xFFu;
                     st.card_mode = msg.word & 0xFFu;
+                    CoSimState::resolve_card_ch(6, st.card_mode, 0, st.card_in_ch, st.card_out_ch);
                 } else if (msg.pad == 7) {
-                    ++st.card_live_cmds;
+                    st.xlive_handle_cmd((msg.word >> 8) & 0xFFu);
                 } else if (msg.pad == 3) {
                     const unsigned bid = (msg.word >> 24) & 0x3u;
                     const unsigned ch_i = (msg.word >> 16) & 0x7u;
@@ -2439,6 +2695,9 @@ int run_dsp_server(const DspServerOptions& opts) {
         }
     }
 
+    st.xlive_close();
+    if (st.card_cli != kInvalidSock) close_sock(st.card_cli);
+    if (st.card_srv != kInvalidSock) close_sock(st.card_srv);
     st.write_stats();
     st.wav.close();
 #ifdef __APPLE__
