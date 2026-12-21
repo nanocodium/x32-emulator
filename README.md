@@ -7,7 +7,21 @@ Full-system hardware emulator for the Behringer X32 / Midas M32 digital mixing c
 
 ---
 
-## Quick Start (3 Steps)
+## Easy Start (For Everyone — No Terminal Needed!)
+
+1. **Open `x32launcher`** (native desktop app — no browser needed):
+   - **Linux:** `./emulator/build/x32launcher` (or `bin/x32launcher` from a release)
+   - **macOS:** double-click **`X32 Emulator Launcher.app`**
+   - **Windows:** double-click **`x32launcher.exe`**
+2. **Step 1 — Get the firmware:** Click **Download from Behringer**, open **Downloads → Firmware**, unzip the downloaded file, then click **Pick Firmware File (.update)** and select `X32_Firmware_4.13.update`.
+3. **Step 2 — Pick audio (optional):** Click **Speakers** or **Mic / Input** to pick your device, or leave them on **Default**.
+4. **Step 3 — Click `START X32 EMULATOR`!** Everything else (building the virtual SD card and preparing the console software) happens automatically on first launch.
+
+> **No firmware or SD card images are included with this repository or its releases.** You supply your own free official Behringer firmware file from [Behringer's X32 product page](https://www.behringer.com/behringer/product?modelCode=0603-ACE).
+
+---
+
+## Quick Start (Technical / Full Details)
 
 ### 1. Download the official firmware
 

@@ -693,24 +693,26 @@ bool prepare_firmware(const std::string& mode, Config& cfg, std::string& output,
             fs::create_directories(default_dir, ec);
             cfg.sd_path = (default_dir / "sd_core.img").string();
         } else {
-            fs::create_directories(fs::path(cfg.sd_path).parent_path(), ec);
+            fs::path parent = fs::path(cfg.sd_path).parent_path();
+            if (!parent.empty()) fs::create_directories(parent, ec);
         }
         std::string out;
         int rc = run_capture({cfg.x32emu_path, "mk-sd", cfg.firmware_path, cfg.sd_path}, out);
         output += "$ x32emu mk-sd\n" + out + "\n";
-        if (rc != 0) { err = "Failed to generate SD card image."; return false; }
+        if (rc != 0) { err = "Could not build the virtual SD card from that file."; return false; }
     }
     if (mode == "elf" || mode == "both") {
         if (cfg.elf_path.empty()) {
             fs::create_directories(default_dir, ec);
             cfg.elf_path = (default_dir / "dcpapp.elf").string();
         } else {
-            fs::create_directories(fs::path(cfg.elf_path).parent_path(), ec);
+            fs::path parent = fs::path(cfg.elf_path).parent_path();
+            if (!parent.empty()) fs::create_directories(parent, ec);
         }
         std::string out;
         int rc = run_capture({cfg.x32emu_path, "mk-elf", cfg.firmware_path, cfg.elf_path}, out);
         output += "$ x32emu mk-elf\n" + out + "\n";
-        if (rc != 0) { err = "Failed to generate dcpapp.elf."; return false; }
+        if (rc != 0) { err = "Could not prepare the X32 software from that file."; return false; }
     }
     save_config(cfg);
     return true;
@@ -741,17 +743,31 @@ bool EmulatorStack::is_running() {
 
 fs::path EmulatorStack::log_path() const { return get_work_dir() / "launcher.log"; }
 
-bool EmulatorStack::start(const Config& cfg, std::string& err) {
+bool EmulatorStack::start(const Config& cfg_in, std::string& err) {
+    Config cfg = cfg_in;
+    // Auto-prepare SD card image and ARM ELF if missing and user chose a .update file.
+    if ((!is_file(cfg.sd_path) || !is_file(cfg.elf_path)) && is_file(cfg.firmware_path) && is_file(cfg.x32emu_path)) {
+        std::string prep_out, prep_err;
+        if (!is_file(cfg.sd_path) && !is_file(cfg.elf_path)) {
+            if (!prepare_firmware("both", cfg, prep_out, prep_err)) { err = prep_err; return false; }
+        } else if (!is_file(cfg.sd_path)) {
+            if (!prepare_firmware("sd", cfg, prep_out, prep_err)) { err = prep_err; return false; }
+        } else {
+            if (!prepare_firmware("elf", cfg, prep_out, prep_err)) { err = prep_err; return false; }
+        }
+    }
     std::lock_guard<std::mutex> lk(mu_);
     reap_locked();
     if (qemu_.valid() || dsp_.valid() || panel_.valid()) {
         err = "Emulator is already running.";
         return false;
     }
-    if (!is_file(cfg.x32emu_path)) { err = "x32emu executable not found."; return false; }
-    if (!is_file(cfg.qemu_path)) { err = "qemu-system-arm executable not found."; return false; }
-    if (!is_file(cfg.sd_path)) { err = "SD card image not found. Generate it from .update first."; return false; }
-    if (!is_file(cfg.elf_path)) { err = "dcpapp.elf not found. Generate it from .update first."; return false; }
+    if (!is_file(cfg.x32emu_path)) { err = "Emulator engine (x32emu) not found. Open Advanced Setup to pick it."; return false; }
+    if (!is_file(cfg.qemu_path)) { err = "QEMU (qemu-system-arm) not found. Open Advanced Setup to pick it."; return false; }
+    if (!is_file(cfg.sd_path) || !is_file(cfg.elf_path)) {
+        err = "Please pick your X32 firmware (.update) file in Step 1 first.";
+        return false;
+    }
 
     fs::path work = get_work_dir();
     std::error_code ec;

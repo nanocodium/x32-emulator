@@ -4,6 +4,7 @@
 #include <SDL_ttf.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -88,6 +89,22 @@ std::string tail_fit_text(TTF_Font* font, const std::string& s, int max_w) {
     return out;
 }
 
+std::string basename_only(const std::string& p) {
+    if (p.empty()) return "";
+    return fs::path(p).filename().string();
+}
+
+bool ends_with_ci(const std::string& s, const std::string& suffix) {
+    if (s.size() < suffix.size()) return false;
+    for (std::size_t i = 0; i < suffix.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(s[s.size() - suffix.size() + i])) !=
+            std::tolower(static_cast<unsigned char>(suffix[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool hit(SDL_Rect r, int mx, int my) {
     return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
 }
@@ -116,6 +133,7 @@ struct Toggle {
 
 const SDL_Color kBg{15, 18, 23, 255};
 const SDL_Color kPanel{23, 28, 36, 255};
+const SDL_Color kCard2{28, 34, 44, 255};
 const SDL_Color kFieldBg{18, 22, 29, 255};
 const SDL_Color kBorder{42, 51, 66, 255};
 const SDL_Color kText{232, 237, 245, 255};
@@ -127,13 +145,19 @@ const SDL_Color kRed{239, 68, 68, 255};
 const SDL_Color kBlueBg{30, 58, 102, 255};
 const SDL_Color kBlueBd{59, 130, 246, 255};
 const SDL_Color kRedBg{72, 26, 30, 255};
-const SDL_Color kBtnBg{33, 41, 54, 255};
-const SDL_Color kBtnHover{45, 56, 74, 255};
+const SDL_Color kBtnBg{36, 44, 58, 255};
+const SDL_Color kBtnHover{50, 62, 82, 255};
 
 std::string format_ch_pair(int ch) {
     ch = std::clamp(ch, 1, 32);
     return ch < 32 ? ("Ch " + std::to_string(ch) + "-" + std::to_string(ch + 1))
                    : "Ch 32";
+}
+
+std::string friendly_dev_name(const std::string& raw, const std::string& fallback) {
+    if (raw.empty()) return fallback;
+    if (raw.size() > 34) return raw.substr(0, 31) + "...";
+    return raw;
 }
 
 void cycle_string(std::string& dst, const std::vector<std::string>& opts) {
@@ -171,6 +195,7 @@ int main(int argc, char** argv) {
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
 
     TTF_Font* f_title = open_font(20, true);
+    TTF_Font* f_big = open_font(16, true);
     TTF_Font* f_h2 = open_font(12, true);
     TTF_Font* f_ui = open_font(13, false);
     TTF_Font* f_bold = open_font(13, true);
@@ -183,12 +208,12 @@ int main(int argc, char** argv) {
     save_config(cfg);
 
     EmulatorStack stack;
-    AudioDevices devs;
-    std::string status_msg = "Ready. No firmware is bundled; download X32 4.13 from Behringer and click Prepare SD + ELF.";
+    AudioDevices devs = scan_audio_devices(cfg.x32emu_path);
+    std::string status_msg = "Follow Steps 1, 2, 3 below — everything else is automatic!";
     SDL_Color status_col = kMuted;
-    std::string log_text = "Log output will appear here.";
+    std::string log_text = "Tip: Click 'START X32 EMULATOR' when ready. First-time setup happens automatically.";
     int active_field = -1;
-    int tab = 0; // 0 = Setup & Launch, 1 = Inputs & Routing
+    int tab = 0; // 0 = Easy Start, 1 = Audio & Routing, 2 = Advanced Setup
 
     auto set_msg = [&](const std::string& m, SDL_Color c) {
         status_msg = m;
@@ -200,7 +225,7 @@ int main(int argc, char** argv) {
         std::string out, err;
         bool ok = prepare_firmware(mode, cfg, out, err);
         log_text = out.empty() ? err : out;
-        if (ok) set_msg(label + " completed.", kGreen);
+        if (ok) set_msg(label + " done!", kGreen);
         else set_msg(err.empty() ? (label + " failed.") : err, kRed);
     };
 
@@ -214,17 +239,54 @@ int main(int argc, char** argv) {
         cfg.osc_port = std::clamp(std::atoi(osc_port_s.c_str()), 1, 65535);
     };
 
-    // Tab 0 fields (Paths & Firmware)
-    std::vector<TextField> fields_tab0 = {
-        {{190, 146, 650, 30}, "x32emu binary", &cfg.x32emu_path, true, false},
-        {{190, 184, 650, 30}, "x32panel binary", &cfg.x32panel_path, true, true},
-        {{190, 222, 650, 30}, "qemu-system-arm", &cfg.qemu_path, true, false},
-        {{190, 294, 560, 30}, "Firmware (.update)", &cfg.firmware_path, true, true},
-        {{190, 332, 560, 30}, "SD Image (.img)", &cfg.sd_path, true, false},
-        {{190, 370, 560, 30}, "ARM ELF (dcpapp.elf)", &cfg.elf_path, true, false},
+    auto do_start = [&]() {
+        sync_cfg_from_strings();
+        save_config(cfg);
+        if (!is_file(cfg.sd_path) || !is_file(cfg.elf_path)) {
+            if (!is_file(cfg.firmware_path)) {
+                set_msg("First pick your X32 firmware (.update) file in Step 1!", kRed);
+                return;
+            }
+            if (ends_with_ci(cfg.firmware_path, ".zip")) {
+                set_msg("Please unzip that .zip file first and pick the .update file inside.", kRed);
+                return;
+            }
+            set_msg("Setting up your X32 for the first time (please wait)...", kAmber);
+            std::string pout, perr;
+            if (!prepare_firmware("both", cfg, pout, perr)) {
+                set_msg(perr.empty() ? "Setup failed — check your firmware file." : perr, kRed);
+                log_text = pout.empty() ? perr : pout;
+                return;
+            }
+        }
+        std::string err;
+        if (stack.start(cfg, err)) {
+            set_msg("X32 is running! Have fun mixing.", kGreen);
+            log_text = read_tail(stack.log_path());
+        } else {
+            set_msg(err, kRed);
+            log_text = err;
+        }
     };
 
-    // Tab 1 fields (Inputs & Routing)
+    auto browse_into = [&](std::string* target, const std::string& filter, bool is_fw = false) {
+        std::string err;
+        std::string chosen = open_file_dialog(filter, *target, err);
+        if (!err.empty()) set_msg(err, kRed);
+        else if (!chosen.empty()) {
+            if (is_fw && ends_with_ci(chosen, ".zip")) {
+                set_msg("That's a .zip file — please unzip it first, then pick the .update file inside!", kAmber);
+                log_text = "Selected ZIP: " + chosen + "\nUnzip it and pick X32_Firmware_4.13.update inside.";
+                return;
+            }
+            *target = chosen;
+            save_config(cfg);
+            if (is_fw) set_msg("Firmware chosen! Now click START X32 EMULATOR below.", kGreen);
+            else set_msg("Selected: " + basename_only(chosen), kGreen);
+        }
+    };
+
+    // Tab 1 fields (Audio & Routing)
     std::vector<TextField> fields_tab1 = {
         {{190, 186, 560, 30}, "Input Device", &cfg.audio_in_dev, false, true},
         {{190, 224, 560, 30}, "Output Device", &cfg.audio_out_dev, false, true},
@@ -233,54 +295,72 @@ int main(int argc, char** argv) {
         {{190, 382, 120, 30}, "Tone Ch (0-40)", &tone_ch_s, false, true},
         {{450, 382, 120, 30}, "Tone Hz", &tone_freq_s, false, true},
         {{710, 382, 120, 30}, "Tone Amp", &cfg.tone_amp, false, true},
-        {{190, 424, 240, 30}, "VNC Display", &cfg.vnc, false, true},
-        {{560, 424, 110, 30}, "OSC Port", &osc_port_s, false, true},
-        {{190, 462, 240, 30}, "PCM Bridge", &cfg.pcm_bridge, false, true},
-        {{560, 462, 180, 30}, "AES50-A Listen", &cfg.aes50a_listen, false, true},
-        {{755, 462, 180, 30}, "AES50-B Listen", &cfg.aes50b_listen, false, true},
+        {{190, 424, 240, 30}, "PCM Bridge", &cfg.pcm_bridge, false, true},
+        {{560, 424, 180, 30}, "AES50-A Listen", &cfg.aes50a_listen, false, true},
+        {{755, 424, 180, 30}, "AES50-B Listen", &cfg.aes50b_listen, false, true},
     };
 
-    std::vector<Toggle> toggles_tab0 = {
-        {{36, 418, 260, 24}, "Launch native x32panel", &cfg.launch_panel},
-        {{320, 418, 260, 24}, "Enable X-USB 32x32 card", &cfg.xusb},
+    // Tab 2 fields (Advanced Setup)
+    std::vector<TextField> fields_tab2 = {
+        {{190, 146, 650, 30}, "x32emu binary", &cfg.x32emu_path, true, false},
+        {{190, 184, 650, 30}, "x32panel binary", &cfg.x32panel_path, true, true},
+        {{190, 222, 650, 30}, "qemu-system-arm", &cfg.qemu_path, true, false},
+        {{190, 286, 560, 30}, "Firmware (.update)", &cfg.firmware_path, true, true},
+        {{190, 324, 560, 30}, "SD Image (.img)", &cfg.sd_path, true, false},
+        {{190, 362, 560, 30}, "ARM ELF (dcpapp.elf)", &cfg.elf_path, true, false},
+        {{190, 408, 220, 30}, "VNC Display", &cfg.vnc, false, true},
+        {{540, 408, 120, 30}, "OSC Port", &osc_port_s, false, true},
     };
 
-    auto browse_into = [&](std::string* target, const std::string& filter) {
-        std::string err;
-        std::string chosen = open_file_dialog(filter, *target, err);
-        if (!err.empty()) set_msg(err, kRed);
-        else if (!chosen.empty()) {
-            *target = chosen;
-            save_config(cfg);
-            set_msg("Selected: " + chosen, kGreen);
-        }
+    std::vector<Toggle> toggles_tab2 = {
+        {{36, 448, 260, 24}, "Launch x32panel window", &cfg.launch_panel},
+        {{320, 448, 260, 24}, "Enable X-USB 32x32 card", &cfg.xusb},
     };
 
     std::vector<Button> top_btns = {
-        {{24, 68, 175, 32}, "Setup & Firmware", Button::Secondary, true, [&]() { tab = 0; active_field = -1; }},
-        {{209, 68, 195, 32}, "Inputs & Routing", Button::Normal, true, [&]() { tab = 1; active_field = -1; }},
-        {{698, 68, 258, 32}, "Download X32 Firmware", Button::Normal, true, [&]() {
-            open_url(kBehringerFirmwareUrl);
-            set_msg("Opened Behringer X32 downloads page.", kMuted);
-        }},
+        {{24, 68, 155, 32}, "Easy Start", Button::Secondary, true, [&]() { tab = 0; active_field = -1; }},
+        {{188, 68, 175, 32}, "Audio & Routing", Button::Normal, true, [&]() { tab = 1; active_field = -1; }},
+        {{372, 68, 165, 32}, "Advanced Setup", Button::Normal, true, [&]() { tab = 2; active_field = -1; }},
     };
 
-    std::vector<Button> btns_tab0 = {
-        {{850, 146, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32emu_path, "exe"); }},
-        {{850, 184, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32panel_path, "exe"); }},
-        {{850, 222, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.qemu_path, "exe"); }},
-        {{850, 114, 92, 24}, "Detect", Button::Normal, true, [&]() {
-            auto_detect(cfg, exe_dir);
-            save_config(cfg);
-            set_msg("Auto-detected available paths.", kGreen);
+    std::vector<Button> btns_easy = {
+        {{44, 176, 280, 42}, "1. Download from Behringer", Button::Secondary, true, [&]() {
+            open_url(kBehringerFirmwareUrl);
+            set_msg("Opened Behringer's page. Click Downloads -> Firmware, then unzip it!", kMuted);
         }},
-        {{760, 294, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.firmware_path, "update"); }},
-        {{850, 294, 92, 30}, "Verify", Button::Normal, true, [&]() { run_prep("verify", "Firmware verify"); }},
-        {{760, 332, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.sd_path, "img"); }},
-        {{850, 332, 92, 30}, "Make SD", Button::Normal, true, [&]() { run_prep("sd", "Generate SD image"); }},
-        {{760, 370, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.elf_path, "elf"); }},
-        {{850, 370, 92, 30}, "Make ELF", Button::Normal, true, [&]() { run_prep("elf", "Generate dcpapp.elf"); }},
-        {{720, 412, 222, 34}, "Prepare SD + ELF", Button::Secondary, true, [&]() { run_prep("both", "Prepare SD + ELF"); }},
+        {{342, 176, 290, 42}, "2. Pick Firmware File (.update)", Button::Normal, true, [&]() {
+            browse_into(&cfg.firmware_path, "all", true);
+        }},
+        {{44, 308, 300, 38}, "Speakers: Default", Button::Normal, true, [&]() {
+            if (devs.outputs.empty()) devs = scan_audio_devices(cfg.x32emu_path);
+            std::vector<std::string> opts = {""};
+            for (const auto& d : devs.outputs) opts.push_back(d);
+            cycle_string(cfg.audio_out_dev, opts);
+            save_config(cfg);
+            set_msg(cfg.audio_out_dev.empty() ? "Speakers set to system default." : ("Speakers: " + cfg.audio_out_dev), kGreen);
+        }},
+        {{360, 308, 300, 38}, "Mic / Input: Default", Button::Normal, true, [&]() {
+            if (devs.inputs.empty()) devs = scan_audio_devices(cfg.x32emu_path);
+            std::vector<std::string> opts = {""};
+            for (const auto& d : devs.inputs) opts.push_back(d);
+            cycle_string(cfg.audio_in_dev, opts);
+            save_config(cfg);
+            set_msg(cfg.audio_in_dev.empty() ? "Mic/Input set to system default." : ("Mic/Input: " + cfg.audio_in_dev), kGreen);
+        }},
+        {{676, 308, 42, 38}, "-", Button::Normal, true, [&]() {
+            cfg.audio_in_ch = std::max(1, cfg.audio_in_ch - 1);
+            save_config(cfg);
+        }},
+        {{876, 308, 42, 38}, "+", Button::Normal, true, [&]() {
+            cfg.audio_in_ch = std::min(32, cfg.audio_in_ch + 1);
+            save_config(cfg);
+        }},
+        {{44, 412, 310, 48}, "START X32 EMULATOR", Button::Primary, true, do_start},
+        {{368, 412, 130, 48}, "Stop", Button::Danger, false, [&]() {
+            stack.stop();
+            set_msg("Stopped.", kMuted);
+        }},
+        {{512, 412, 190, 48}, "More Audio Options", Button::Normal, true, [&]() { tab = 1; active_field = -1; }},
     };
 
     std::vector<Button> btns_tab1 = {
@@ -330,27 +410,34 @@ int main(int argc, char** argv) {
         {{850, 344, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.wav_out, "wav"); }},
     };
 
+    std::vector<Button> btns_tab2 = {
+        {{850, 146, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32emu_path, "exe"); }},
+        {{850, 184, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32panel_path, "exe"); }},
+        {{850, 222, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.qemu_path, "exe"); }},
+        {{850, 114, 92, 24}, "Auto-Detect", Button::Normal, true, [&]() {
+            auto_detect(cfg, exe_dir);
+            save_config(cfg);
+            set_msg("Auto-detected available paths.", kGreen);
+        }},
+        {{760, 286, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.firmware_path, "update", true); }},
+        {{850, 286, 92, 30}, "Verify", Button::Normal, true, [&]() { run_prep("verify", "Firmware verify"); }},
+        {{760, 324, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.sd_path, "img"); }},
+        {{850, 324, 92, 30}, "Make SD", Button::Normal, true, [&]() { run_prep("sd", "Generate SD image"); }},
+        {{760, 362, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.elf_path, "elf"); }},
+        {{850, 362, 92, 30}, "Make ELF", Button::Normal, true, [&]() { run_prep("elf", "Generate dcpapp.elf"); }},
+        {{720, 408, 222, 34}, "Prepare SD + ELF", Button::Secondary, true, [&]() { run_prep("both", "Prepare SD + ELF"); }},
+    };
+
     std::vector<Button> action_btns = {
-        {{24, 498, 220, 42}, "Launch X32 Emulator", Button::Primary, true, [&]() {
-            sync_cfg_from_strings();
-            save_config(cfg);
-            std::string err;
-            if (stack.start(cfg, err)) {
-                set_msg("Emulator running! VNC: " + cfg.vnc + "  OSC UDP: " + std::to_string(cfg.osc_port), kGreen);
-                log_text = read_tail(stack.log_path());
-            } else {
-                set_msg(err, kRed);
-                log_text = err;
-            }
-        }},
-        {{256, 498, 120, 42}, "Stop", Button::Danger, false, [&]() {
+        {{24, 514, 220, 40}, "START X32 EMULATOR", Button::Primary, true, do_start},
+        {{256, 514, 110, 40}, "Stop", Button::Danger, false, [&]() {
             stack.stop();
-            set_msg("Emulator stopped.", kMuted);
+            set_msg("Stopped.", kMuted);
         }},
-        {{388, 498, 130, 42}, "Save Settings", Button::Normal, true, [&]() {
+        {{378, 514, 130, 40}, "Save Settings", Button::Normal, true, [&]() {
             sync_cfg_from_strings();
             save_config(cfg);
-            set_msg("Saved to " + get_config_path().string(), kGreen);
+            set_msg("Settings saved!", kGreen);
         }},
     };
 
@@ -361,8 +448,20 @@ int main(int argc, char** argv) {
 
     while (!quit) {
         bool running = stack.is_running();
+        bool emu_ok = is_file(cfg.x32emu_path) && is_file(cfg.qemu_path);
+        bool fw_ok = is_file(cfg.firmware_path) && !ends_with_ci(cfg.firmware_path, ".zip");
+        bool data_ok = is_file(cfg.sd_path) && is_file(cfg.elf_path);
+        bool ready = emu_ok && (fw_ok || data_ok);
+
         top_btns[0].kind = (tab == 0) ? Button::Secondary : Button::Normal;
         top_btns[1].kind = (tab == 1) ? Button::Secondary : Button::Normal;
+        top_btns[2].kind = (tab == 2) ? Button::Secondary : Button::Normal;
+
+        btns_easy[2].label = "Speakers: " + friendly_dev_name(cfg.audio_out_dev, "Default");
+        btns_easy[3].label = "Mic / Input: " + friendly_dev_name(cfg.audio_in_dev, "Default");
+        btns_easy[6].enabled = !running;
+        btns_easy[7].enabled = running;
+
         btns_tab1[0].label = "In: " + cfg.audio_in;
         btns_tab1[1].label = "Out: " + cfg.audio_out;
         btns_tab1[2].label = "Tap: " + cfg.out_tap;
@@ -376,8 +475,9 @@ int main(int argc, char** argv) {
             if (!t.empty()) log_text = t;
         }
 
-        auto& active_fields = (tab == 0) ? fields_tab0 : fields_tab1;
-        auto& active_btns = (tab == 0) ? btns_tab0 : btns_tab1;
+        std::vector<TextField> empty_fields;
+        auto& active_fields = (tab == 1) ? fields_tab1 : (tab == 2 ? fields_tab2 : empty_fields);
+        auto& active_btns = (tab == 0) ? btns_easy : (tab == 1 ? btns_tab1 : btns_tab2);
 
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
@@ -409,10 +509,10 @@ int main(int argc, char** argv) {
                     return false;
                 };
                 if (!try_btns(top_btns) && !try_btns(active_btns)) {
-                    try_btns(action_btns);
+                    if (tab != 0) try_btns(action_btns);
                 }
-                if (tab == 0) {
-                    for (auto& t : toggles_tab0) {
+                if (tab == 2) {
+                    for (auto& t : toggles_tab2) {
                         if (hit(t.rect, mx, my)) {
                             *t.value = !(*t.value);
                             save_config(cfg);
@@ -450,9 +550,8 @@ int main(int argc, char** argv) {
         fill_rect(ren, {22, 10, 36, 36}, kAmber);
         draw_text(ren, f_bold, "X32", 28, 20, kAmberText);
         draw_text(ren, f_title, "X32 Emulator Launcher", 70, 10, kText);
-        draw_text(ren, f_sm, "Native " + platform_name() + " Desktop App", 71, 34, kMuted);
+        draw_text(ren, f_sm, "Simple 3-Step Launcher  •  Native " + platform_name() + " App", 71, 34, kMuted);
 
-        // Status pill
         SDL_Rect pill{kWinW - 144, 14, 120, 28};
         fill_rect(ren, pill, kFieldBg);
         draw_rect(ren, pill, running ? kGreen : kBorder);
@@ -492,63 +591,99 @@ int main(int argc, char** argv) {
 
         for (auto& b : top_btns) draw_button(b);
 
-        // Main card
-        SDL_Rect card{24, 108, kWinW - 48, 376};
-        fill_rect(ren, card, kPanel);
-        draw_rect(ren, card, kBorder);
-
         if (tab == 0) {
-            draw_text(ren, f_h2, "EMULATOR EXECUTABLES", 36, 120, kMuted);
-            draw_text(ren, f_h2, "FIRMWARE & SD CARD (USER-SUPPLIED — NO FIRMWARE BUNDLED)", 36, 268, kAmber);
-            draw_text(ren, f_sm, "Tip: Click any path box to type/paste, or use Browse.", 36, 456, kMuted);
-
-            for (auto& t : toggles_tab0) {
-                SDL_Rect box{t.rect.x, t.rect.y + 3, 18, 18};
-                fill_rect(ren, box, *t.value ? kAmber : kFieldBg);
-                draw_rect(ren, box, *t.value ? kAmber : kBorder);
-                if (*t.value) draw_text(ren, f_bold, "X", box.x + 4, box.y + 1, kAmberText);
-                draw_text(ren, f_ui, t.label, t.rect.x + 26, t.rect.y + 3, kText);
+            // STEP 1 card
+            SDL_Rect c1{24, 114, kWinW - 48, 124};
+            fill_rect(ren, c1, kPanel);
+            draw_rect(ren, c1, fw_ok || data_ok ? kGreen : kAmber);
+            draw_text(ren, f_big, "Step 1  —  Get the X32 Firmware (Free from Behringer)", 44, 128, kText);
+            draw_text(ren, f_sm, "Click Download, open Downloads -> Firmware, unzip it, then pick X32_Firmware_4.13.update.", 44, 152, kMuted);
+            if (fw_ok) {
+                draw_text(ren, f_bold, "OK  Selected: " + basename_only(cfg.firmware_path), 654, 188, kGreen, 286);
+            } else if (data_ok) {
+                draw_text(ren, f_bold, "OK  Already set up & ready!", 654, 188, kGreen, 286);
+            } else {
+                draw_text(ren, f_sm, "No file picked yet", 654, 189, kAmber, 286);
             }
+
+            // STEP 2 card
+            SDL_Rect c2{24, 252, kWinW - 48, 112};
+            fill_rect(ren, c2, kPanel);
+            draw_rect(ren, c2, kBorder);
+            draw_text(ren, f_big, "Step 2  —  Pick Your Audio (Optional — defaults work great!)", 44, 266, kText);
+            draw_text(ren, f_sm, "Click Speakers or Mic to switch devices. Use - / + to pick which X32 channels your mic goes into.", 44, 288, kMuted);
+            SDL_Rect ch_box{726, 308, 142, 38};
+            fill_rect(ren, ch_box, kCard2);
+            draw_rect(ren, ch_box, kAmber);
+            draw_text(ren, f_bold, format_ch_pair(cfg.audio_in_ch), ch_box.x + 42, ch_box.y + 11, kAmber);
+
+            // STEP 3 card
+            SDL_Rect c3{24, 378, kWinW - 48, 116};
+            fill_rect(ren, c3, kPanel);
+            draw_rect(ren, c3, ready ? kGreen : kBorder);
+            draw_text(ren, f_big, "Step 3  —  Start the X32!", 44, 390, kText);
+            // Tiny checklist pills on the right of Step 3
+            fill_rect(ren, {724, 412, 10, 10}, emu_ok ? kGreen : kRed);
+            draw_text(ren, f_sm, emu_ok ? "Emulator installed" : "Emulator missing (check Advanced)", 742, 409, emu_ok ? kText : kRed);
+            fill_rect(ren, {724, 434, 10, 10}, (fw_ok || data_ok) ? kGreen : kAmber);
+            draw_text(ren, f_sm, (fw_ok || data_ok) ? "Firmware ready" : "Pick firmware in Step 1", 742, 431, (fw_ok || data_ok) ? kText : kAmber);
+            fill_rect(ren, {724, 456, 10, 10}, kGreen);
+            draw_text(ren, f_sm, "First-time setup is automatic!", 742, 453, kMuted);
+
+            for (auto& b : btns_easy) draw_button(b);
+            draw_text(ren, f_ui, tail_fit_text(f_ui, status_msg, kWinW - 56), 28, 514, status_col, kWinW - 56);
         } else {
-            draw_text(ren, f_h2, "HOST AUDIO & INPUT CHANNEL ROUTING", 36, 118, kMuted);
-            draw_text(ren, f_ui, "Route Input To:", 36, 270, kText);
-            SDL_Rect badge{236, 264, 106, 30};
-            fill_rect(ren, badge, kFieldBg);
-            draw_rect(ren, badge, kAmber);
-            draw_text(ren, f_bold, format_ch_pair(cfg.audio_in_ch), badge.x + 20, badge.y + 7, kAmber);
-            draw_text(ren, f_sm, "Host L/R (and WAV input) starts at this X32 channel.", 402, 271, kMuted);
-            draw_text(ren, f_sm, "Use x32panel Routing screen for internal bus/out/AES50 patching.", 36, 496 - 30, kMuted);
-        }
+            SDL_Rect card{24, 108, kWinW - 48, 390};
+            fill_rect(ren, card, kPanel);
+            draw_rect(ren, card, kBorder);
 
-        // Draw fields
-        for (std::size_t i = 0; i < active_fields.size(); ++i) {
-            const auto& f = active_fields[i];
-            int lx = (f.rect.x == 190) ? 36 : (f.rect.x - 108);
-            if (f.check_file) {
-                bool ok = is_file(*f.value);
-                SDL_Color dot = ok ? kGreen : (f.optional ? kMuted : kRed);
-                fill_rect(ren, {lx, f.rect.y + 11, 8, 8}, dot);
-                lx += 14;
+            if (tab == 1) {
+                draw_text(ren, f_h2, "HOST AUDIO & INPUT CHANNEL ROUTING", 36, 118, kMuted);
+                draw_text(ren, f_ui, "Route Input To:", 36, 270, kText);
+                SDL_Rect badge{236, 264, 106, 30};
+                fill_rect(ren, badge, kFieldBg);
+                draw_rect(ren, badge, kAmber);
+                draw_text(ren, f_bold, format_ch_pair(cfg.audio_in_ch), badge.x + 20, badge.y + 7, kAmber);
+                draw_text(ren, f_sm, "Host L/R (and WAV input) starts at this X32 channel.", 402, 271, kMuted);
+                draw_text(ren, f_sm, "Use the X32 console Routing screen for internal bus, output, and AES50 patching.", 36, 468, kMuted);
+            } else {
+                draw_text(ren, f_h2, "EMULATOR EXECUTABLES (ADVANCED)", 36, 120, kMuted);
+                draw_text(ren, f_h2, "FIRMWARE, SD IMAGE & ARM ELF FILES", 36, 262, kAmber);
+                for (auto& t : toggles_tab2) {
+                    SDL_Rect box{t.rect.x, t.rect.y + 3, 18, 18};
+                    fill_rect(ren, box, *t.value ? kAmber : kFieldBg);
+                    draw_rect(ren, box, *t.value ? kAmber : kBorder);
+                    if (*t.value) draw_text(ren, f_bold, "X", box.x + 4, box.y + 1, kAmberText);
+                    draw_text(ren, f_ui, t.label, t.rect.x + 26, t.rect.y + 3, kText);
+                }
             }
-            draw_text(ren, f_ui, f.label, lx, f.rect.y + 7, kText);
-            bool focused = (static_cast<int>(i) == active_field);
-            fill_rect(ren, f.rect, kFieldBg);
-            draw_rect(ren, f.rect, focused ? kAmber : kBorder);
-            std::string shown = tail_fit_text(f_ui, *f.value, f.rect.w - 16);
-            draw_text(ren, f_ui, shown, f.rect.x + 8, f.rect.y + 7, kText, f.rect.w - 16);
+
+            for (std::size_t i = 0; i < active_fields.size(); ++i) {
+                const auto& f = active_fields[i];
+                int lx = (f.rect.x == 190) ? 36 : (f.rect.x - 108);
+                if (f.check_file) {
+                    bool ok = is_file(*f.value);
+                    SDL_Color dot = ok ? kGreen : (f.optional ? kMuted : kRed);
+                    fill_rect(ren, {lx, f.rect.y + 11, 8, 8}, dot);
+                    lx += 14;
+                }
+                draw_text(ren, f_ui, f.label, lx, f.rect.y + 7, kText);
+                bool focused = (static_cast<int>(i) == active_field);
+                fill_rect(ren, f.rect, kFieldBg);
+                draw_rect(ren, f.rect, focused ? kAmber : kBorder);
+                std::string shown = tail_fit_text(f_ui, *f.value, f.rect.w - 16);
+                draw_text(ren, f_ui, shown, f.rect.x + 8, f.rect.y + 7, kText, f.rect.w - 16);
+            }
+
+            for (auto& b : active_btns) draw_button(b);
+            for (auto& b : action_btns) draw_button(b);
+            draw_text(ren, f_sm, tail_fit_text(f_sm, status_msg, kWinW - 554), 524, 526, status_col, kWinW - 554);
         }
 
-        for (auto& b : active_btns) draw_button(b);
-        for (auto& b : action_btns) draw_button(b);
-
-        // Status message right of action buttons
-        draw_text(ren, f_sm, tail_fit_text(f_sm, status_msg, kWinW - 554), 532, 511, status_col, kWinW - 554);
-
-        // Log panel
-        SDL_Rect log_box{24, 552, kWinW - 48, kWinH - 568};
+        // Log box (clean dark console at bottom)
+        SDL_Rect log_box{24, 562, kWinW - 48, kWinH - 578};
         fill_rect(ren, log_box, {10, 13, 17, 255});
         draw_rect(ren, log_box, kBorder);
-        // Split last 9 lines for clean display
         std::vector<std::string> lines;
         std::size_t pos = 0;
         while (pos < log_text.size()) {
@@ -557,8 +692,8 @@ int main(int argc, char** argv) {
             lines.push_back(log_text.substr(pos, nl - pos));
             pos = nl + 1;
         }
-        std::size_t start_line = lines.size() > 9 ? lines.size() - 9 : 0;
-        int ly = log_box.y + 8;
+        std::size_t start_line = lines.size() > 8 ? lines.size() - 8 : 0;
+        int ly = log_box.y + 9;
         for (std::size_t i = start_line; i < lines.size() && ly + 15 < log_box.y + log_box.h; ++i) {
             draw_text(ren, f_sm, lines[i], log_box.x + 10, ly, {184, 196, 214, 255}, log_box.w - 20);
             ly += 16;
@@ -571,6 +706,7 @@ int main(int argc, char** argv) {
     stack.stop();
     SDL_StopTextInput();
     if (f_title) TTF_CloseFont(f_title);
+    if (f_big) TTF_CloseFont(f_big);
     if (f_h2) TTF_CloseFont(f_h2);
     if (f_ui) TTF_CloseFont(f_ui);
     if (f_bold) TTF_CloseFont(f_bold);
