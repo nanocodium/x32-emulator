@@ -34,6 +34,9 @@ class VncClient {
   std::uint64_t frame_count() const {
     return frame_seq_.load(std::memory_order_acquire);
   }
+  void set_count_non_black(bool on) {
+    count_non_black_.store(on, std::memory_order_release);
+  }
 
   void send_pointer_event(std::uint8_t button_mask, std::uint16_t x,
                           std::uint16_t y);
@@ -43,8 +46,9 @@ class VncClient {
   void run_loop();
 
   std::string host_;
-  int port_ = 5900;
+  int port_ = 5932;
   std::atomic<bool> stop_{false};
+  std::atomic<bool> count_non_black_{false};
   std::atomic<std::uint64_t> frame_seq_{0};
   std::thread th_;
 

@@ -27,6 +27,7 @@
 #include "hw/irq.h"
 #include "hw/qdev-properties.h"
 #include "hw/sysbus.h"
+#include "migration/vmstate.h"
 #include "ui/console.h"
 #include "qom/object.h"
 
@@ -96,6 +97,7 @@ struct X32PanelState {
     uint32_t gw_ck_rgb;
     bool gw_ck_enabled;
     bool gw_enabled;
+    uint32_t frame_phase;       /* 0 = emit BOF, 1 = emit EOF */
     bool trace_enabled;
     bool force_full_update;
     DisplaySurface *last_surface;
@@ -104,9 +106,21 @@ struct X32PanelState {
     uint32_t regs[0x1000 / 4];
     uint32_t bg_pal_rgb[256];
     uint32_t gw_pal_rgb[256];
-    uint8_t bg_buf[1024 * 600];
+    uint8_t bg_buf[1024 * 600 * 4];
     uint8_t gw_buf[1024 * 600];
 };
+
+static uint32_t x32_cursor_color_rgb(uint32_t v)
+{
+    /* LCCMR packs R[17:12], G[11:6], B[5:0] (IMX25RM 33.3.7). */
+    uint32_t r = (v >> 12) & 63u;
+    uint32_t g = (v >> 6) & 63u;
+    uint32_t b = v & 63u;
+    r = (r << 2) | (r >> 4);
+    g = (g << 2) | (g >> 4);
+    b = (b << 2) | (b >> 4);
+    return (r << 16) | (g << 8) | b;
+}
 
 static uint32_t x32_panel_palette_rgb(uint32_t v)
 {
@@ -216,6 +230,12 @@ static void x32_panel_write(void *opaque, hwaddr offset, uint64_t value,
         }
         x32_panel_update_irq(s);
         break;
+    case LCPR:
+    case LCWHB:
+    case LCCMR:
+    case LPCR:
+        s->force_full_update = true;
+        break;
     case LIER:
         x32_panel_update_irq(s);
         break;
@@ -290,9 +310,12 @@ static void x32_panel_refresh(X32PanelState *s)
 
     const uint32_t w = s->width;
     const uint32_t h = s->height;
-    const bool bulk_bg = (s->stride >= w && s->stride <= 1024 &&
+    const uint32_t bpix = (s->regs[LPCR / 4] >> 25) & 7u;
+    const uint32_t src_bpp_bytes = (bpix == 5u) ? 2u : ((bpix == 6u || bpix == 7u) ? 4u : 1u);
+    const uint32_t min_stride = w * src_bpp_bytes;
+    const bool bulk_bg = (s->stride >= min_stride && s->stride <= 4096u &&
                           (size_t)h * s->stride <= sizeof(s->bg_buf));
-    const uint32_t bg_row_stride = bulk_bg ? s->stride : 1024;
+    const uint32_t bg_row_stride = bulk_bg ? s->stride : (1024u * src_bpp_bytes);
     if (bulk_bg) {
         address_space_read(&address_space_memory, s->fb_base,
                            MEMTXATTRS_UNSPECIFIED, s->bg_buf,
@@ -302,7 +325,7 @@ static void x32_panel_refresh(X32PanelState *s)
             address_space_read(&address_space_memory,
                                s->fb_base + (uint64_t)y * s->stride,
                                MEMTXATTRS_UNSPECIFIED,
-                               s->bg_buf + (size_t)y * 1024, w);
+                               s->bg_buf + (size_t)y * bg_row_stride, min_stride);
         }
     }
 
@@ -340,6 +363,22 @@ static void x32_panel_refresh(X32PanelState *s)
     const uint32_t gw_x0 = s->gw_x;
     const uint32_t gw_x1 = MIN(w, s->gw_x + gw_w);
 
+    /* Hardware cursor plane (LCPR / LCWHB / LCCMR, IMX25RM 33.3.5-7). */
+    const uint32_t lcpr = s->regs[LCPR / 4];
+    const uint32_t lcwhb = s->regs[LCWHB / 4];
+    const uint32_t cur_cc = (lcpr >> 30) & 3u;
+    const uint32_t cur_x0 = (lcpr >> 16) & 0x3ffu;
+    const uint32_t cur_y0 = lcpr & 0x3ffu;
+    const uint32_t cur_w = (lcwhb >> 24) & 0x1fu;
+    const uint32_t cur_h = (lcwhb >> 16) & 0x1fu;
+    const uint32_t cur_bd = lcwhb & 0xffu;
+    const bool cur_blink_on = !((lcwhb & (1u << 31)) && cur_bd > 0 &&
+                                ((s->frames / cur_bd) & 1u));
+    const bool cur_on = (cur_cc != 0) && cur_w > 0 && cur_h > 0 && cur_blink_on;
+    const uint32_t cur_x1 = MIN(w, cur_x0 + cur_w);
+    const uint32_t cur_y1 = MIN(h, cur_y0 + cur_h);
+    const uint32_t cur_rgb = x32_cursor_color_rgb(s->regs[LCCMR / 4]);
+
     for (y = 0; y < h; y++) {
         uint8_t *dst = (uint8_t *)surface_data(surface) + y * surface_stride(surface);
         const uint8_t *line = s->bg_buf + (size_t)y * bg_row_stride;
@@ -347,10 +386,25 @@ static void x32_panel_refresh(X32PanelState *s)
         const uint8_t *gwline = in_gw
             ? (s->gw_buf + (size_t)(y - gw_y0) * gw_row_stride)
             : NULL;
+        const bool in_cur = cur_on && y >= cur_y0 && y < cur_y1 && cur_x1 > cur_x0;
 
         if (bpp == 32) {
-            for (uint32_t x = 0; x < w; x++) {
-                row32[x] = 0xff000000u | s->bg_pal_rgb[line[x]];
+            if (bpix == 5u) {
+                for (uint32_t x = 0; x < w; x++) {
+                    uint16_t p = lduw_le_p(line + x * 2u);
+                    uint32_t r = ((p >> 11) & 0x1fu); r = (r << 3) | (r >> 2);
+                    uint32_t g = ((p >> 5) & 0x3fu);  g = (g << 2) | (g >> 4);
+                    uint32_t b = (p & 0x1fu);         b = (b << 3) | (b >> 2);
+                    row32[x] = 0xff000000u | (r << 16) | (g << 8) | b;
+                }
+            } else if (bpix == 6u || bpix == 7u) {
+                for (uint32_t x = 0; x < w; x++) {
+                    row32[x] = 0xff000000u | (ldl_le_p(line + x * 4u) & 0xffffffu);
+                }
+            } else {
+                for (uint32_t x = 0; x < w; x++) {
+                    row32[x] = 0xff000000u | s->bg_pal_rgb[line[x]];
+                }
             }
             if (in_gw) {
                 for (uint32_t x = gw_x0; x < gw_x1; x++) {
@@ -361,6 +415,15 @@ static void x32_panel_refresh(X32PanelState *s)
                     }
                 }
             }
+            if (in_cur) {
+                for (uint32_t x = cur_x0; x < cur_x1; x++) {
+                    uint32_t bg = row32[x] & 0xffffffu;
+                    uint32_t px = (cur_cc == 1u) ? cur_rgb
+                                : (cur_cc == 2u) ? (~bg & 0xffffffu)
+                                : ((bg ^ cur_rgb) & 0xffffffu);
+                    row32[x] = 0xff000000u | px;
+                }
+            }
             if (force || memcmp(dst, row32, row_bytes) != 0) {
                 memcpy(dst, row32, row_bytes);
                 if ((int)y < dirty_y0) {
@@ -369,22 +432,55 @@ static void x32_panel_refresh(X32PanelState *s)
                 dirty_y1 = (int)y;
             }
         } else {
-            for (uint32_t x = 0; x < w; x++) {
-                uint32_t rgb = s->bg_pal_rgb[line[x]];
-                row16[x] = ((rgb >> 8) & 0xf800) |
-                           ((rgb >> 5) & 0x07e0) |
-                           ((rgb >> 3) & 0x001f);
+            uint32_t bg_rgb_row[1024];
+            if (bpix == 5u) {
+                for (uint32_t x = 0; x < w; x++) {
+                    uint16_t p = lduw_le_p(line + x * 2u);
+                    uint32_t r = ((p >> 11) & 0x1fu); r = (r << 3) | (r >> 2);
+                    uint32_t g = ((p >> 5) & 0x3fu);  g = (g << 2) | (g >> 4);
+                    uint32_t b = (p & 0x1fu);         b = (b << 3) | (b >> 2);
+                    bg_rgb_row[x] = (r << 16) | (g << 8) | b;
+                    row16[x] = p;
+                }
+            } else if (bpix == 6u || bpix == 7u) {
+                for (uint32_t x = 0; x < w; x++) {
+                    uint32_t rgb = ldl_le_p(line + x * 4u) & 0xffffffu;
+                    bg_rgb_row[x] = rgb;
+                    row16[x] = ((rgb >> 8) & 0xf800) |
+                               ((rgb >> 5) & 0x07e0) |
+                               ((rgb >> 3) & 0x001f);
+                }
+            } else {
+                for (uint32_t x = 0; x < w; x++) {
+                    uint32_t rgb = s->bg_pal_rgb[line[x]];
+                    bg_rgb_row[x] = rgb;
+                    row16[x] = ((rgb >> 8) & 0xf800) |
+                               ((rgb >> 5) & 0x07e0) |
+                               ((rgb >> 3) & 0x001f);
+                }
             }
             if (in_gw) {
                 for (uint32_t x = gw_x0; x < gw_x1; x++) {
                     uint8_t gi = gwline[x - gw_x0];
                     if (!ck_en || ((s->regs[GW_PALETTE / 4 + gi] & 0x3ffffu) != ck_rgb)) {
-                        uint32_t rgb = x32_panel_blend(s, s->bg_pal_rgb[line[x]],
+                        uint32_t rgb = x32_panel_blend(s, bg_rgb_row[x],
                                                        s->gw_pal_rgb[gi]);
+                        bg_rgb_row[x] = rgb;
                         row16[x] = ((rgb >> 8) & 0xf800) |
                                    ((rgb >> 5) & 0x07e0) |
                                    ((rgb >> 3) & 0x001f);
                     }
+                }
+            }
+            if (in_cur) {
+                for (uint32_t x = cur_x0; x < cur_x1; x++) {
+                    uint32_t bg = bg_rgb_row[x];
+                    uint32_t rgb = (cur_cc == 1u) ? cur_rgb
+                                 : (cur_cc == 2u) ? (~bg & 0xffffffu)
+                                 : ((bg ^ cur_rgb) & 0xffffffu);
+                    row16[x] = ((rgb >> 8) & 0xf800) |
+                               ((rgb >> 5) & 0x07e0) |
+                               ((rgb >> 3) & 0x001f);
                 }
             }
             if (force || memcmp(dst, row16, row_bytes) != 0) {
@@ -402,30 +498,34 @@ static void x32_panel_refresh(X32PanelState *s)
     }
 }
 
-/* One modelled frame: assert BOF/EOF (and graphic-window equivalents),
- * then scan out the plane.  IRQ stays asserted until LISR is read. */
+/* Split BOF/EOF frame timing (exact 60.00 Hz = 16,666,667 ns period):
+ * phase 0 asserts BOF (+GW_BOF), phase 1 asserts EOF (+GW_EOF) 1 ms later.
+ * IRQ stays asserted until LISR is read. */
 static void x32_panel_frame(void *opaque)
 {
     X32PanelState *s = X32_PANEL(opaque);
-    uint32_t bits = LCDC_BOF | LCDC_EOF;
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    uint32_t bits;
 
-    s->frames++;
-    if (s->gw_enabled) {
-        bits |= LCDC_GW_BOF | LCDC_GW_EOF;
+    if (s->frame_phase == 0) {
+        bits = LCDC_BOF | (s->gw_enabled ? LCDC_GW_BOF : 0u);
+        s->frame_phase = 1;
+        x32_panel_set_status(s, bits);
+        timer_mod(s->frame_timer, now + 1000000LL);
+    } else {
+        s->frames++;
+        bits = LCDC_EOF | (s->gw_enabled ? LCDC_GW_EOF : 0u);
+        s->frame_phase = 0;
+        x32_panel_set_status(s, bits);
+        timer_mod(s->frame_timer, now + 15666667LL);
     }
-    x32_panel_set_status(s, bits);
-    /* Scanout runs from x32_panel_update() (gfx_update) so idle/headless
-     * guests don't spend BQL time converting 384k pixels 60 times a second. */
 
     if (s->trace_enabled) {
         qemu_log_mask(LOG_GUEST_ERROR,
-                      "X32LCDC frame %" PRIu64 " LISR=%08x LIER=%08x irq=%d\n",
-                      s->frames, s->regs[LISR / 4], s->regs[LIER / 4],
+                      "X32LCDC frame %" PRIu64 " phase=%u LISR=%08x LIER=%08x irq=%d\n",
+                      s->frames, s->frame_phase, s->regs[LISR / 4], s->regs[LIER / 4],
                       x32_panel_irq_level(s));
     }
-
-    timer_mod(s->frame_timer,
-              qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 1000 / X32_PANEL_FRAME_HZ);
 }
 
 static void x32_panel_update(void *opaque)
@@ -462,9 +562,9 @@ static void x32_panel_realize(DeviceState *dev, Error **errp)
     s->con = graphic_console_init(dev, 0, &x32_panel_ops, s);
     qemu_console_resize(s->con, s->width, s->height);
 
-    s->frame_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, x32_panel_frame, s);
+    s->frame_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, x32_panel_frame, s);
     timer_mod(s->frame_timer,
-              qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 1000 / X32_PANEL_FRAME_HZ);
+              qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 16666667LL);
 }
 
 static const Property x32_panel_properties[] = {
@@ -474,11 +574,65 @@ static const Property x32_panel_properties[] = {
     DEFINE_PROP_UINT32("stride", X32PanelState, stride, 1024),
 };
 
+static const VMStateDescription vmstate_x32_panel = {
+    .name = TYPE_X32_PANEL,
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(fb_base, X32PanelState),
+        VMSTATE_UINT32(width, X32PanelState),
+        VMSTATE_UINT32(height, X32PanelState),
+        VMSTATE_UINT32(stride, X32PanelState),
+        VMSTATE_UINT64(frames, X32PanelState),
+        VMSTATE_UINT32(gw_base, X32PanelState),
+        VMSTATE_UINT32(gw_width, X32PanelState),
+        VMSTATE_UINT32(gw_height, X32PanelState),
+        VMSTATE_UINT32(gw_stride, X32PanelState),
+        VMSTATE_UINT32(gw_x, X32PanelState),
+        VMSTATE_UINT32(gw_y, X32PanelState),
+        VMSTATE_UINT32(gw_alpha, X32PanelState),
+        VMSTATE_UINT32(gw_ck_rgb, X32PanelState),
+        VMSTATE_BOOL(gw_ck_enabled, X32PanelState),
+        VMSTATE_BOOL(gw_enabled, X32PanelState),
+        VMSTATE_UINT32(frame_phase, X32PanelState),
+        VMSTATE_UINT32_ARRAY(regs, X32PanelState, 0x1000 / 4),
+        VMSTATE_UINT32_ARRAY(bg_pal_rgb, X32PanelState, 256),
+        VMSTATE_UINT32_ARRAY(gw_pal_rgb, X32PanelState, 256),
+        VMSTATE_TIMER_PTR(frame_timer, X32PanelState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
+static void x32_panel_reset(DeviceState *dev)
+{
+    X32PanelState *s = X32_PANEL(dev);
+    memset(s->regs, 0, sizeof(s->regs));
+    memset(s->bg_pal_rgb, 0, sizeof(s->bg_pal_rgb));
+    memset(s->gw_pal_rgb, 0, sizeof(s->gw_pal_rgb));
+    s->gw_base = 0;
+    s->gw_width = 0;
+    s->gw_height = 0;
+    s->gw_stride = 0;
+    s->gw_x = 0;
+    s->gw_y = 0;
+    s->gw_alpha = 0;
+    s->gw_ck_rgb = 0;
+    s->gw_ck_enabled = false;
+    s->gw_enabled = false;
+    s->frame_phase = 0;
+    s->frames = 0;
+    s->last_surface = NULL;
+    s->force_full_update = true;
+    qemu_set_irq(s->irq, 0);
+}
+
 static void x32_panel_class_init(ObjectClass *klass, void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
 
     dc->realize = x32_panel_realize;
+    dc->vmsd = &vmstate_x32_panel;
+    device_class_set_legacy_reset(dc, x32_panel_reset);
     device_class_set_props(dc, x32_panel_properties);
     dc->desc = "X32 i.MX25 LCDC / panel model";
 }

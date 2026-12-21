@@ -83,7 +83,7 @@ def main():
 
         # 1. frame timing / status evidence
         log = qlog.read_text(errors="replace")
-        frames = re.findall(r"X32LCDC frame (\d+) LISR=([0-9a-f]+) "
+        frames = re.findall(r"X32LCDC frame (\d+) (?:phase=\d+ )?LISR=([0-9a-f]+) "
                             r"LIER=([0-9a-f]+) irq=(\d)", log)
         print(f"modelled frames: {len(frames)} in ~{SECS}s "
               f"({len(frames)/SECS:.1f} Hz target 60)", flush=True)

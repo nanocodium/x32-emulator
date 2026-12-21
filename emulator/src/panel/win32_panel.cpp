@@ -55,7 +55,7 @@ bool point_in_rect(int x, int y, const RectI& r) {
 struct CliOptions {
   std::string surface_sock = "tcp:127.0.0.1:4592";
   std::string vnc_host = "127.0.0.1";
-  int vnc_port = 5900;
+  int vnc_port = 5932;
   bool self_test = false;
   double timeout_sec = 20.0;
   std::string title = "Behringer X32 Console";
@@ -109,6 +109,7 @@ bool parse_args(int argc, char** argv, CliOptions& opts) {
 int run_self_test(const CliOptions& opts) {
   x32::SurfaceClient surf(opts.surface_sock);
   x32::VncClient vnc(opts.vnc_host, opts.vnc_port);
+  vnc.set_count_non_black(true);
   surf.start();
   vnc.start();
 
@@ -312,51 +313,46 @@ class GdiCanvas {
   HDC dc() const { return dc_; }
 
   void fill_rect(const RectI& r, ColorRGB c) {
-    HBRUSH br = CreateSolidBrush(to_cref(c));
     RECT wr{r.x, r.y, r.x + r.w, r.y + r.h};
-    FillRect(dc_, &wr, br);
-    DeleteObject(br);
+    SetDCBrushColor(dc_, to_cref(c));
+    FillRect(dc_, &wr, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
   }
 
   void draw_rect(const RectI& r, ColorRGB c) {
-    HPEN pen = CreatePen(PS_SOLID, 1, to_cref(c));
-    HGDIOBJ old_p = SelectObject(dc_, pen);
+    HGDIOBJ old_p = SelectObject(dc_, GetStockObject(DC_PEN));
     HGDIOBJ old_b = SelectObject(dc_, GetStockObject(NULL_BRUSH));
+    SetDCPenColor(dc_, to_cref(c));
     Rectangle(dc_, r.x, r.y, r.x + r.w, r.y + r.h);
     SelectObject(dc_, old_b);
     SelectObject(dc_, old_p);
-    DeleteObject(pen);
   }
 
   void draw_line(int x0, int y0, int x1, int y1, ColorRGB c) {
-    HPEN pen = CreatePen(PS_SOLID, 1, to_cref(c));
-    HGDIOBJ old_p = SelectObject(dc_, pen);
+    HGDIOBJ old_p = SelectObject(dc_, GetStockObject(DC_PEN));
+    SetDCPenColor(dc_, to_cref(c));
     MoveToEx(dc_, x0, y0, nullptr);
     LineTo(dc_, x1, y1);
     SelectObject(dc_, old_p);
-    DeleteObject(pen);
   }
 
   void fill_circle(int cx, int cy, int r, ColorRGB c) {
-    HBRUSH br = CreateSolidBrush(to_cref(c));
-    HPEN pen = CreatePen(PS_SOLID, 1, to_cref(c));
-    HGDIOBJ old_b = SelectObject(dc_, br);
-    HGDIOBJ old_p = SelectObject(dc_, pen);
+    COLORREF cr = to_cref(c);
+    HGDIOBJ old_b = SelectObject(dc_, GetStockObject(DC_BRUSH));
+    HGDIOBJ old_p = SelectObject(dc_, GetStockObject(DC_PEN));
+    SetDCBrushColor(dc_, cr);
+    SetDCPenColor(dc_, cr);
     Ellipse(dc_, cx - r, cy - r, cx + r + 1, cy + r + 1);
     SelectObject(dc_, old_p);
     SelectObject(dc_, old_b);
-    DeleteObject(pen);
-    DeleteObject(br);
   }
 
   void draw_circle(int cx, int cy, int r, ColorRGB c) {
-    HPEN pen = CreatePen(PS_SOLID, 1, to_cref(c));
     HGDIOBJ old_b = SelectObject(dc_, GetStockObject(NULL_BRUSH));
-    HGDIOBJ old_p = SelectObject(dc_, pen);
+    HGDIOBJ old_p = SelectObject(dc_, GetStockObject(DC_PEN));
+    SetDCPenColor(dc_, to_cref(c));
     Ellipse(dc_, cx - r, cy - r, cx + r + 1, cy + r + 1);
     SelectObject(dc_, old_p);
     SelectObject(dc_, old_b);
-    DeleteObject(pen);
   }
 
   void draw_text(const std::string& text, int x, int y, ColorRGB c, int font_kind,
@@ -440,6 +436,8 @@ struct PanelApp {
   int mouse_x = -1;
   int mouse_y = -1;
   bool vnc_mouse_down = false;
+  std::uint8_t vnc_btn_mask = 0;
+  int wheel_accum = 0;
   int last_send_bank_base = -1;
 
   std::string status_text = "BEHRINGER X32  |  Connecting...";
@@ -1071,13 +1069,48 @@ struct PanelApp {
     canvas.draw_text("-60", 1604, 520, {155, 162, 175}, 0);
   }
 
+  void get_fit_rect(int cw, int ch, RECT& out) const {
+    const double sx = static_cast<double>(cw) / kWinW;
+    const double sy = static_cast<double>(ch) / kWinH;
+    const double s = std::min(sx, sy);
+    const int dw = std::max(1, static_cast<int>(std::round(kWinW * s)));
+    const int dh = std::max(1, static_cast<int>(std::round(kWinH * s)));
+    out.left = (cw - dw) / 2;
+    out.top = (ch - dh) / 2;
+    out.right = out.left + dw;
+    out.bottom = out.top + dh;
+  }
+
   void to_logical(LPARAM lp, int& mx, int& my) const {
     RECT rc{};
     GetClientRect(hwnd, &rc);
     const int cw = std::max(1, static_cast<int>(rc.right - rc.left));
     const int ch = std::max(1, static_cast<int>(rc.bottom - rc.top));
-    mx = (GET_X_LPARAM(lp) * kWinW) / cw;
-    my = (GET_Y_LPARAM(lp) * kWinH) / ch;
+    RECT fit{};
+    get_fit_rect(cw, ch, fit);
+    const int fw = std::max(1, static_cast<int>(fit.right - fit.left));
+    const int fh = std::max(1, static_cast<int>(fit.bottom - fit.top));
+    mx = ((GET_X_LPARAM(lp) - fit.left) * kWinW) / fw;
+    my = ((GET_Y_LPARAM(lp) - fit.top) * kWinH) / fh;
+  }
+
+  void release_all_active() {
+    if (vnc_mouse_down) {
+      vnc_mouse_down = false;
+      vnc_btn_mask = 0;
+      vnc->send_pointer_event(0, 0, 0);
+    }
+    if (active_btn >= 0) {
+      buttons[active_btn].pressed = false;
+      surf->send_button(buttons[active_btn].board_id,
+                        buttons[active_btn].code, false);
+      active_btn = -1;
+    }
+    if (active_fader >= 0) {
+      surf->send_fader_touch(faders[active_fader].strip_idx, false);
+      active_fader = -1;
+    }
+    active_enc = -1;
   }
 
   static std::uint32_t vk_to_x11_keysym(WPARAM vk) {
@@ -1124,12 +1157,24 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       if (cw == kWinW && ch == kWinH) {
         BitBlt(hdc, 0, 0, kWinW, kWinH, app->canvas.dc(), 0, 0, SRCCOPY);
       } else {
+        RECT fit{};
+        app->get_fit_rect(cw, ch, fit);
+        HBRUSH bg = CreateSolidBrush(RGB(17, 19, 23));
+        RECT full{0, 0, cw, ch};
+        FillRect(hdc, &full, bg);
+        DeleteObject(bg);
         SetStretchBltMode(hdc, HALFTONE);
-        StretchBlt(hdc, 0, 0, cw, ch, app->canvas.dc(), 0, 0, kWinW, kWinH, SRCCOPY);
+        StretchBlt(hdc, fit.left, fit.top, fit.right - fit.left,
+                   fit.bottom - fit.top, app->canvas.dc(), 0, 0, kWinW, kWinH,
+                   SRCCOPY);
       }
       EndPaint(hwnd, &ps);
       return 0;
     }
+    case WM_CAPTURECHANGED:
+    case WM_KILLFOCUS:
+      app->release_all_active();
+      return 0;
     case WM_LBUTTONDOWN:
     case WM_RBUTTONDOWN:
     case WM_LBUTTONDBLCLK: {
@@ -1143,9 +1188,9 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
       if (point_in_rect(mx, my, app->vnc_rect)) {
         app->vnc_mouse_down = true;
-        std::uint8_t mask = right_btn ? 4 : 1;
+        app->vnc_btn_mask |= right_btn ? 4u : 1u;
         app->vnc->send_pointer_event(
-            mask, static_cast<std::uint16_t>(mx - app->vnc_rect.x),
+            app->vnc_btn_mask, static_cast<std::uint16_t>(mx - app->vnc_rect.x),
             static_cast<std::uint16_t>(my - app->vnc_rect.y));
         return 0;
       }
@@ -1209,17 +1254,22 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_LBUTTONUP:
     case WM_RBUTTONUP: {
-      ReleaseCapture();
       int mx = 0, my = 0;
       app->to_logical(lp, mx, my);
       app->mouse_x = mx;
       app->mouse_y = my;
       if (app->vnc_mouse_down) {
-        app->vnc_mouse_down = false;
+        app->vnc_btn_mask &= static_cast<std::uint8_t>(
+            ~((msg == WM_RBUTTONUP) ? 4u : 1u));
+        if (app->vnc_btn_mask == 0) app->vnc_mouse_down = false;
         int vx = std::max(0, std::min(799, mx - app->vnc_rect.x));
         int vy = std::max(0, std::min(479, my - app->vnc_rect.y));
-        app->vnc->send_pointer_event(0, static_cast<std::uint16_t>(vx),
+        app->vnc->send_pointer_event(app->vnc_btn_mask,
+                                     static_cast<std::uint16_t>(vx),
                                      static_cast<std::uint16_t>(vy));
+      }
+      if (msg == WM_LBUTTONUP || app->vnc_btn_mask == 0) {
+        ReleaseCapture();
       }
       if (app->active_btn >= 0) {
         app->buttons[app->active_btn].pressed = false;
@@ -1256,7 +1306,8 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       if (app->vnc_mouse_down) {
         int vx = std::max(0, std::min(799, mx - app->vnc_rect.x));
         int vy = std::max(0, std::min(479, my - app->vnc_rect.y));
-        app->vnc->send_pointer_event(1, static_cast<std::uint16_t>(vx),
+        app->vnc->send_pointer_event(app->vnc_btn_mask,
+                                     static_cast<std::uint16_t>(vx),
                                      static_cast<std::uint16_t>(vy));
       } else if (app->active_fader >= 0) {
         app->update_fader_from_y(app->active_fader, my, false);
@@ -1284,15 +1335,36 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       app->to_logical(MAKELPARAM(pt.x, pt.y), mx, my);
       app->mouse_x = mx;
       app->mouse_y = my;
-      int delta = GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+      app->wheel_accum += GET_WHEEL_DELTA_WPARAM(wp);
+      int delta = app->wheel_accum / WHEEL_DELTA;
+      app->wheel_accum -= delta * WHEEL_DELTA;
       if (delta != 0) {
+        bool handled = false;
+        const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
         for (auto& e : app->encoders) {
           if (point_in_rect(mx, my, e.rect)) {
-            const int d = std::max(-4, std::min(4, delta));
+            const int d = std::max(-4, std::min(4, delta * (shift ? 1 : 2)));
             e.angle += static_cast<float>(d) * 0.25f;
             app->surf->send_encoder(e.board_id, e.enc_subcmd,
                                     static_cast<std::int8_t>(d));
+            handled = true;
             break;
+          }
+        }
+        if (!handled) {
+          for (std::size_t i = 0; i < app->faders.size(); ++i) {
+            if (point_in_rect(mx, my, app->faders[i].rect)) {
+              const int step = shift ? 32 : 128;
+              int next = static_cast<int>(app->faders[i].adc12) + delta * step;
+              app->faders[i].adc12 = static_cast<std::uint16_t>(
+                  std::max(0, std::min(4095, next)));
+              app->fader_hold_until[i] =
+                  std::chrono::steady_clock::now() + std::chrono::milliseconds(120);
+              app->surf->send_fader_touch(app->faders[i].strip_idx, true);
+              app->surf->send_fader(app->faders[i].strip_idx, app->faders[i].adc12);
+              app->surf->send_fader_touch(app->faders[i].strip_idx, false);
+              break;
+            }
           }
         }
       }

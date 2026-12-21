@@ -529,7 +529,10 @@ struct CoreAudioOut {
                 stop();
                 return false;
             }
-            callback(this, queue, bufs[i]);
+            // Prime with silence so AudioQueueStart doesn't log startup underruns.
+            std::memset(bufs[i]->mAudioData, 0, bytes);
+            bufs[i]->mAudioDataByteSize = bytes;
+            AudioQueueEnqueueBuffer(queue, bufs[i], 0, nullptr);
         }
         if (AudioQueueStart(queue, nullptr) != noErr) {
             stop();
@@ -1566,7 +1569,7 @@ public:
 
             if (run_fx) {
                 if (ack_seq_.load(std::memory_order_acquire) < seq) {
-                    for (int spin = 0; spin < 4000; ++spin) {
+                    for (int spin = 0; spin < 256; ++spin) {
                         x32_cpu_pause();
                         if (ack_seq_.load(std::memory_order_acquire) >= seq) break;
                     }

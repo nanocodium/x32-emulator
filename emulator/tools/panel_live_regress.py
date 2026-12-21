@@ -122,7 +122,7 @@ def main():
              "-monitor", f"tcp:127.0.0.1:{MON_PORT},server,nowait",
              "-serial", "file:" + str(serial),
              "-nic", f"user,hostfwd=udp::{OSC_PORT}-:10023",
-             "-drive", f"if=sd,index=0,format=raw,file={SD}",
+             "-drive", f"if=sd,index=0,format=raw,file={SD}", "-snapshot",
              "-d", "guest_errors,unimp", "-D", str(qlog), "-no-reboot"],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
@@ -138,7 +138,14 @@ def main():
         if not booted:
             raise RuntimeError(f"QEMU failed to boot within {BOOT_SECS}s")
 
-        # Launch x32panel --self-test now so it connects before we push fresh OSC state.
+        # Seed fresh OSC state BEFORE launching x32panel so concurrent OSC
+        # writes cannot race with x32panel --self-test's fader/mute injection.
+        osc_rw("/ch/01/mix/on", 1)
+        osc_rw("/ch/01/mix/fader", 0.75)
+        osc_rw("/ch/01/config/name", "KICK")
+        osc_rw("/ch/01/config/color", 3)
+        time.sleep(0.3)
+
         panel = subprocess.Popen(
             [X32PANEL, "--self-test",
              "--surface", str(surf_sock),
@@ -146,15 +153,6 @@ def main():
              "--timeout", "35"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
-        time.sleep(1.2)
-
-        # Trigger fresh 'F', 'L', and 'D' UART2 frames while self-test is listening.
-        osc_rw("/ch/01/mix/on", 1)
-        osc_rw("/ch/01/mix/fader", 0.25)
-        time.sleep(0.25)
-        osc_rw("/ch/01/mix/fader", 0.75)
-        osc_rw("/ch/01/config/name", "KICK")
-        osc_rw("/ch/01/config/color", 3)
 
         out, err = panel.communicate(timeout=40)
         rc = panel.returncode

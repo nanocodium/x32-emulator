@@ -280,6 +280,51 @@ NSColor* scribble_fg_color(std::uint8_t color) {
     CGContextDrawImage(drawCtx, NSRectToCGRect(b), _cachedImg);
   }
 }
+
+- (BOOL)acceptsFirstResponder { return YES; }
+
+- (void)sendMouse:(NSEvent*)event mask:(std::uint8_t)mask {
+  if (!self.vncClient) return;
+  NSPoint pt = [self convertPoint:[event locationInWindow] fromView:nil];
+  NSRect b = [self bounds];
+  if (b.size.width <= 0 || b.size.height <= 0) return;
+  int vx = static_cast<int>(std::lround((pt.x / b.size.width) * 800.0));
+  int vy = static_cast<int>(std::lround(((b.size.height - pt.y) / b.size.height) * 480.0));
+  vx = std::max(0, std::min(799, vx));
+  vy = std::max(0, std::min(479, vy));
+  self.vncClient->send_pointer_event(mask, static_cast<std::uint16_t>(vx),
+                                     static_cast<std::uint16_t>(vy));
+}
+
+- (void)mouseDown:(NSEvent*)event { [[self window] makeFirstResponder:self]; [self sendMouse:event mask:1]; }
+- (void)mouseDragged:(NSEvent*)event { [self sendMouse:event mask:1]; }
+- (void)mouseUp:(NSEvent*)event { [self sendMouse:event mask:0]; }
+- (void)rightMouseDown:(NSEvent*)event { [[self window] makeFirstResponder:self]; [self sendMouse:event mask:4]; }
+- (void)rightMouseDragged:(NSEvent*)event { [self sendMouse:event mask:4]; }
+- (void)rightMouseUp:(NSEvent*)event { [self sendMouse:event mask:0]; }
+
+- (void)keyDown:(NSEvent*)event {
+  if (!self.vncClient) return;
+  NSString* chars = [event characters];
+  if ([chars length] > 0) {
+    unichar ch = [chars characterAtIndex:0];
+    std::uint32_t sym = 0;
+    if (ch == '\r' || ch == '\n') sym = 0xFF0D;
+    else if (ch == 0x7F || ch == NSBackspaceCharacter) sym = 0xFF08;
+    else if (ch == '\t') sym = 0xFF09;
+    else if (ch == 0x1B) sym = 0xFF1B;
+    else if (ch == NSLeftArrowFunctionKey) sym = 0xFF51;
+    else if (ch == NSUpArrowFunctionKey) sym = 0xFF52;
+    else if (ch == NSRightArrowFunctionKey) sym = 0xFF53;
+    else if (ch == NSDownArrowFunctionKey) sym = 0xFF54;
+    else if (ch == NSDeleteFunctionKey) sym = 0xFFFF;
+    else if (ch >= 0x20 && ch <= 0x7E) sym = static_cast<std::uint32_t>(ch);
+    if (sym) {
+      self.vncClient->send_key_event(true, sym);
+      self.vncClient->send_key_event(false, sym);
+    }
+  }
+}
 @end
 
 @interface X32LedButton : NSView
@@ -472,8 +517,21 @@ NSColor* scribble_fg_color(std::uint8_t color) {
   [self setNeedsDisplay:YES];
 }
 
+- (BOOL)isDragging { return _dragging; }
+
 - (void)mouseDown:(NSEvent*)event {
+  if ([event clickCount] == 2) {
+    self.adcValue = 3072; // 0 dB unity
+    if (self.surfClient) {
+      self.surfClient->send_fader_touch(self.stripIndex, true);
+      self.surfClient->send_fader(self.stripIndex, self.adcValue);
+      self.surfClient->send_fader_touch(self.stripIndex, false);
+    }
+    [self setNeedsDisplay:YES];
+    return;
+  }
   _dragging = true;
+  if (self.surfClient) self.surfClient->send_fader_touch(self.stripIndex, true);
   [self updateFromEvent:event];
 }
 
@@ -483,7 +541,24 @@ NSColor* scribble_fg_color(std::uint8_t color) {
 
 - (void)mouseUp:(NSEvent*)event {
   (void)event;
+  if (_dragging && self.surfClient) {
+    self.surfClient->send_fader_touch(self.stripIndex, false);
+  }
   _dragging = false;
+}
+
+- (void)scrollWheel:(NSEvent*)event {
+  CGFloat dy = [event scrollingDeltaY];
+  if (dy == 0) return;
+  int step = ([event modifierFlags] & NSEventModifierFlagShift) ? 32 : 128;
+  int next = static_cast<int>(self.adcValue) + (dy > 0 ? step : -step);
+  self.adcValue = static_cast<std::uint16_t>(std::max(0, std::min(4095, next)));
+  if (self.surfClient) {
+    self.surfClient->send_fader_touch(self.stripIndex, true);
+    self.surfClient->send_fader(self.stripIndex, self.adcValue);
+    self.surfClient->send_fader_touch(self.stripIndex, false);
+  }
+  [self setNeedsDisplay:YES];
 }
 @end
 
@@ -611,7 +686,7 @@ NSColor* scribble_fg_color(std::uint8_t color) {
   self.window = [[NSWindow alloc]
       initWithContentRect:frame
                 styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
-                           NSWindowStyleMaskMiniaturizable)
+                           NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
                   backing:NSBackingStoreBuffered
                     defer:NO];
   self.window.title = self.windowTitle;
@@ -837,15 +912,15 @@ NSColor* scribble_fg_color(std::uint8_t color) {
       sv.meterBar.meterBits = ss.strip_meter[s];
       [sv.meterBar setNeedsDisplay:YES];
     }
-    if (sv.fader.adcValue != ss.fader[s]) {
+    if (![sv.fader isDragging] && sv.fader.adcValue != ss.fader[s]) {
       sv.fader.adcValue = ss.fader[s];
       [sv.fader setNeedsDisplay:YES];
     }
-    NSString* top = [NSString stringWithUTF8String:ss.scribble[s].top_text.c_str()];
-    NSString* name = [NSString stringWithUTF8String:ss.scribble[s].name_text.c_str()];
+    NSString* top = [NSString stringWithUTF8String:ss.scribble[s].top_text.c_str()] ?: @"";
+    NSString* name = [NSString stringWithUTF8String:ss.scribble[s].name_text.c_str()] ?: @"";
     if (sv.scribble.colorCode != ss.scribble[s].color ||
-        ![sv.scribble.topText isEqualToString:top] ||
-        ![sv.scribble.nameText isEqualToString:name]) {
+        ![(sv.scribble.topText ?: @"") isEqualToString:top] ||
+        ![(sv.scribble.nameText ?: @"") isEqualToString:name]) {
       sv.scribble.colorCode = ss.scribble[s].color;
       sv.scribble.topText = top;
       sv.scribble.nameText = name;

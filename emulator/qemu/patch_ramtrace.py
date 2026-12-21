@@ -7,9 +7,15 @@ Q = pathlib.Path(os.environ.get("QEMU_DIR", "/root/qemu"))
 p = Q / "system/physmem.c"
 t = p.read_text()
 needle = "        memmove(ram_ptr, buf, *l);\n        invalidate_and_set_dirty(mr, mr_addr, *l);"
-replacement = """        static unsigned x32_trace_count;
-        if (getenv(\"X32_RAM_TRACE\") && x32_trace_count++ < 200 &&
-             (getenv("X32_RAM_TRACE_ALL") ||
+replacement = """        static int x32_trace_on = -1;
+        static int x32_trace_all = -1;
+        static unsigned x32_trace_count;
+        if (x32_trace_on < 0) {
+            x32_trace_on = getenv("X32_RAM_TRACE") != NULL;
+            x32_trace_all = getenv("X32_RAM_TRACE_ALL") != NULL;
+        }
+        if (__builtin_expect(x32_trace_on, 0) && x32_trace_count++ < 200 &&
+             (x32_trace_all ||
               (mr_addr <= 0x81d62258ULL &&
                mr_addr + *l > 0x81d62258ULL))) {
             uint64_t value = ldn_he_p(buf, MIN(*l, 8));

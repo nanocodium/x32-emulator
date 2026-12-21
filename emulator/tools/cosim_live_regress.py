@@ -131,7 +131,7 @@ def main():
         "-monitor", f"tcp:127.0.0.1:{MON_PORT},server,nowait",
         "-serial", "file:" + str(serial),
         "-nic", f"user,hostfwd=udp::{OSC_PORT}-:10023",
-        "-drive", f"if=sd,index=0,format=raw,file={SD}",
+        "-drive", f"if=sd,index=0,format=raw,file={SD}", "-snapshot",
         "-d", "guest_errors,unimp", "-D", str(qlog), "-no-reboot",
     ]
     qemu = subprocess.Popen(qcmd, env=env, stdout=subprocess.DEVNULL,
@@ -166,8 +166,13 @@ def main():
                 break
             time.sleep(0.2)
 
-        # Route CH1 -> Main L/R at 0 dB (fader = 0.75) and subscribe meters
+        # Route Local 1-8 -> IN/1-8, bypass CH1 gate/dyn/eq/insert, CH1 -> Main L/R at 0 dB and subscribe meters
         for pkt in (
+            make_msg("/config/routing/IN/1-8", 0),
+            make_msg("/ch/01/gate/on", 0),
+            make_msg("/ch/01/dyn/on", 0),
+            make_msg("/ch/01/eq/on", 0),
+            make_msg("/ch/01/insert/on", 0),
             make_msg("/ch/01/mix/on", 1),
             make_msg("/ch/01/mix/st", 1),
             make_msg("/main/st/mix/on", 1),

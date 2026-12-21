@@ -38,6 +38,7 @@ struct FslCspiState {
     uint32_t dmareg;
     uint32_t stat_extra;
     uint32_t period;
+    uint32_t testreg;   /* TESTREG (bit14 = LBC loopback control) */
 
     uint32_t rx_fifo[FSL_CSPI_FIFO_LEN];
     unsigned rx_count;

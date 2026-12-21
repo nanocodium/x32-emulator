@@ -54,6 +54,8 @@ struct X32FpgaState {
      * writes a routing table at 0x000700NN. */
     uint32_t rt_word;           /* 4-byte assembler for runtime words */
     int rt_byte_idx;
+    uint32_t rt_resp;           /* MISO response word shifted out on next word */
+    qemu_irq done_irq;          /* drives GPIO1.2 (FPGA_DONE) */
     uint32_t fpga_regs[16];
     uint32_t fpga_table[512];
     uint32_t reg_scans;
@@ -68,6 +70,9 @@ struct X32FpgaState {
     uint32_t route_forwarded;
     uint8_t spi_byte_pos;
     uint8_t wr_phase;
+    uint32_t spi_width;     /* current CSPI BURST_LENGTH in bits */
 };
+
+void x32_fpga_set_width(unsigned bits);
 
 #endif

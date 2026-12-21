@@ -58,8 +58,15 @@ static void x32_dsp_load_replies(void)
     }
     while (fscanf(f, "%x %x", &key, &val) == 2) {
         unsigned slot = (key * 2654435761u) >> (32 - REPLY_HASH_BITS);
+        unsigned probes = 0;
         while (reply_table[slot].used && reply_table[slot].key != key) {
+            if (++probes >= REPLY_HASH_SIZE) {
+                break;
+            }
             slot = (slot + 1) & (REPLY_HASH_SIZE - 1);
+        }
+        if (probes >= REPLY_HASH_SIZE) {
+            break;
         }
         reply_table[slot].used = true;
         reply_table[slot].key = key;
@@ -69,16 +76,21 @@ static void x32_dsp_load_replies(void)
     reply_table_loaded = true;
 }
 
-static uint32_t x32_dsp_lookup(uint32_t word)
+static bool x32_dsp_lookup(uint32_t word, uint32_t *out)
 {
     unsigned slot = (word * 2654435761u) >> (32 - REPLY_HASH_BITS);
-    while (reply_table[slot].used) {
+    unsigned probes = 0;
+    while (reply_table[slot].used && probes < REPLY_HASH_SIZE) {
         if (reply_table[slot].key == word) {
-            return reply_table[slot].val;
+            if (out) {
+                *out = reply_table[slot].val;
+            }
+            return true;
         }
         slot = (slot + 1) & (REPLY_HASH_SIZE - 1);
+        probes++;
     }
-    return 0;
+    return false;
 }
 
 #define DSP_HS_MAGIC 0xFEDCBA98u
@@ -119,17 +131,24 @@ static uint32_t x32_dsp_reply_word(void)
 static uint32_t x32_dsp_reply_for_addr(uint32_t addr)
 {
     if (reply_table_loaded) {
-        uint32_t v = x32_dsp_lookup(addr);
-        if (v) {
+        uint32_t v = 0;
+        if (x32_dsp_lookup(addr, &v)) {
             return v;
         }
     }
     return x32_dsp_reply_word();
 }
 
-static void x32_dsp_frame_word(X32DspState *s, uint32_t word)
+static uint8_t g_active_cs;
+
+void x32_dsp_select_cs(uint8_t cs)
 {
-    if (word == DSP_HS_MAGIC) {
+    g_active_cs = cs & 1u;
+}
+
+static void x32_dsp_frame_word(X32DspChState *s, uint32_t word)
+{
+    if (word == DSP_HS_MAGIC && s->frame_state != 3) {
         s->frame_state = 1;
         return;
     }
@@ -140,36 +159,41 @@ static void x32_dsp_frame_word(X32DspState *s, uint32_t word)
     } else if (s->frame_state == 2) {
         s->frame_count = word;
         s->frame_idx = 0;
-        s->frame_state = 3;
-        if (s->frame_read) {
-            s->resp = x32_dsp_reply_for_addr(s->frame_addr);
-            if (x32_dsp_debug_enabled()) {
-                qemu_log_mask(LOG_GUEST_ERROR,
-                              "X32DSP read frame addr=%05x count=%d reply=%08x\n",
-                              s->frame_addr, (int)word, s->resp);
+        if (word == 0 && !s->frame_read) {
+            s->frame_state = 0;
+        } else {
+            s->frame_state = 3;
+            if (s->frame_read) {
+                s->resp = x32_dsp_reply_for_addr(s->frame_addr);
+                if (x32_dsp_debug_enabled()) {
+                    qemu_log_mask(LOG_GUEST_ERROR,
+                                  "X32DSP read frame addr=%05x count=%d reply=%08x\n",
+                                  s->frame_addr, (int)word, s->resp);
+                }
             }
         }
     } else if (s->frame_state == 3) {
-        if (s->frame_read && s->frame_idx >= 1 && s->frame_idx <= s->frame_count) {
-            s->resp = x32_dsp_reply_for_addr(s->frame_addr + s->frame_idx);
+        if (s->frame_read && s->frame_idx < s->frame_count) {
+            s->resp = x32_dsp_reply_for_addr(s->frame_addr + s->frame_idx + 1);
         }
-        if (++s->frame_idx > s->frame_count) {
+        uint32_t limit = s->frame_read ? (s->frame_count + 1u) : s->frame_count;
+        if (++s->frame_idx >= limit) {
             s->frame_state = 0;
         }
     }
 }
 
-static void x32_dsp_process_word(X32DspState *s, uint32_t word)
+static void x32_dsp_process_word(X32DspChState *s, uint8_t cs, uint32_t word)
 {
     if (x32_dsp_logtraffic_enabled() && s->words < DSP_LOG_WORDS) {
-        fprintf(stderr, "DSP word %u: %08x\n", s->words, word);
+        fprintf(stderr, "DSP%u word %u: %08x\n", cs, s->words, word);
     }
     if (s->booted) {
         s->rt_words++;
     }
     s->words++;
 
-    if (word == DSP_HS_MAGIC) {
+    if (word == DSP_HS_MAGIC && s->frame_state != 3) {
         s->handshake = true;
         s->hs_count = 0;
         s->resp = 0;
@@ -177,7 +201,7 @@ static void x32_dsp_process_word(X32DspState *s, uint32_t word)
         s->rt_words = 0;
         x32_dsp_frame_word(s, word);
         if (x32_dsp_debug_enabled()) {
-            fprintf(stderr, "DSP handshake start\n");
+            fprintf(stderr, "DSP%u handshake start\n", cs);
         }
         return;
     }
@@ -213,8 +237,8 @@ static void x32_dsp_process_word(X32DspState *s, uint32_t word)
         s->rt_words = 0;
         s->frame_state = 0;
         if (x32_dsp_debug_enabled()) {
-            fprintf(stderr, "DSP handshake complete (%u words total)\n",
-                    s->words);
+            fprintf(stderr, "DSP%u handshake complete (%u words total)\n",
+                    cs, s->words);
         }
     }
 }
@@ -437,7 +461,7 @@ static void x32_dsp_sock_init(void)
 bool x32_dsp_sock_enabled(void)
 {
     x32_dsp_sock_init();
-    return g_dsp_sock.enabled;
+    return g_dsp_sock.fd != X32_INVALID_SOCK;
 }
 
 void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val)
@@ -521,9 +545,10 @@ uint32_t x32_dsp_sock_exchange(uint8_t cs, uint32_t tx_word, int64_t t_ns)
         return 0;
     }
 
-    cs &= 3;
+    /* cs=2 is reserved for FPGA routes and cs=3 for card control packets. */
+    cs &= 1u;
     if (tx_word == DSP_HS_MAGIC &&
-        !(g_dsp_sock.frame_state[cs] == 3 && !g_dsp_sock.frame_read[cs])) {
+        !(g_dsp_sock.frame_state[cs] == 3 && g_dsp_sock.frame_rem[cs] > 0)) {
         g_dsp_sock.frame_state[cs] = 1;
         g_dsp_sock.hs_mode[cs] = false;
         g_dsp_sock.frame_read[cs] = false;
@@ -604,18 +629,24 @@ uint32_t x32_dsp_sock_exchange(uint8_t cs, uint32_t tx_word, int64_t t_ns)
 static uint32_t x32_dsp_transfer(SSIPeripheral *dev, uint32_t value)
 {
     X32DspState *s = X32_DSP(dev);
+    uint8_t cs = g_active_cs & 1u;
+    X32DspChState *c = &s->ch[cs];
     uint8_t in = value & 0xff;
-    uint8_t out = (s->resp >> (24 - 8 * s->byte_idx)) & 0xff;
+    uint8_t out = (c->resp >> (24 - 8 * c->byte_idx)) & 0xff;
 
-    s->cur_word = (s->cur_word << 8) | in;
-    s->byte_idx++;
-    if (s->byte_idx == 4) {
-        s->byte_idx = 0;
-        x32_dsp_process_word(s, s->cur_word);
-        if (reply_table_loaded && !s->handshake && s->booted && !s->frame_read) {
-            s->resp = x32_dsp_lookup(s->cur_word);
+    s->active_cs = cs;
+    c->cur_word = (c->cur_word << 8) | in;
+    c->byte_idx++;
+    if (c->byte_idx == 4) {
+        c->byte_idx = 0;
+        x32_dsp_process_word(c, cs, c->cur_word);
+        if (reply_table_loaded && !c->handshake && c->booted && c->frame_state == 0) {
+            uint32_t lv = 0;
+            if (x32_dsp_lookup(c->cur_word, &lv)) {
+                c->resp = lv;
+            }
         }
-        s->cur_word = 0;
+        c->cur_word = 0;
     }
 
     return out;
@@ -626,42 +657,58 @@ static int x32_dsp_cs_polarity(SSIPeripheral *dev, bool level)
     return 1; /* active low */
 }
 
+static void x32_dsp_reset(DeviceState *dev)
+{
+    X32DspState *s = X32_DSP(dev);
+
+    s->active_cs = 0;
+    g_active_cs = 0;
+    memset(s->ch, 0, sizeof(s->ch));
+    memset(g_dsp_sock.frame_state, 0, sizeof(g_dsp_sock.frame_state));
+    memset(g_dsp_sock.frame_rem, 0, sizeof(g_dsp_sock.frame_rem));
+    memset(g_dsp_sock.frame_read, 0, sizeof(g_dsp_sock.frame_read));
+    memset(g_dsp_sock.hs_mode, 0, sizeof(g_dsp_sock.hs_mode));
+    memset(g_dsp_sock.booted, 0, sizeof(g_dsp_sock.booted));
+}
+
 static void x32_dsp_realize(SSIPeripheral *dev, Error **errp)
 {
     X32DspState *s = X32_DSP(dev);
 
-    s->cur_word = 0;
-    s->byte_idx = 0;
-    s->resp = 0;
-    s->handshake = false;
-    s->hs_count = 0;
-    s->words = 0;
-    s->frame_state = 0;
-    s->frame_read = false;
-    s->frame_addr = 0;
-    s->frame_count = 0;
-    s->frame_idx = 0;
+    s->active_cs = 0;
+    memset(s->ch, 0, sizeof(s->ch));
     x32_dsp_load_replies();
 }
 
-static const VMStateDescription vmstate_x32_dsp = {
-    .name = "x32-dsp",
+static const VMStateDescription vmstate_x32_dsp_ch = {
+    .name = "x32-dsp-ch",
     .version_id = 1,
     .minimum_version_id = 1,
     .fields = (const VMStateField[]) {
-        VMSTATE_UINT32(cur_word, X32DspState),
-        VMSTATE_INT32(byte_idx, X32DspState),
-        VMSTATE_UINT32(resp, X32DspState),
-        VMSTATE_BOOL(handshake, X32DspState),
-        VMSTATE_INT32(hs_count, X32DspState),
-        VMSTATE_UINT32(words, X32DspState),
-        VMSTATE_BOOL(booted, X32DspState),
-        VMSTATE_UINT32(rt_words, X32DspState),
-        VMSTATE_UINT32(frame_state, X32DspState),
-        VMSTATE_BOOL(frame_read, X32DspState),
-        VMSTATE_UINT32(frame_addr, X32DspState),
-        VMSTATE_UINT32(frame_count, X32DspState),
-        VMSTATE_UINT32(frame_idx, X32DspState),
+        VMSTATE_UINT32(cur_word, X32DspChState),
+        VMSTATE_INT32(byte_idx, X32DspChState),
+        VMSTATE_UINT32(resp, X32DspChState),
+        VMSTATE_BOOL(handshake, X32DspChState),
+        VMSTATE_INT32(hs_count, X32DspChState),
+        VMSTATE_UINT32(words, X32DspChState),
+        VMSTATE_BOOL(booted, X32DspChState),
+        VMSTATE_UINT32(rt_words, X32DspChState),
+        VMSTATE_UINT32(frame_state, X32DspChState),
+        VMSTATE_BOOL(frame_read, X32DspChState),
+        VMSTATE_UINT32(frame_addr, X32DspChState),
+        VMSTATE_UINT32(frame_count, X32DspChState),
+        VMSTATE_UINT32(frame_idx, X32DspChState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
+static const VMStateDescription vmstate_x32_dsp = {
+    .name = "x32-dsp",
+    .version_id = 2,
+    .minimum_version_id = 2,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT8(active_cs, X32DspState),
+        VMSTATE_STRUCT_ARRAY(ch, X32DspState, 2, 1, vmstate_x32_dsp_ch, X32DspChState),
         VMSTATE_END_OF_LIST()
     }
 };
@@ -675,6 +722,7 @@ static void x32_dsp_class_init(ObjectClass *klass, void *data)
     k->transfer = x32_dsp_transfer;
     k->set_cs = x32_dsp_cs_polarity;
     k->cs_polarity = SSI_CS_LOW;
+    device_class_set_legacy_reset(dc, x32_dsp_reset);
     dc->vmsd = &vmstate_x32_dsp;
 }
 

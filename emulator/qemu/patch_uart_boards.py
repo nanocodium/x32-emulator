@@ -54,10 +54,11 @@ replace("include/hw/char/imx_serial.h",
     CharBackend chr;
 
     /* X32 UART2 / UART3 board bus responder & live surface socket state */
-    uint8_t x32_tx_buf[256];
+    uint8_t x32_tx_buf[512];
     uint32_t x32_tx_len;
     bool x32_tx_in_frame;
     bool x32_tx_esc;
+    bool x32_tx_overflow;
     uint8_t x32_tx_last_board;
     uint8_t x32_rx_buf[64];
     uint32_t x32_rx_len;
@@ -68,6 +69,10 @@ replace("include/hw/char/imx_serial.h",
     intptr_t x32_surf_listen_fd;
     intptr_t x32_surf_client_fd;
     void *x32_surf_poll_timer;
+    uint8_t x32_surf_inq[4096];
+    uint32_t x32_surf_inq_rd;
+    uint32_t x32_surf_inq_wr;
+    bool x32_surf_rx_armed;
     uint8_t x32_surf_outq[32768];
     uint32_t x32_surf_outq_rd;
     uint32_t x32_surf_outq_wr;
@@ -81,7 +86,9 @@ replace("include/hw/char/imx_serial.h",
     uint8_t x32_cache_scrib[29][128];
     uint8_t x32_cache_scrib_len[29];
     uint8_t x32_cache_bright;
+    uint8_t x32_cache_bright_board;
     uint8_t x32_cache_contrast;
+    uint8_t x32_cache_contrast_board;
     bool x32_cache_bright_valid;
     bool x32_cache_contrast_valid;
 };""")
@@ -145,6 +152,24 @@ static void x32_surf_set_nonblock(intptr_t fd)
 #endif
 }
 
+static void x32_surface_update_handlers(IMXSerialState *s)
+{
+#ifndef _WIN32
+    if (s->x32_surf_client_fd == X32_SURF_BAD_SOCK) {
+        return;
+    }
+    uint32_t used = (s->x32_surf_inq_wr - s->x32_surf_inq_rd) & 4095u;
+    bool want_read = (used < 4095u);
+    s->x32_surf_rx_armed = want_read;
+    qemu_set_fd_handler((int)s->x32_surf_client_fd,
+                        want_read ? x32_surface_read : NULL,
+                        s->x32_surf_want_write ? x32_surface_write : NULL,
+                        s);
+#else
+    (void)s;
+#endif
+}
+
 static void x32_surface_close_client(IMXSerialState *s)
 {
     if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
@@ -154,9 +179,18 @@ static void x32_surface_close_client(IMXSerialState *s)
         x32_surf_close_fd(s->x32_surf_client_fd);
         s->x32_surf_client_fd = X32_SURF_BAD_SOCK;
     }
+    s->x32_surf_inq_rd = 0;
+    s->x32_surf_inq_wr = 0;
+    s->x32_surf_rx_armed = false;
     s->x32_surf_outq_rd = 0;
     s->x32_surf_outq_wr = 0;
     s->x32_surf_want_write = false;
+}
+
+static uint32_t x32_surface_outq_free(const IMXSerialState *s)
+{
+    uint32_t used = (s->x32_surf_outq_wr - s->x32_surf_outq_rd) & 32767u;
+    return 32767u - used;
 }
 
 static void x32_surface_outq_push_byte(IMXSerialState *s, uint8_t b)
@@ -181,6 +215,14 @@ static void x32_surface_outq_push_frame(IMXSerialState *s, uint8_t board_id,
                                         uint8_t cmd, uint8_t subcmd,
                                         const uint8_t *payload, uint32_t plen)
 {
+    /* Compute exact stuffed frame length so partial frames are never written. */
+    uint32_t need = 4u + (cmd == 0xfe ? 2u : 1u) + (subcmd == 0xfe ? 2u : 1u);
+    for (uint32_t i = 0; i < plen; i++) {
+        need += (payload[i] == 0xfe) ? 2u : 1u;
+    }
+    if (need > x32_surface_outq_free(s)) {
+        return;
+    }
     uint32_t acc = 0xfe - (board_id & 0x0f) - cmd - subcmd - plen;
     x32_surface_outq_push_byte(s, 0xfe);
     x32_surface_outq_push_byte(s, 0x80 | (board_id & 0x0f));
@@ -222,10 +264,7 @@ static void x32_surface_outq_flush(IMXSerialState *s)
         } else if (n < 0 && x32_surf_wouldblock()) {
             if (!s->x32_surf_want_write) {
                 s->x32_surf_want_write = true;
-#ifndef _WIN32
-                qemu_set_fd_handler((int)s->x32_surf_client_fd, x32_surface_read,
-                                    x32_surface_write, s);
-#endif
+                x32_surface_update_handlers(s);
             }
             return;
         } else {
@@ -235,9 +274,7 @@ static void x32_surface_outq_flush(IMXSerialState *s)
     }
     if (s->x32_surf_want_write && s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
         s->x32_surf_want_write = false;
-#ifndef _WIN32
-        qemu_set_fd_handler((int)s->x32_surf_client_fd, x32_surface_read, NULL, s);
-#endif
+        x32_surface_update_handlers(s);
     }
 }
 
@@ -299,9 +336,11 @@ static void x32_surface_cache_record(IMXSerialState *s, uint8_t board_id,
     } else if (cmd == 'C' && plen >= 1) {
         if (subcmd == 0x42) {
             s->x32_cache_bright = payload[0];
+            s->x32_cache_bright_board = board_id;
             s->x32_cache_bright_valid = true;
         } else if (subcmd == 0x43) {
             s->x32_cache_contrast = payload[0];
+            s->x32_cache_contrast_board = board_id;
             s->x32_cache_contrast_valid = true;
         }
     }
@@ -378,50 +417,26 @@ static void x32_surface_replay_cache(IMXSerialState *s)
     }
 
     if (s->x32_cache_bright_valid) {
-        x32_surface_outq_push_frame(s, 1, 'C', 0x42, &s->x32_cache_bright, 1);
+        x32_surface_outq_push_frame(s, s->x32_cache_bright_board, 'C', 0x42,
+                                    &s->x32_cache_bright, 1);
     }
     if (s->x32_cache_contrast_valid) {
-        x32_surface_outq_push_frame(s, 1, 'C', 0x43, &s->x32_cache_contrast, 1);
+        x32_surface_outq_push_frame(s, s->x32_cache_contrast_board, 'C', 0x43,
+                                    &s->x32_cache_contrast, 1);
     }
 
     x32_surface_outq_flush(s);
 }
 
-static void x32_surface_read(void *opaque)
+static void x32_surface_pump_rx(IMXSerialState *s)
 {
-    IMXSerialState *s = (IMXSerialState *)opaque;
-    uint8_t buf[128];
-    int space;
-    intptr_t n;
-
-    if (s->x32_surf_client_fd == X32_SURF_BAD_SOCK) {
+    if (!(s->ucr2 & UCR2_RXEN)) {
         return;
     }
-    space = (int)fifo32_num_free(&s->rx_fifo);
-    if (space <= 0) {
-        return;
-    }
-    if (space > (int)sizeof(buf)) {
-        space = (int)sizeof(buf);
-    }
-#ifdef _WIN32
-    n = recv((SOCKET)s->x32_surf_client_fd, (char *)buf, space, 0);
-#else
-    n = recv((int)s->x32_surf_client_fd, buf, (size_t)space, 0);
-#endif
-    if (n < 0) {
-        if (x32_surf_wouldblock()) {
-            return;
-        }
-        x32_surface_close_client(s);
-        return;
-    }
-    if (n == 0) {
-        x32_surface_close_client(s);
-        return;
-    }
-    for (intptr_t i = 0; i < n; i++) {
-        uint8_t b = buf[i];
+    while (s->x32_surf_inq_rd != s->x32_surf_inq_wr &&
+           fifo32_num_free(&s->rx_fifo) > 0) {
+        uint8_t b = s->x32_surf_inq[s->x32_surf_inq_rd];
+        s->x32_surf_inq_rd = (s->x32_surf_inq_rd + 1u) & 4095u;
         imx_put_data(s, b);
         if (b == 0xfe && !s->x32_rx_esc) {
             s->x32_rx_esc = true;
@@ -465,6 +480,53 @@ static void x32_surface_read(void *opaque)
             s->x32_rx_buf[s->x32_rx_len++] = b;
         }
     }
+    if (!s->x32_surf_rx_armed) {
+        x32_surface_update_handlers(s);
+    }
+}
+
+static void x32_surface_read(void *opaque)
+{
+    IMXSerialState *s = (IMXSerialState *)opaque;
+    uint8_t buf[256];
+    uint32_t used;
+    int space;
+    intptr_t n;
+
+    if (s->x32_surf_client_fd == X32_SURF_BAD_SOCK) {
+        return;
+    }
+    used = (s->x32_surf_inq_wr - s->x32_surf_inq_rd) & 4095u;
+    space = (int)(4095u - used);
+    if (space <= 0) {
+        x32_surface_update_handlers(s);
+        return;
+    }
+    if (space > (int)sizeof(buf)) {
+        space = (int)sizeof(buf);
+    }
+#ifdef _WIN32
+    n = recv((SOCKET)s->x32_surf_client_fd, (char *)buf, space, 0);
+#else
+    n = recv((int)s->x32_surf_client_fd, buf, (size_t)space, 0);
+#endif
+    if (n < 0) {
+        if (x32_surf_wouldblock()) {
+            return;
+        }
+        x32_surface_close_client(s);
+        return;
+    }
+    if (n == 0) {
+        x32_surface_close_client(s);
+        return;
+    }
+    for (intptr_t i = 0; i < n; i++) {
+        s->x32_surf_inq[s->x32_surf_inq_wr] = buf[i];
+        s->x32_surf_inq_wr = (s->x32_surf_inq_wr + 1u) & 4095u;
+    }
+    x32_surface_pump_rx(s);
+    x32_surface_update_handlers(s);
 }
 
 static void x32_surface_accept(void *opaque)
@@ -496,9 +558,7 @@ static void x32_surface_accept(void *opaque)
 #endif
     }
     s->x32_surf_client_fd = fd;
-#ifndef _WIN32
-    qemu_set_fd_handler((int)fd, x32_surface_read, NULL, s);
-#endif
+    x32_surface_update_handlers(s);
     x32_surface_replay_cache(s);
 }
 
@@ -639,6 +699,10 @@ static void x32_surface_ensure_init(IMXSerialState *s)
 
 static void x32_uart_push_str(IMXSerialState *s, const char *str)
 {
+    size_t len = strlen(str);
+    if (fifo32_num_free(&s->rx_fifo) < len) {
+        return;
+    }
     while (*str) {
         imx_put_data(s, (uint8_t)*str++);
     }
@@ -764,49 +828,62 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 /* Start of frame: ch = 0x80 | board_id */
                 s->x32_tx_last_board = ch & 0x0f;
                 s->x32_tx_in_frame = true;
+                s->x32_tx_overflow = false;
                 s->x32_tx_buf[0] = s->x32_tx_last_board;
                 s->x32_tx_len = 1;
                 return;
             }
             /* End of frame: ch is 7-bit checksum */
-            if (s->x32_tx_in_frame && s->x32_tx_len >= 3) {
+            if (s->x32_tx_in_frame && !s->x32_tx_overflow && s->x32_tx_len >= 3) {
                 uint8_t board_id = s->x32_tx_buf[0];
                 uint8_t cmd = s->x32_tx_buf[1];
                 uint8_t subcmd = s->x32_tx_buf[2];
                 const uint8_t *pl = &s->x32_tx_buf[3];
                 uint32_t plen = s->x32_tx_len - 3;
-                x32_surface_cache_record(s, board_id, cmd, subcmd, pl, plen);
-                if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
-                    x32_surface_outq_push_frame(s, board_id, cmd, subcmd, pl,
-                                                plen);
-                    x32_surface_outq_flush(s);
+                uint32_t acc = 0xfe - board_id - cmd - subcmd - plen;
+                for (uint32_t i = 0; i < plen; i++) {
+                    acc -= pl[i];
                 }
-                if (cmd == 0x42 && subcmd == 0x00) {
-                    /* Version query: match corefs binary/<name>_<rev>.bin
-                     * Header at offset 0x28..0x2b is [major, minor, rev, 0x80|id];
-                     * reply payload at [sp+0xe8..0xeb] is [0x80|id, rev, major, minor]. */
-                    uint8_t reply[4] = { (uint8_t)(0x80 | board_id), 'A', 9, 1 };
-                    if (board_id == 1) {
-                        /* chedit_A.bin: off 0x28..0x2b = [8, 1, 'A', 0x81] */
-                        reply[1] = 'A';
-                        reply[2] = 8;
-                        reply[3] = 1;
+                if ((acc & 0x7fu) == ch) {
+                    x32_surface_cache_record(s, board_id, cmd, subcmd, pl, plen);
+                    if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
+                        x32_surface_outq_push_frame(s, board_id, cmd, subcmd, pl,
+                                                    plen);
+                        x32_surface_outq_flush(s);
                     }
-                    x32_uart2_send_frame(s, board_id, 0x42, 0x00, reply, 4);
+                    if (cmd == 0x42 && subcmd == 0x00) {
+                        /* Version query: match corefs binary/<name>_<rev>.bin
+                         * Header at offset 0x28..0x2b is [major, minor, rev, 0x80|id];
+                         * reply payload at [sp+0xe8..0xeb] is [0x80|id, rev, major, minor]. */
+                        uint8_t reply[4] = { (uint8_t)(0x80 | board_id), 'A', 9, 1 };
+                        if (board_id == 1) {
+                            /* chedit_A.bin: off 0x28..0x2b = [8, 1, 'A', 0x81] */
+                            reply[1] = 'A';
+                            reply[2] = 8;
+                            reply[3] = 1;
+                        }
+                        x32_uart2_send_frame(s, board_id, 0x42, 0x00, reply, 4);
+                    }
                 }
             }
             s->x32_tx_in_frame = false;
+            s->x32_tx_overflow = false;
             s->x32_tx_len = 0;
             return;
         }
         if (!s->x32_tx_in_frame && s->x32_tx_last_board <= 0x0f) {
             /* Running-status continuation frame to same board_id (0x80142578) */
             s->x32_tx_in_frame = true;
+            s->x32_tx_overflow = false;
             s->x32_tx_buf[0] = s->x32_tx_last_board;
             s->x32_tx_buf[1] = ch;
             s->x32_tx_len = 2;
-        } else if (s->x32_tx_in_frame && s->x32_tx_len < sizeof(s->x32_tx_buf)) {
-            s->x32_tx_buf[s->x32_tx_len++] = ch;
+        } else if (s->x32_tx_in_frame && !s->x32_tx_overflow) {
+            if (s->x32_tx_len < sizeof(s->x32_tx_buf)) {
+                s->x32_tx_buf[s->x32_tx_len++] = ch;
+            } else {
+                s->x32_tx_overflow = true;
+            }
         }
     }
 }
@@ -825,11 +902,14 @@ replace("hw/char/imx_serial.c",
     s->x32_tx_len = 0;
     s->x32_tx_in_frame = false;
     s->x32_tx_esc = false;
+    s->x32_tx_overflow = false;
     s->x32_tx_last_board = 0xff;
     s->x32_rx_len = 0;
     s->x32_rx_in_frame = false;
     s->x32_rx_esc = false;
     s->x32_rx_last_board = 0xff;
+    s->x32_surf_inq_rd = 0;
+    s->x32_surf_inq_wr = 0;
     if (s->x32_surf_client_fd == X32_SURF_BAD_SOCK) {
         s->x32_surf_outq_rd = 0;
         s->x32_surf_outq_wr = 0;
@@ -840,7 +920,9 @@ replace("hw/char/imx_serial.c",
     memset(s->x32_cache_ring_valid, 0, sizeof(s->x32_cache_ring_valid));
     memset(s->x32_cache_scrib_len, 0, sizeof(s->x32_cache_scrib_len));
     s->x32_cache_bright_valid = false;
+    s->x32_cache_bright_board = 1;
     s->x32_cache_contrast_valid = false;
+    s->x32_cache_contrast_board = 1;
     if (s->iomem.addr == 0x43f94000) {
         x32_surface_ensure_init(s);
     }
@@ -865,8 +947,26 @@ replace("hw/char/imx_serial.c",
             imx_serial_rx_fifo_ageing_timer_restart(s);
             qemu_chr_fe_accept_input(&s->chr);
             if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK && s->iomem.addr == 0x43f94000) {
-                x32_surface_read(s);
+                x32_surface_pump_rx(s);
             }
+        }""")
+
+replace("hw/char/imx_serial.c",
+        """        if (value & UCR2_RXEN) {
+            if (!(s->ucr2 & UCR2_RXEN)) {
+                qemu_chr_fe_accept_input(&s->chr);
+            }
+        }
+        s->ucr2 = value & 0xffff;""",
+        """        if (value & UCR2_RXEN) {
+            if (!(s->ucr2 & UCR2_RXEN)) {
+                qemu_chr_fe_accept_input(&s->chr);
+            }
+        }
+        s->ucr2 = value & 0xffff;
+        if ((value & UCR2_RXEN) && s->x32_surf_client_fd != X32_SURF_BAD_SOCK &&
+            s->iomem.addr == 0x43f94000) {
+            x32_surface_pump_rx(s);
         }""")
 
 replace("hw/char/imx_serial.c",

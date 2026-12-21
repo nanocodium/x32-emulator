@@ -33,7 +33,10 @@ for m in mixdsp_image_48k_2 fxdsp_image_48k_2; do
             }
         }
         END {
-            if (failed || !final || taken < 20 || taken != sp0a || lag) {
+            # Both mixdsp and fxdsp enable P6I (SPORT DMA, 1 per block) and
+            # P9I (EP0 delay-line DMA, 1 per block) -> taken is sp0a or 2*sp0a.
+            if (failed || !final || taken < 20 || sp0a < 20 ||
+                (taken != sp0a && taken != sp0a * 2) || lag) {
                 print "FAIL: DMA interrupts must continue and all be serviced"
                 exit 1
             }

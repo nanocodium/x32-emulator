@@ -152,7 +152,7 @@ std::vector<Uart2Frame> Uart2FrameParser::feed(const std::uint8_t* data,
     if (esc_) {
       esc_ = false;
       if (b == 0xFFu) {
-        if (in_frame_) buf_.push_back(0xFEu);
+        if (in_frame_ && buf_.size() < 512) buf_.push_back(0xFEu);
       } else if (b & 0x80u) {
         last_board_id_ = static_cast<std::uint8_t>(b & 0x0Fu);
         in_frame_ = true;
@@ -160,12 +160,20 @@ std::vector<Uart2Frame> Uart2FrameParser::feed(const std::uint8_t* data,
         buf_.push_back(last_board_id_);
       } else {
         if (in_frame_ && buf_.size() >= 3) {
-          Uart2Frame f;
-          f.board_id = buf_[0];
-          f.cmd = buf_[1];
-          f.subcmd = buf_[2];
-          f.payload.assign(buf_.begin() + 3, buf_.end());
-          out.push_back(std::move(f));
+          const std::uint8_t brd = buf_[0];
+          const std::uint8_t cmd = buf_[1];
+          const std::uint8_t sub = buf_[2];
+          const std::size_t plen = buf_.size() - 3;
+          int acc = 0xFE - brd - cmd - sub - static_cast<int>(plen);
+          for (std::size_t k = 3; k < buf_.size(); ++k) acc -= buf_[k];
+          if (static_cast<std::uint8_t>(acc & 0x7F) == b) {
+            Uart2Frame f;
+            f.board_id = brd;
+            f.cmd = cmd;
+            f.subcmd = sub;
+            f.payload.assign(buf_.begin() + 3, buf_.end());
+            out.push_back(std::move(f));
+          }
         }
         in_frame_ = false;
         buf_.clear();
@@ -178,7 +186,8 @@ std::vector<Uart2Frame> Uart2FrameParser::feed(const std::uint8_t* data,
       buf_.push_back(last_board_id_);
       buf_.push_back(b);
     } else if (in_frame_) {
-      buf_.push_back(b);
+      if (buf_.size() < 512) buf_.push_back(b);
+      else { in_frame_ = false; buf_.clear(); }
     }
   }
   return out;
@@ -344,8 +353,7 @@ bool SurfaceClient::send_encoder(std::uint8_t board_id, std::uint8_t subcmd,
   return send_raw_frame(board_id, 'e', subcmd, &b, 1);
 }
 
-void SurfaceClient::apply_frame(const Uart2Frame& f) {
-  std::lock_guard<std::mutex> lk(state_mu_);
+void SurfaceClient::apply_frame_locked(const Uart2Frame& f) {
   state_.rx_frames++;
   switch (f.cmd) {
     case 'F': {
@@ -484,12 +492,10 @@ void SurfaceClient::run_loop() {
       ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
 #endif
       if (n > 0) {
-        {
-          std::lock_guard<std::mutex> lk(state_mu_);
-          state_.rx_bytes += static_cast<std::uint64_t>(n);
-        }
         auto frames = parser.feed(buf, static_cast<std::size_t>(n));
-        for (const auto& f : frames) apply_frame(f);
+        std::lock_guard<std::mutex> lk(state_mu_);
+        state_.rx_bytes += static_cast<std::uint64_t>(n);
+        for (const auto& f : frames) apply_frame_locked(f);
       } else if (n == 0) {
         break;
       } else {

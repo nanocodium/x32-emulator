@@ -69,17 +69,19 @@ replace("hw/net/lan9118_phy.c",
         break;
     case 31: /* PHY Special Control/Status: autodone + HCDSPEED. */
         val = s->special_status & ~(0x1f << 2 | 1 << 12);
-        if (s->status & MII_BMSR_AN_COMP) {
-            val |= 1 << 12;
-        }
-        if (s->status & MII_BMSR_100TX_FD) {
-            val |= 6 << 2; /* 100Base-TX full duplex */
-        } else if (s->status & MII_BMSR_100TX_HD) {
-            val |= 2 << 2; /* 100Base-TX half duplex */
-        } else if (s->status & MII_BMSR_10T_FD) {
-            val |= 5 << 2; /* 10Base-T full duplex */
-        } else if (s->status & MII_BMSR_10T_HD) {
-            val |= 1 << 2; /* 10Base-T half duplex */
+        if (!s->link_down) {
+            if (s->status & MII_BMSR_AN_COMP) {
+                val |= 1 << 12;
+            }
+            if (s->status & MII_BMSR_100TX_FD) {
+                val |= 6 << 2; /* 100Base-TX full duplex */
+            } else if (s->status & MII_BMSR_100TX_HD) {
+                val |= 2 << 2; /* 100Base-TX half duplex */
+            } else if (s->status & MII_BMSR_10T_FD) {
+                val |= 5 << 2; /* 10Base-T full duplex */
+            } else if (s->status & MII_BMSR_10T_HD) {
+                val |= 1 << 2; /* 10Base-T half duplex */
+            }
         }
         break;
 """)
@@ -104,7 +106,7 @@ replace("hw/net/lan9118_phy.c",
         s->special_ctrl = val & (1 << 10);
         break;
     case 31: /* Only reserved bits 11:5 are writable (0000010b on reset). */
-        s->special_status = val & (0x1f << 5);
+        s->special_status = val & (0x7f << 5);
         break;
 """)
 
@@ -123,16 +125,22 @@ replace("hw/net/lan9118_phy.c",
     lan9118_phy_update_link(s, s->link_down);
 """)
 
-# 5. migration state
+# 5. migration state (bump version_id to 2 while keeping v1 loadable)
+replace("hw/net/lan9118_phy.c",
+        """    .version_id = 1,
+    .minimum_version_id = 1,""",
+        """    .version_id = 2,
+    .minimum_version_id = 1,""")
+
 replace("hw/net/lan9118_phy.c",
         """        VMSTATE_UINT16(int_mask, Lan9118PhyState),
         VMSTATE_BOOL(link_down, Lan9118PhyState),
 """,
         """        VMSTATE_UINT16(int_mask, Lan9118PhyState),
-        VMSTATE_UINT16(mode_ctrl, Lan9118PhyState),
-        VMSTATE_UINT16(special_modes, Lan9118PhyState),
-        VMSTATE_UINT16(special_ctrl, Lan9118PhyState),
-        VMSTATE_UINT16(special_status, Lan9118PhyState),
+        VMSTATE_UINT16_V(mode_ctrl, Lan9118PhyState, 2),
+        VMSTATE_UINT16_V(special_modes, Lan9118PhyState, 2),
+        VMSTATE_UINT16_V(special_ctrl, Lan9118PhyState, 2),
+        VMSTATE_UINT16_V(special_status, Lan9118PhyState, 2),
         VMSTATE_BOOL(link_down, Lan9118PhyState),
 """)
 

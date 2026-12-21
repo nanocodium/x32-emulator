@@ -118,7 +118,7 @@ def main():
          "-monitor", f"tcp:127.0.0.1:{MON_PORT},server,nowait",
          "-serial", f"file:{serial}",
          "-nic", f"user,hostfwd=udp::{OSC_PORT}-:10023",
-         "-drive", f"if=sd,index=0,format=raw,file={SD}",
+         "-drive", f"if=sd,index=0,format=raw,file={SD}", "-snapshot",
          "-d", "guest_errors", "-D", str(qlog), "-no-reboot"],
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
@@ -149,6 +149,10 @@ def main():
 
         for pkt in (
             make_msg("/config/routing/IN/1-8", 0),
+            make_msg("/ch/01/gate/on", 0),
+            make_msg("/ch/01/dyn/on", 0),
+            make_msg("/ch/01/eq/on", 0),
+            make_msg("/ch/01/insert/on", 0),
             make_msg("/ch/01/mix/on", 1),
             make_msg("/ch/01/mix/st", 1),
             make_msg("/main/st/mix/on", 1),

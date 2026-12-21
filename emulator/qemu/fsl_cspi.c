@@ -27,6 +27,7 @@
 #include "migration/vmstate.h"
 #include "hw/ssi/fsl_cspi.h"
 #include "hw/ssi/x32_dsp.h"
+#include "hw/ssi/x32_fpga.h"
 
 #define CSPI_RXDATA   0x00
 #define CSPI_TXDATA   0x04
@@ -141,13 +142,21 @@ static FILE *cspi2_rec_file(void)
 
 static void cspi_shift_word(FslCspiState *s, uint32_t val)
 {
+    uint8_t cs = (s->ctrl >> 12) & 3;
+    unsigned bits = ((s->ctrl >> 20) & 0xfff) + 1;
+
     s->last_tx = val;
     if (s->debug_enabled) {
-        fprintf(stderr, "CSPI@%08x tx (ctrl=%08x) %08x\n",
-                (unsigned)s->iomem.addr, s->ctrl, val);
+        fprintf(stderr, "CSPI%u@%08x tx (ctrl=%08x cs=%u bits=%u) %08x\n",
+                s->cspi_index, (unsigned)s->iomem.addr, s->ctrl, cs, bits, val);
+    }
+    /* i.MX25 TESTREG.LBC (bit 14): internal loopback connects TX to RX. */
+    if (s->testreg & (1u << 14)) {
+        uint32_t mask = (bits >= 32) ? 0xffffffffu : ((1u << bits) - 1u);
+        cspi_push_rx(s, val & mask);
+        return;
     }
     if (s->cspi_index == 0 && x32_dsp_sock_enabled()) {
-        uint8_t cs = (s->ctrl >> 12) & 3;
         int64_t t_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
         uint32_t rx = x32_dsp_sock_exchange(cs, val, t_ns);
         cspi_push_rx(s, rx);
@@ -159,20 +168,32 @@ static void cspi_shift_word(FslCspiState *s, uint32_t val)
     }
     if (!QTAILQ_EMPTY(&BUS(s->spi)->children)) {
         uint32_t rx = 0;
-        int i;
-        for (i = 3; i >= 0; i--) {
+        /* Respect BURST_LENGTH for 1..32-bit bursts; keep 4-byte MSB-first
+         * framing for 33-bit+ words used by X32 CSPI1/CSPI2 controllers. */
+        int nbytes = (bits <= 32) ? (int)((bits + 7) / 8) : 4;
+        uint32_t tx = (bits < 32) ? (val & ((1u << bits) - 1u)) : val;
+        if (s->cspi_index == 0) {
+            x32_dsp_select_cs(cs);
+        } else if (s->cspi_index == 1) {
+            /* Only CS0 is wired to the ECP5 FPGA on 0x50004000; CS1 drives a
+             * separate peripheral and must never shift into the FPGA register. */
+            if (cs != 0) {
+                cspi_push_rx(s, 0);
+                return;
+            }
+            x32_fpga_set_width(bits);
+        }
+        for (int i = nbytes - 1; i >= 0; i--) {
             rx = (rx << 8) |
-                 (ssi_transfer(s->spi, (val >> (i * 8)) & 0xff) & 0xff);
+                 (ssi_transfer(s->spi, (tx >> (i * 8)) & 0xff) & 0xff);
         }
         cspi_push_rx(s, rx);
         if (s->cspi_index == 0 && cspi_rec_file()) {
             fprintf(cspi_rec_file(), "%" PRId64 " %u %08x %08x\n",
-                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL),
-                    (s->ctrl >> 12) & 3, val, rx);
+                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), cs, val, rx);
         } else if (s->cspi_index == 1 && cspi2_rec_file()) {
             fprintf(cspi2_rec_file(), "%" PRId64 " %u %08x %08x\n",
-                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL),
-                    (s->ctrl >> 12) & 3, val, rx);
+                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), cs, val, rx);
         }
     } else if (s->rx0_enabled) {
         /* bring-up probe aid only: zero responses on a childless bus */
@@ -264,7 +285,9 @@ static uint64_t fsl_cspi_read(void *opaque, hwaddr offset, unsigned size)
         v = s->period;
         break;
     case CSPI_FIFO:
-        v = ((uint32_t)s->rx_count << 4) | (s->tx_count & 0xf);
+        v = (s->testreg & (1u << 14)) |
+            (((uint32_t)s->rx_count & 0xf) << 4) |
+            (s->tx_count & 0xf);
         break;
     case CSPI_TXDATA:
         break;
@@ -323,7 +346,8 @@ static void fsl_cspi_write(void *opaque, hwaddr offset, uint64_t value,
         s->period = val;
         break;
     case CSPI_FIFO:
-        /* TESTREG: loopback etc. not used by the X32 firmware. */
+        /* i.MX25 TESTREG: bit 14 = LBC (internal loopback control). */
+        s->testreg = val & (1u << 14);
         break;
     case CSPI_RXDATA:
         break;
@@ -358,6 +382,7 @@ static void fsl_cspi_reset(DeviceState *dev)
     s->dmareg = 0;
     s->stat_extra = 0;
     s->period = 0;
+    s->testreg = 0;
     s->last_tx = 0;
     s->rx_overflow = false;
     s->tc = false;
@@ -380,7 +405,7 @@ static void fsl_cspi_init(Object *obj)
 
 static const VMStateDescription vmstate_fsl_cspi = {
     .name = TYPE_FSL_CSPI,
-    .version_id = 2,
+    .version_id = 3,
     .minimum_version_id = 2,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32(ctrl, FslCspiState),
@@ -388,6 +413,7 @@ static const VMStateDescription vmstate_fsl_cspi = {
         VMSTATE_UINT32(dmareg, FslCspiState),
         VMSTATE_UINT32(stat_extra, FslCspiState),
         VMSTATE_UINT32(period, FslCspiState),
+        VMSTATE_UINT32_V(testreg, FslCspiState, 3),
         VMSTATE_UINT32(last_tx, FslCspiState),
         VMSTATE_UINT32_ARRAY(rx_fifo, FslCspiState, FSL_CSPI_FIFO_LEN),
         VMSTATE_UINT32(rx_count, FslCspiState),
