@@ -8,14 +8,42 @@ The emulator boots the real 4.13 firmware end to end: GUI rendering (VNC),
 OSC control (UDP 10023), SD-backed persistence. No Python is used at runtime;
 the tool is C++20 + CMake, the machine is a patched QEMU.
 
+## Getting Firmware (User-Supplied)
+
+No Behringer firmware, extracted binaries, or SD card images are included in this
+repository or its releases. See the root [README](../README.md) for the full
+quick-start guide.
+
+1. Download the official X32 firmware (**4.13** recommended) from the
+   [Behringer X32 product page](https://www.behringer.com/behringer/product?modelCode=0603-ACE)
+   (**Downloads → Firmware**) and unzip `X32_Firmware_4.13.update`.
+2. Either open **`x32launcher`** (home page GUI for Linux, macOS, and Windows)
+   and click **Prepare SD + ELF**, or run the CLI commands below:
+
+```sh
+x32emu verify  X32_Firmware_4.13.update                          # verify header + member MD5s
+x32emu mk-sd   X32_Firmware_4.13.update run/sd_core.img          # build 128 MB bootable SD image
+x32emu mk-elf  X32_Firmware_4.13.update run4/dcpapp.elf          # build ARM926 ELF + boot config
+```
+
 ## Build
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake --build build --target x32emu x32panel x32launcher
 ```
 
 ## Usage
+
+### Home page launcher (`x32launcher`)
+
+`x32launcher` is a cross-platform app (Linux, macOS, Windows) that lets you:
+
+- Browse for or auto-detect `x32emu`, `x32panel`, and patched `qemu-system-arm`
+- Select `X32_Firmware_4.13.update`, verify it, and generate `sd_core.img` and `dcpapp.elf`
+- Scan host audio devices and route host input L/R or a WAV file to any X32 channel pair
+- Configure the tone generator, output tap (`main`/`monitor`), WAV recording, X-USB, PCM bridge, and AES50 endpoints
+- Launch and stop the full emulator stack with live status and logs
 
 ### Native macOS & Windows panels
 
@@ -34,6 +62,7 @@ x32emu verify  X32_Firmware_4.13.update        # verify header + all member MD5s
 x32emu extract X32_Firmware_4.13.update out/   # decrypt all members
 x32emu tamper  X32_Firmware_4.13.update prefs/sysprefs "bright 80" "bright 81" out.update
 x32emu mk-sd   X32_Firmware_4.13.update sd.img # build a bootable 128 MB SD card
+x32emu mk-elf  X32_Firmware_4.13.update dcpapp.elf # build ARM926 ELF + boot config
 x32emu run     X32_Firmware_4.13.update        # boot dcpapp.bin on the patched QEMU
 ```
 
@@ -110,6 +139,7 @@ Firmware files are user-supplied; none are redistributed.
 src/dcp/    DCP container: MD5, rolling XTEA, parse/verify/decrypt/encrypt/reseal
 src/dsp/    ADSP-21371 SHARC interpreter + LLVM/Clang JIT v2 + live Dual-SHARC co-sim server
 src/emu/    ELF32 wrapper + QEMU launcher
+src/launcher/ cross-platform home page launcher app (x32launcher)
 src/ldr/    SHARC LDR / SPI image loader
 src/model/  full-size X32 model profile (member roles, surface hw revision)
 src/panel/  native macOS Cocoa/VNC + UART2 surface UI (x32panel) & Win32 panel

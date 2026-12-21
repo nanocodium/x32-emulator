@@ -5,3 +5,21 @@ emulator/build-*/
 *.pyc
 ._*
 .qemu-*
+
+# Proprietary firmware, SD card images, and extracted firmware trees (never commit)
+firmware/
+firmware_extract/
+--quiet/
+*.update
+*.img
+*.elf
+emulator/run/corefs_tree/
+emulator/run4/ram.bin
+emulator/run4/fwread_*.bin
+analysis/decrypted_*/
+analysis/update_*/
+analysis/zip_*/
+analysis/brutehits/
+analysis/c_*.bin
+analysis/cipher_*
+analysis/padding_*.bin

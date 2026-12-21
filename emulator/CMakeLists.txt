@@ -133,3 +133,46 @@ elseif(UNIX)
     PkgConfig::SDL2_TTF
   )
 endif()
+
+# Cross-platform native desktop launcher app (x32launcher)
+if(WIN32)
+  add_executable(x32launcher WIN32
+    src/launcher/launcher_core.cpp
+    src/launcher/win32_launcher.cpp
+  )
+  target_include_directories(x32launcher PRIVATE src)
+  target_compile_definitions(x32launcher PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0601)
+  target_link_libraries(x32launcher PRIVATE user32 gdi32 comdlg32 shell32)
+  if(MSVC)
+    target_compile_options(x32launcher PRIVATE /W4 /O2 /utf-8)
+  else()
+    target_compile_options(x32launcher PRIVATE -Wall -Wextra -O2)
+    if(MINGW)
+      target_link_options(x32launcher PRIVATE -static -s)
+    endif()
+  endif()
+elseif(APPLE)
+  add_executable(x32launcher
+    src/launcher/launcher_core.cpp
+    src/launcher/macos_launcher.mm
+  )
+  target_include_directories(x32launcher PRIVATE src)
+  set_source_files_properties(src/launcher/macos_launcher.mm PROPERTIES
+    COMPILE_FLAGS "-fobjc-arc -fobjc-weak"
+  )
+  target_compile_options(x32launcher PRIVATE -Wall -Wextra -O2)
+  target_link_libraries(x32launcher PRIVATE "-framework Cocoa")
+else()
+  find_package(Threads REQUIRED)
+  add_executable(x32launcher
+    src/launcher/launcher_core.cpp
+    src/launcher/linux_launcher.cpp
+  )
+  target_include_directories(x32launcher PRIVATE src)
+  target_compile_options(x32launcher PRIVATE -Wall -Wextra -O2)
+  target_link_libraries(x32launcher PRIVATE
+    Threads::Threads
+    PkgConfig::SDL2
+    PkgConfig::SDL2_TTF
+  )
+endif()

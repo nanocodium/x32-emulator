@@ -1,0 +1,583 @@
+#include "launcher/launcher_core.h"
+
+#include <SDL.h>
+#include <SDL_ttf.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace {
+
+using namespace x32::launcher;
+
+constexpr int kWinW = 980;
+constexpr int kWinH = 740;
+
+TTF_Font* open_font(int pt, bool bold) {
+    const char* reg[] = {
+        "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+        nullptr
+    };
+    const char* bld[] = {
+        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+        nullptr
+    };
+    const char** list = bold ? bld : reg;
+    for (int i = 0; list[i]; ++i) {
+        if (TTF_Font* f = TTF_OpenFont(list[i], pt)) return f;
+    }
+    if (bold) {
+        for (int i = 0; reg[i]; ++i) {
+            if (TTF_Font* f = TTF_OpenFont(reg[i], pt)) return f;
+        }
+    }
+    return nullptr;
+}
+
+void fill_rect(SDL_Renderer* ren, SDL_Rect r, SDL_Color c) {
+    SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a);
+    SDL_RenderFillRect(ren, &r);
+}
+
+void draw_rect(SDL_Renderer* ren, SDL_Rect r, SDL_Color c) {
+    SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a);
+    SDL_RenderDrawRect(ren, &r);
+}
+
+void draw_text(SDL_Renderer* ren, TTF_Font* font, const std::string& text,
+               int x, int y, SDL_Color col, int max_w = 0) {
+    if (!font || text.empty()) return;
+    SDL_Surface* surf = TTF_RenderUTF8_Blended(font, text.c_str(), col);
+    if (!surf) return;
+    SDL_Texture* tex = SDL_CreateTextureFromSurface(ren, surf);
+    if (tex) {
+        SDL_Rect dst{x, y, surf->w, surf->h};
+        SDL_Rect src{0, 0, surf->w, surf->h};
+        if (max_w > 0 && surf->w > max_w) {
+            src.w = max_w;
+            dst.w = max_w;
+        }
+        SDL_RenderCopy(ren, tex, &src, &dst);
+        SDL_DestroyTexture(tex);
+    }
+    SDL_FreeSurface(surf);
+}
+
+std::string tail_fit_text(TTF_Font* font, const std::string& s, int max_w) {
+    if (!font || s.empty() || max_w <= 16) return s;
+    int w = 0, h = 0;
+    TTF_SizeUTF8(font, s.c_str(), &w, &h);
+    if (w <= max_w) return s;
+    std::string out = s;
+    while (out.size() > 4) {
+        out.erase(out.begin());
+        std::string cand = "..." + out;
+        TTF_SizeUTF8(font, cand.c_str(), &w, &h);
+        if (w <= max_w) return cand;
+    }
+    return out;
+}
+
+bool hit(SDL_Rect r, int mx, int my) {
+    return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
+}
+
+struct Button {
+    SDL_Rect rect;
+    std::string label;
+    enum Kind { Normal, Primary, Secondary, Danger } kind = Normal;
+    bool enabled = true;
+    std::function<void()> on_click;
+};
+
+struct TextField {
+    SDL_Rect rect;
+    std::string label;
+    std::string* value = nullptr;
+    bool check_file = false;
+    bool optional = false;
+};
+
+struct Toggle {
+    SDL_Rect rect;
+    std::string label;
+    bool* value = nullptr;
+};
+
+const SDL_Color kBg{15, 18, 23, 255};
+const SDL_Color kPanel{23, 28, 36, 255};
+const SDL_Color kFieldBg{18, 22, 29, 255};
+const SDL_Color kBorder{42, 51, 66, 255};
+const SDL_Color kText{232, 237, 245, 255};
+const SDL_Color kMuted{146, 160, 181, 255};
+const SDL_Color kAmber{245, 158, 11, 255};
+const SDL_Color kAmberText{17, 17, 17, 255};
+const SDL_Color kGreen{34, 197, 94, 255};
+const SDL_Color kRed{239, 68, 68, 255};
+const SDL_Color kBlueBg{30, 58, 102, 255};
+const SDL_Color kBlueBd{59, 130, 246, 255};
+const SDL_Color kRedBg{72, 26, 30, 255};
+const SDL_Color kBtnBg{33, 41, 54, 255};
+const SDL_Color kBtnHover{45, 56, 74, 255};
+
+std::string format_ch_pair(int ch) {
+    ch = std::clamp(ch, 1, 32);
+    return ch < 32 ? ("Ch " + std::to_string(ch) + "-" + std::to_string(ch + 1))
+                   : "Ch 32";
+}
+
+void cycle_string(std::string& dst, const std::vector<std::string>& opts) {
+    if (opts.empty()) return;
+    auto it = std::find(opts.begin(), opts.end(), dst);
+    if (it == opts.end() || ++it == opts.end()) dst = opts.front();
+    else dst = *it;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+        return 1;
+    }
+    if (TTF_Init() != 0) {
+        std::fprintf(stderr, "TTF_Init failed: %s\n", TTF_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Window* win = SDL_CreateWindow(
+        "X32 Emulator Launcher",
+        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        kWinW, kWinH, SDL_WINDOW_SHOWN);
+    if (!win) {
+        std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
+        TTF_Quit();
+        SDL_Quit();
+        return 1;
+    }
+    SDL_Renderer* ren = SDL_CreateRenderer(
+        win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
+
+    TTF_Font* f_title = open_font(20, true);
+    TTF_Font* f_h2 = open_font(12, true);
+    TTF_Font* f_ui = open_font(13, false);
+    TTF_Font* f_bold = open_font(13, true);
+    TTF_Font* f_sm = open_font(12, false);
+
+    Config cfg;
+    fs::path exe_dir = get_exe_dir(argc > 0 ? argv[0] : nullptr);
+    load_config(cfg);
+    auto_detect(cfg, exe_dir);
+    save_config(cfg);
+
+    EmulatorStack stack;
+    AudioDevices devs;
+    std::string status_msg = "Ready. No firmware is bundled; download X32 4.13 from Behringer and click Prepare SD + ELF.";
+    SDL_Color status_col = kMuted;
+    std::string log_text = "Log output will appear here.";
+    int active_field = -1;
+    int tab = 0; // 0 = Setup & Launch, 1 = Inputs & Routing
+
+    auto set_msg = [&](const std::string& m, SDL_Color c) {
+        status_msg = m;
+        status_col = c;
+    };
+
+    auto run_prep = [&](const std::string& mode, const std::string& label) {
+        save_config(cfg);
+        std::string out, err;
+        bool ok = prepare_firmware(mode, cfg, out, err);
+        log_text = out.empty() ? err : out;
+        if (ok) set_msg(label + " completed.", kGreen);
+        else set_msg(err.empty() ? (label + " failed.") : err, kRed);
+    };
+
+    std::string tone_ch_s = std::to_string(cfg.tone_ch);
+    std::string tone_freq_s = std::to_string(static_cast<int>(cfg.tone_freq));
+    std::string osc_port_s = std::to_string(cfg.osc_port);
+
+    auto sync_cfg_from_strings = [&]() {
+        cfg.tone_ch = std::clamp(std::atoi(tone_ch_s.c_str()), 0, 40);
+        cfg.tone_freq = std::clamp(std::atof(tone_freq_s.c_str()), 20.0, 20000.0);
+        cfg.osc_port = std::clamp(std::atoi(osc_port_s.c_str()), 1, 65535);
+    };
+
+    // Tab 0 fields (Paths & Firmware)
+    std::vector<TextField> fields_tab0 = {
+        {{190, 146, 650, 30}, "x32emu binary", &cfg.x32emu_path, true, false},
+        {{190, 184, 650, 30}, "x32panel binary", &cfg.x32panel_path, true, true},
+        {{190, 222, 650, 30}, "qemu-system-arm", &cfg.qemu_path, true, false},
+        {{190, 294, 560, 30}, "Firmware (.update)", &cfg.firmware_path, true, true},
+        {{190, 332, 560, 30}, "SD Image (.img)", &cfg.sd_path, true, false},
+        {{190, 370, 560, 30}, "ARM ELF (dcpapp.elf)", &cfg.elf_path, true, false},
+    };
+
+    // Tab 1 fields (Inputs & Routing)
+    std::vector<TextField> fields_tab1 = {
+        {{190, 186, 560, 30}, "Input Device", &cfg.audio_in_dev, false, true},
+        {{190, 224, 560, 30}, "Output Device", &cfg.audio_out_dev, false, true},
+        {{190, 306, 650, 30}, "WAV Input File", &cfg.wav_in, true, true},
+        {{190, 344, 650, 30}, "WAV Output File", &cfg.wav_out, false, true},
+        {{190, 382, 120, 30}, "Tone Ch (0-40)", &tone_ch_s, false, true},
+        {{450, 382, 120, 30}, "Tone Hz", &tone_freq_s, false, true},
+        {{710, 382, 120, 30}, "Tone Amp", &cfg.tone_amp, false, true},
+        {{190, 424, 240, 30}, "VNC Display", &cfg.vnc, false, true},
+        {{560, 424, 110, 30}, "OSC Port", &osc_port_s, false, true},
+        {{190, 462, 240, 30}, "PCM Bridge", &cfg.pcm_bridge, false, true},
+        {{560, 462, 180, 30}, "AES50-A Listen", &cfg.aes50a_listen, false, true},
+        {{755, 462, 180, 30}, "AES50-B Listen", &cfg.aes50b_listen, false, true},
+    };
+
+    std::vector<Toggle> toggles_tab0 = {
+        {{36, 418, 260, 24}, "Launch native x32panel", &cfg.launch_panel},
+        {{320, 418, 260, 24}, "Enable X-USB 32x32 card", &cfg.xusb},
+    };
+
+    auto browse_into = [&](std::string* target, const std::string& filter) {
+        std::string err;
+        std::string chosen = open_file_dialog(filter, *target, err);
+        if (!err.empty()) set_msg(err, kRed);
+        else if (!chosen.empty()) {
+            *target = chosen;
+            save_config(cfg);
+            set_msg("Selected: " + chosen, kGreen);
+        }
+    };
+
+    std::vector<Button> top_btns = {
+        {{24, 68, 175, 32}, "Setup & Firmware", Button::Secondary, true, [&]() { tab = 0; active_field = -1; }},
+        {{209, 68, 195, 32}, "Inputs & Routing", Button::Normal, true, [&]() { tab = 1; active_field = -1; }},
+        {{698, 68, 258, 32}, "Download X32 Firmware", Button::Normal, true, [&]() {
+            open_url(kBehringerFirmwareUrl);
+            set_msg("Opened Behringer X32 downloads page.", kMuted);
+        }},
+    };
+
+    std::vector<Button> btns_tab0 = {
+        {{850, 146, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32emu_path, "exe"); }},
+        {{850, 184, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.x32panel_path, "exe"); }},
+        {{850, 222, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.qemu_path, "exe"); }},
+        {{850, 114, 92, 24}, "Detect", Button::Normal, true, [&]() {
+            auto_detect(cfg, exe_dir);
+            save_config(cfg);
+            set_msg("Auto-detected available paths.", kGreen);
+        }},
+        {{760, 294, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.firmware_path, "update"); }},
+        {{850, 294, 92, 30}, "Verify", Button::Normal, true, [&]() { run_prep("verify", "Firmware verify"); }},
+        {{760, 332, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.sd_path, "img"); }},
+        {{850, 332, 92, 30}, "Make SD", Button::Normal, true, [&]() { run_prep("sd", "Generate SD image"); }},
+        {{760, 370, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.elf_path, "elf"); }},
+        {{850, 370, 92, 30}, "Make ELF", Button::Normal, true, [&]() { run_prep("elf", "Generate dcpapp.elf"); }},
+        {{720, 412, 222, 34}, "Prepare SD + ELF", Button::Secondary, true, [&]() { run_prep("both", "Prepare SD + ELF"); }},
+    };
+
+    std::vector<Button> btns_tab1 = {
+        {{190, 140, 130, 30}, "In: " + cfg.audio_in, Button::Normal, true, [&]() {
+            cycle_string(cfg.audio_in, {"auto", "none", "pulse", "coreaudio"});
+            save_config(cfg);
+        }},
+        {{330, 140, 140, 30}, "Out: " + cfg.audio_out, Button::Normal, true, [&]() {
+            cycle_string(cfg.audio_out, {"auto", "none", "pulse", "coreaudio"});
+            save_config(cfg);
+        }},
+        {{480, 140, 190, 30}, "Tap: " + cfg.out_tap, Button::Normal, true, [&]() {
+            cycle_string(cfg.out_tap, {"main", "monitor"});
+            save_config(cfg);
+        }},
+        {{760, 140, 182, 30}, "Scan Devices", Button::Secondary, true, [&]() {
+            devs = scan_audio_devices(cfg.x32emu_path);
+            log_text = devs.raw.empty() ? "No devices returned." : devs.raw;
+            set_msg("Found " + std::to_string(devs.inputs.size()) + " input(s), " +
+                    std::to_string(devs.outputs.size()) + " output(s).", kGreen);
+        }},
+        {{760, 186, 182, 30}, "Next Input Dev", Button::Normal, true, [&]() {
+            if (devs.inputs.empty()) devs = scan_audio_devices(cfg.x32emu_path);
+            if (!devs.inputs.empty()) {
+                cycle_string(cfg.audio_in_dev, devs.inputs);
+                save_config(cfg);
+                set_msg("Input device: " + cfg.audio_in_dev, kGreen);
+            } else set_msg("No input devices found.", kMuted);
+        }},
+        {{760, 224, 182, 30}, "Next Output Dev", Button::Normal, true, [&]() {
+            if (devs.outputs.empty()) devs = scan_audio_devices(cfg.x32emu_path);
+            if (!devs.outputs.empty()) {
+                cycle_string(cfg.audio_out_dev, devs.outputs);
+                save_config(cfg);
+                set_msg("Output device: " + cfg.audio_out_dev, kGreen);
+            } else set_msg("No output devices found.", kMuted);
+        }},
+        {{190, 264, 38, 30}, "-", Button::Normal, true, [&]() {
+            cfg.audio_in_ch = std::max(1, cfg.audio_in_ch - 1);
+            save_config(cfg);
+        }},
+        {{350, 264, 38, 30}, "+", Button::Normal, true, [&]() {
+            cfg.audio_in_ch = std::min(32, cfg.audio_in_ch + 1);
+            save_config(cfg);
+        }},
+        {{850, 306, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.wav_in, "wav"); }},
+        {{850, 344, 92, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.wav_out, "wav"); }},
+    };
+
+    std::vector<Button> action_btns = {
+        {{24, 498, 220, 42}, "Launch X32 Emulator", Button::Primary, true, [&]() {
+            sync_cfg_from_strings();
+            save_config(cfg);
+            std::string err;
+            if (stack.start(cfg, err)) {
+                set_msg("Emulator running! VNC: " + cfg.vnc + "  OSC UDP: " + std::to_string(cfg.osc_port), kGreen);
+                log_text = read_tail(stack.log_path());
+            } else {
+                set_msg(err, kRed);
+                log_text = err;
+            }
+        }},
+        {{256, 498, 120, 42}, "Stop", Button::Danger, false, [&]() {
+            stack.stop();
+            set_msg("Emulator stopped.", kMuted);
+        }},
+        {{388, 498, 130, 42}, "Save Settings", Button::Normal, true, [&]() {
+            sync_cfg_from_strings();
+            save_config(cfg);
+            set_msg("Saved to " + get_config_path().string(), kGreen);
+        }},
+    };
+
+    SDL_StartTextInput();
+    bool quit = false;
+    int mx = 0, my = 0;
+    Uint32 last_poll = 0;
+
+    while (!quit) {
+        bool running = stack.is_running();
+        top_btns[0].kind = (tab == 0) ? Button::Secondary : Button::Normal;
+        top_btns[1].kind = (tab == 1) ? Button::Secondary : Button::Normal;
+        btns_tab1[0].label = "In: " + cfg.audio_in;
+        btns_tab1[1].label = "Out: " + cfg.audio_out;
+        btns_tab1[2].label = "Tap: " + cfg.out_tap;
+        action_btns[0].enabled = !running;
+        action_btns[1].enabled = running;
+
+        Uint32 now = SDL_GetTicks();
+        if (running && now - last_poll > 750) {
+            last_poll = now;
+            std::string t = read_tail(stack.log_path(), 4096);
+            if (!t.empty()) log_text = t;
+        }
+
+        auto& active_fields = (tab == 0) ? fields_tab0 : fields_tab1;
+        auto& active_btns = (tab == 0) ? btns_tab0 : btns_tab1;
+
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_QUIT) {
+                quit = true;
+            } else if (ev.type == SDL_MOUSEMOTION) {
+                mx = ev.motion.x;
+                my = ev.motion.y;
+            } else if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT) {
+                mx = ev.button.x;
+                my = ev.button.y;
+                bool clicked_field = false;
+                for (std::size_t i = 0; i < active_fields.size(); ++i) {
+                    if (hit(active_fields[i].rect, mx, my)) {
+                        active_field = static_cast<int>(i);
+                        clicked_field = true;
+                        break;
+                    }
+                }
+                if (!clicked_field) active_field = -1;
+
+                auto try_btns = [&](std::vector<Button>& list) {
+                    for (auto& b : list) {
+                        if (b.enabled && hit(b.rect, mx, my) && b.on_click) {
+                            b.on_click();
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                if (!try_btns(top_btns) && !try_btns(active_btns)) {
+                    try_btns(action_btns);
+                }
+                if (tab == 0) {
+                    for (auto& t : toggles_tab0) {
+                        if (hit(t.rect, mx, my)) {
+                            *t.value = !(*t.value);
+                            save_config(cfg);
+                        }
+                    }
+                }
+            } else if (ev.type == SDL_TEXTINPUT && active_field >= 0 &&
+                       static_cast<std::size_t>(active_field) < active_fields.size()) {
+                *active_fields[active_field].value += ev.text.text;
+            } else if (ev.type == SDL_KEYDOWN && active_field >= 0 &&
+                       static_cast<std::size_t>(active_field) < active_fields.size()) {
+                std::string& dst = *active_fields[active_field].value;
+                if (ev.key.keysym.sym == SDLK_BACKSPACE && !dst.empty()) {
+                    dst.pop_back();
+                } else if (ev.key.keysym.sym == SDLK_RETURN || ev.key.keysym.sym == SDLK_ESCAPE) {
+                    sync_cfg_from_strings();
+                    save_config(cfg);
+                    active_field = -1;
+                } else if (ev.key.keysym.sym == SDLK_v && (SDL_GetModState() & KMOD_CTRL)) {
+                    if (char* clip = SDL_GetClipboardText()) {
+                        dst += clip;
+                        SDL_free(clip);
+                    }
+                }
+            }
+        }
+
+        // Render
+        fill_rect(ren, {0, 0, kWinW, kWinH}, kBg);
+
+        // Header
+        fill_rect(ren, {0, 0, kWinW, 56}, kPanel);
+        SDL_SetRenderDrawColor(ren, kBorder.r, kBorder.g, kBorder.b, 255);
+        SDL_RenderDrawLine(ren, 0, 56, kWinW, 56);
+        fill_rect(ren, {22, 10, 36, 36}, kAmber);
+        draw_text(ren, f_bold, "X32", 28, 20, kAmberText);
+        draw_text(ren, f_title, "X32 Emulator Launcher", 70, 10, kText);
+        draw_text(ren, f_sm, "Native " + platform_name() + " Desktop App", 71, 34, kMuted);
+
+        // Status pill
+        SDL_Rect pill{kWinW - 144, 14, 120, 28};
+        fill_rect(ren, pill, kFieldBg);
+        draw_rect(ren, pill, running ? kGreen : kBorder);
+        fill_rect(ren, {pill.x + 12, pill.y + 9, 10, 10}, running ? kGreen : kMuted);
+        draw_text(ren, f_bold, running ? "Running" : "Stopped", pill.x + 30, pill.y + 6, kText);
+
+        auto draw_button = [&](const Button& b) {
+            bool h = b.enabled && hit(b.rect, mx, my);
+            SDL_Color bg = kBtnBg, bd = kBorder, fg = kText;
+            if (b.kind == Button::Primary) {
+                bg = h ? SDL_Color{251, 191, 36, 255} : kAmber;
+                bd = kAmber;
+                fg = kAmberText;
+            } else if (b.kind == Button::Secondary) {
+                bg = h ? SDL_Color{40, 74, 128, 255} : kBlueBg;
+                bd = kBlueBd;
+                fg = SDL_Color{191, 219, 254, 255};
+            } else if (b.kind == Button::Danger) {
+                bg = h ? SDL_Color{102, 34, 38, 255} : kRedBg;
+                bd = kRed;
+                fg = SDL_Color{252, 165, 165, 255};
+            } else if (h) {
+                bg = kBtnHover;
+            }
+            if (!b.enabled) {
+                bg = SDL_Color{25, 30, 38, 255};
+                bd = SDL_Color{35, 42, 54, 255};
+                fg = SDL_Color{90, 100, 116, 255};
+            }
+            fill_rect(ren, b.rect, bg);
+            draw_rect(ren, b.rect, bd);
+            int tw = 0, th = 0;
+            if (f_bold) TTF_SizeUTF8(f_bold, b.label.c_str(), &tw, &th);
+            draw_text(ren, f_bold, b.label, b.rect.x + (b.rect.w - tw) / 2,
+                      b.rect.y + (b.rect.h - th) / 2, fg);
+        };
+
+        for (auto& b : top_btns) draw_button(b);
+
+        // Main card
+        SDL_Rect card{24, 108, kWinW - 48, 376};
+        fill_rect(ren, card, kPanel);
+        draw_rect(ren, card, kBorder);
+
+        if (tab == 0) {
+            draw_text(ren, f_h2, "EMULATOR EXECUTABLES", 36, 120, kMuted);
+            draw_text(ren, f_h2, "FIRMWARE & SD CARD (USER-SUPPLIED — NO FIRMWARE BUNDLED)", 36, 268, kAmber);
+            draw_text(ren, f_sm, "Tip: Click any path box to type/paste, or use Browse.", 36, 456, kMuted);
+
+            for (auto& t : toggles_tab0) {
+                SDL_Rect box{t.rect.x, t.rect.y + 3, 18, 18};
+                fill_rect(ren, box, *t.value ? kAmber : kFieldBg);
+                draw_rect(ren, box, *t.value ? kAmber : kBorder);
+                if (*t.value) draw_text(ren, f_bold, "X", box.x + 4, box.y + 1, kAmberText);
+                draw_text(ren, f_ui, t.label, t.rect.x + 26, t.rect.y + 3, kText);
+            }
+        } else {
+            draw_text(ren, f_h2, "HOST AUDIO & INPUT CHANNEL ROUTING", 36, 118, kMuted);
+            draw_text(ren, f_ui, "Route Input To:", 36, 270, kText);
+            SDL_Rect badge{236, 264, 106, 30};
+            fill_rect(ren, badge, kFieldBg);
+            draw_rect(ren, badge, kAmber);
+            draw_text(ren, f_bold, format_ch_pair(cfg.audio_in_ch), badge.x + 20, badge.y + 7, kAmber);
+            draw_text(ren, f_sm, "Host L/R (and WAV input) starts at this X32 channel.", 402, 271, kMuted);
+            draw_text(ren, f_sm, "Use x32panel Routing screen for internal bus/out/AES50 patching.", 36, 496 - 30, kMuted);
+        }
+
+        // Draw fields
+        for (std::size_t i = 0; i < active_fields.size(); ++i) {
+            const auto& f = active_fields[i];
+            int lx = (f.rect.x == 190) ? 36 : (f.rect.x - 108);
+            if (f.check_file) {
+                bool ok = is_file(*f.value);
+                SDL_Color dot = ok ? kGreen : (f.optional ? kMuted : kRed);
+                fill_rect(ren, {lx, f.rect.y + 11, 8, 8}, dot);
+                lx += 14;
+            }
+            draw_text(ren, f_ui, f.label, lx, f.rect.y + 7, kText);
+            bool focused = (static_cast<int>(i) == active_field);
+            fill_rect(ren, f.rect, kFieldBg);
+            draw_rect(ren, f.rect, focused ? kAmber : kBorder);
+            std::string shown = tail_fit_text(f_ui, *f.value, f.rect.w - 16);
+            draw_text(ren, f_ui, shown, f.rect.x + 8, f.rect.y + 7, kText, f.rect.w - 16);
+        }
+
+        for (auto& b : active_btns) draw_button(b);
+        for (auto& b : action_btns) draw_button(b);
+
+        // Status message right of action buttons
+        draw_text(ren, f_sm, tail_fit_text(f_sm, status_msg, kWinW - 554), 532, 511, status_col, kWinW - 554);
+
+        // Log panel
+        SDL_Rect log_box{24, 552, kWinW - 48, kWinH - 568};
+        fill_rect(ren, log_box, {10, 13, 17, 255});
+        draw_rect(ren, log_box, kBorder);
+        // Split last 9 lines for clean display
+        std::vector<std::string> lines;
+        std::size_t pos = 0;
+        while (pos < log_text.size()) {
+            std::size_t nl = log_text.find('\n', pos);
+            if (nl == std::string::npos) { lines.push_back(log_text.substr(pos)); break; }
+            lines.push_back(log_text.substr(pos, nl - pos));
+            pos = nl + 1;
+        }
+        std::size_t start_line = lines.size() > 9 ? lines.size() - 9 : 0;
+        int ly = log_box.y + 8;
+        for (std::size_t i = start_line; i < lines.size() && ly + 15 < log_box.y + log_box.h; ++i) {
+            draw_text(ren, f_sm, lines[i], log_box.x + 10, ly, {184, 196, 214, 255}, log_box.w - 20);
+            ly += 16;
+        }
+
+        SDL_RenderPresent(ren);
+        SDL_Delay(16);
+    }
+
+    stack.stop();
+    SDL_StopTextInput();
+    if (f_title) TTF_CloseFont(f_title);
+    if (f_h2) TTF_CloseFont(f_h2);
+    if (f_ui) TTF_CloseFont(f_ui);
+    if (f_bold) TTF_CloseFont(f_bold);
+    if (f_sm) TTF_CloseFont(f_sm);
+    SDL_DestroyRenderer(ren);
+    SDL_DestroyWindow(win);
+    TTF_Quit();
+    SDL_Quit();
+    return 0;
+}

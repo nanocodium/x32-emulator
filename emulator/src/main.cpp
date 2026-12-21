@@ -14,6 +14,7 @@
 #include "dcp/md5.h"
 #include "dsp/dsp_server.h"
 #include "dsp/sharc_core.h"
+#include "emu/elf32.h"
 #include "emu/qemu_runner.h"
 #include "ldr/dsp_ldr.h"
 #include "model/board.h"
@@ -32,6 +33,7 @@ void usage() {
         "  x32emu extract <firmware.update> <outdir>\n"
         "  x32emu tamper  <firmware.update> <member> <old-text> <new-text> <out.update>\n"
         "  x32emu mk-sd   <firmware.update> <out.img> [--label corefs]\n"
+        "  x32emu mk-elf  <firmware.update> <out.elf> [--hw-rev X] [--config STR]\n"
         "  x32emu dsp-inspect <firmware.update> [--member PATH]\n"
         "  x32emu dsp-disasm  <firmware.update> [--member PATH] [--all]\n"
         "  x32emu dsp-image   <firmware.update> [--member PATH] [--out FILE]\n"
@@ -226,6 +228,33 @@ int cmd_mk_sd(int argc, char** argv) {
         return 1;
     }
     std::printf("wrote %s (128 MB, corefs label '%s')\n", argv[3], label.c_str());
+    return 0;
+}
+
+int cmd_mk_elf(int argc, char** argv) {
+    if (argc < 4) { usage(); return 2; }
+    x32::dcp::Container c;
+    std::string err;
+    if (!c.load(argv[2], &err)) {
+        std::fprintf(stderr, "load failed: %s\n", err.c_str());
+        return 1;
+    }
+    const auto image = read_member_plain(c, "binary/dcpapp.bin");
+    if (image.empty()) {
+        std::fprintf(stderr, "binary/dcpapp.bin not found in %s\n", argv[2]);
+        return 1;
+    }
+    const char* cfg = arg_value(argc, argv, "--config");
+    const std::string payload = cfg ? cfg : x32::model::default_x32_boot_config();
+    const auto boot_config = x32::model::build_boot_config(payload);
+    const auto elf = x32::emu::make_elf32_arm(image, 0x80000000u, 0x80000000u,
+                                              boot_config.empty() ? 0 : 0x78000000u, boot_config);
+    if (!x32::emu::write_file(argv[3], elf)) {
+        std::fprintf(stderr, "failed to write %s\n", argv[3]);
+        return 1;
+    }
+    std::printf("wrote %s (%zu bytes, entry 0x80000000, config '%s')\n",
+                argv[3], elf.size(), payload.c_str());
     return 0;
 }
 
@@ -1588,6 +1617,7 @@ int main(int argc, char** argv) {
     if (cmd == "extract") return cmd_extract(argc, argv);
     if (cmd == "tamper") return cmd_tamper(argc, argv);
     if (cmd == "mk-sd") return cmd_mk_sd(argc, argv);
+    if (cmd == "mk-elf") return cmd_mk_elf(argc, argv);
     if (cmd == "dsp-inspect") return cmd_dsp_inspect(argc, argv);
     if (cmd == "dsp-disasm") return cmd_dsp_disasm(argc, argv);
     if (cmd == "dsp-image") return cmd_dsp_image(argc, argv);
