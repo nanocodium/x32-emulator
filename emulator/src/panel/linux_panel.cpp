@@ -22,7 +22,7 @@ constexpr float kPi = 3.14159265358979323846f;
 struct CliOptions {
   std::string surface_sock = "/tmp/x32-console/surface.sock";
   std::string vnc_host = "127.0.0.1";
-  int vnc_port = 5900;
+  int vnc_port = 5932;
   bool self_test = false;
   double timeout_sec = 20.0;
   std::string title = "Behringer X32 Console";

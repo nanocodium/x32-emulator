@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(x32emu LANGUAGES CXX)
+project(x32emu LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,6 +35,11 @@ add_executable(x32emu
   src/dcp/rolling_cipher.cpp
   src/dcp/container.cpp
   src/dsp/dsp_server.cpp
+  src/dsp/xusb_usbip.cpp
+  src/stagebox/aes50_link.cpp
+  src/stagebox/aes50_control.cpp
+  src/stagebox/s16_core.cpp
+  src/stagebox/s16_server.cpp
   src/dsp/sharc_core.cpp
   src/dsp/sharc_jit.cpp
   src/emu/elf32.cpp
@@ -46,7 +51,22 @@ add_executable(x32emu
   "${X32_JIT_HDR_FILE}"
 )
 
-target_include_directories(x32emu PRIVATE src "${X32_JIT_HDR_DIR}")
+if(WIN32)
+  if(MINGW)
+    enable_language(RC)
+    target_sources(x32emu PRIVATE src/win/x32emu.rc)
+  endif()
+  target_sources(x32emu PRIVATE src/win/supervise.cpp)
+else()
+  target_sources(x32emu PRIVATE
+    third_party/usbip-server/src/lib/tcpip_server.c
+    third_party/usbip-server/src/lib/usbip_device.c
+    third_party/usbip-server/src/lib/usbip_protocol.c
+    third_party/usbip-server/src/lib/usbip_server.c
+  )
+endif()
+
+target_include_directories(x32emu PRIVATE src third_party/usbip-server/include third_party/usbip-server/src/lib "${X32_JIT_HDR_DIR}")
 
 if(MSVC)
   target_compile_options(x32emu PRIVATE /W4 /O2 /utf-8)
@@ -63,6 +83,10 @@ endif()
 if(WIN32)
   target_compile_definitions(x32emu PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0601)
   target_link_libraries(x32emu PRIVATE ws2_32 winmm)
+  if(MINGW)
+    # As on Linux; the 2 MB default is smaller than the DSP and stage box state kept on the stack.
+    target_link_options(x32emu PRIVATE -static -s -Wl,--stack,16777216)
+  endif()
 
   add_executable(x32panel WIN32
     src/panel/surface_proto.cpp
@@ -105,6 +129,7 @@ elseif(UNIX)
   find_package(Threads REQUIRED)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(PULSE_SIMPLE REQUIRED IMPORTED_TARGET libpulse-simple)
+  pkg_check_modules(PIPEWIRE QUIET IMPORTED_TARGET libpipewire-0.3)
   pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
   pkg_check_modules(SDL2_TTF REQUIRED IMPORTED_TARGET SDL2_ttf)
 
@@ -113,6 +138,10 @@ elseif(UNIX)
     ${CMAKE_DL_LIBS}
     PkgConfig::PULSE_SIMPLE
   )
+  if(PIPEWIRE_FOUND)
+    target_compile_definitions(x32emu PRIVATE X32_HAVE_PIPEWIRE=1)
+    target_link_libraries(x32emu PRIVATE PkgConfig::PIPEWIRE)
+  endif()
 
   add_executable(x32panel
     src/panel/surface_proto.cpp

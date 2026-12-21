@@ -1,14 +1,14 @@
 #!/bin/sh
 # Launch the complete X32 emulator stack:
 #   - Live dual-SHARC engine (Mix + FX ADSP-21371) over X32_DSP_SOCK
-#   - Real ARM926 firmware (dcpapp.elf) in patched QEMU with VNC (:5900),
+#   - Real ARM926 firmware (dcpapp.elf) in patched QEMU with VNC (:5932),
 #     OSC (UDP 10023), SD corefs persistence, and bidirectional UART2 surface
 #     control socket (X32_SURFACE_SOCK).
 #
 # Optional env overrides:
 #   QEMU, X32EMU, WORK, TONE_CH (default 1), TONE_FREQ (default 1000),
 #   TONE_AMP (default 0.25), AUDIO_OUT (macOS default coreaudio, else none),
-#   WAV_OUT, VNC (default 0.0.0.0:0), OSC_PORT (default 10023), MON_PORT (4590), SD.
+#   WAV_OUT, VNC (default 0.0.0.0:32), OSC_PORT (default 10023), MON_PORT (4590), SD.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -30,7 +30,7 @@ STATS="$WORK/stats.txt"
 TONE_CH=${TONE_CH:-1}
 TONE_FREQ=${TONE_FREQ:-1000}
 TONE_AMP=${TONE_AMP:-0.25}
-VNC=${VNC:-"0.0.0.0:0"}
+VNC=${VNC:-"0.0.0.0:32"}
 OSC_PORT=${OSC_PORT:-10023}
 MON_PORT=${MON_PORT:-4590}
 PANEL=${PANEL:-1}
@@ -41,6 +41,8 @@ AUDIO_IN_CH=${AUDIO_IN_CH:-"1"}
 WAV_OUT=${WAV_OUT:-""}
 WAV_IN=${WAV_IN:-""}
 OUT_TAP=${OUT_TAP:-"main"}
+XUSB=${XUSB:-1}
+XUSB_NAME=${XUSB_NAME:-""}
 if [ -z "${AUDIO_OUT:-}" ]; then
     AUDIO_OUT="auto"
 fi
@@ -57,6 +59,10 @@ while [ $# -gt 0 ]; do
         --out-tap) OUT_TAP="$2"; shift 2 ;;
         --wav-out) WAV_OUT="$2"; shift 2 ;;
         --wav-in) WAV_IN="$2"; shift 2 ;;
+        --xusb) XUSB=1; shift ;;
+        --no-xusb) XUSB=0; shift ;;
+        --xusb-name) XUSB=1; XUSB_NAME="$2"; shift 2 ;;
+        --vnc) VNC="$2"; shift 2 ;;
         --list-audio)
             exec "$X32EMU" dsp-server --list-audio
             ;;
@@ -95,6 +101,8 @@ if [ -n "$AUDIO_IN_DEV" ]; then set -- "$@" --audio-in-dev "$AUDIO_IN_DEV"; fi
 if [ -n "$AUDIO_OUT_DEV" ]; then set -- "$@" --audio-out-dev "$AUDIO_OUT_DEV"; fi
 if [ -n "$WAV_OUT" ]; then set -- "$@" --wav-out "$WAV_OUT"; fi
 if [ -n "$WAV_IN" ]; then set -- "$@" --wav-in "$WAV_IN"; fi
+if [ "$XUSB" = "1" ]; then set -- "$@" --xusb; fi
+if [ -n "$XUSB_NAME" ]; then set -- "$@" --xusb-name "$XUSB_NAME"; fi
 
 "$X32EMU" "$@" &
 SRV_PID=$!
@@ -107,7 +115,7 @@ done
 
 VNC_DISP=${VNC##*:}
 case "$VNC_DISP" in
-    ''|*[!0-9]*) VNC_PORT=5900 ;;
+    ''|*[!0-9]*) VNC_PORT=5932 ;;
     *)
         if [ "$VNC_DISP" -lt 100 ]; then VNC_PORT=$((5900 + VNC_DISP)); else VNC_PORT=$VNC_DISP; fi
         ;;

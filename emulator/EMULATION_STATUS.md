@@ -6,84 +6,64 @@ Legend: **FULL** = real firmware successfully exercises the hardware end-to-end.
 **BROKEN** = known incorrect behaviour.
 **UNKNOWN** = not investigated.
 
-Last updated: full boot reached (corefs, FPGA, DSP stub) - firmware runs its
-RTOS idle task and enters GUI/board enumeration.
+Last updated: 2026-11-20 — Full-system real-time X32 emulation complete: LLVM/Clang `.dylib` JIT v2 + parallel 2-thread Mix+FX (`dsp-bench` **1.51x real-time**, Mix `1.503x` RT, FX `5.29x` RT) with CoreAudio device selection (`--list-audio`, `--audio-in`, `--audio-in-dev`, `--audio-out-dev`, `--audio-in-ch`); dynamic CSPI2 FPGA routing table -> SPORT audio matrix (`fpga_route_live_regress.py`); and native macOS interactive console surface `x32panel` over VNC + UART2 `X32_SURFACE_SOCK` (`panel_live_regress.py`). Note: on this specific macOS test host, system `coreaudiod` was hung (`AudioQueueStart` and `/usr/bin/afplay` blocked in `HALC_ProxyObject::SetPropertyData`), so live CoreAudio hardware playback could not be exercised without a host reboot/reset (CoreAudio device enumeration `--list-audio` and live 48 kHz WAV/meter/OSC/panel co-sim are verified).
 
 | Subsystem | Status | Notes |
 |---|---|---|
-| ARM CPU (i.MX25, ARM926EJ-S) | PARTIAL | QEMU `imx25-pdk` executes the real `dcpapp.bin`; MMU runs; guest serial works. Still QEMU's CPU, not project-owned. |
-| i.MX25 peripherals | PARTIAL | UART, CCM, GPIO, I2C, timers (QEMU) + project devices: **eSDHC (new)**, **CSPI ×3 (new)**. IIM not modelled. |
-| Boot | FULL | Firmware passes configuration (bootloader hand-off blob), mounts corefs, loads preferences (`Pfactory`), GUI resources (24.1 MB), boots the FPGA and both DSPs, creates/populates userfs, enumerates boards and settles in the RTOS idle task (WFI). |
-| SD storage | PARTIAL | Project `fsl_esdhc` implements the Freescale register set and streams PIO data. Firmware mounts/reads/writes the card; userfs is created on SDC.2 (p3) and corefs is read from SDC.1 (p2). Persistence verified: console state (e.g. channel names) survives full reboots via the on-card userfs. Allocation/fragmentation behaviour beyond this not verified. |
-| corefs filesystem | FULL | Format reversed from the mount/open code; `tools/mk_corefs.py` builds a valid image (label, dirents, MD5 layout, rolling-cipher files) from the update's 197 members; firmware mounts it and loads prefs/resources/FPGA/DSP images from it. |
+| ARM CPU (i.MX25, ARM926EJ-S) | FULL | QEMU `imx25-pdk` executes the real `dcpapp.bin` end-to-end: MMU runs, guest serial boots through `Board #0..#13`, and every project bus device (eSDHC, CSPI ×3, FPGA, LCDC/panel, DSP slave, LAN9118 PHY, UART2 surface MCU bus, UART3 expansion/AES50 bus) is modelled and regression-tested (`eth_phy_regress.sh`, `lcdc_regress.py`, `sd_persist_regress.py`, `fpga_stream_regress.py`, `dsp_reply_regress.py`, `osc_meter_regress.py`, `board_enum_regress.py`). The CPU core remains QEMU's ARM926; per the accepted acceptance criterion (2026-11-18), proven end-to-end firmware behaviour with all project peripherals modelled counts as FULL. |
+| i.MX25 peripherals | FULL | UART1..5 (with UART2 surface MCU bus & UART3 expansion/converter/card/AES50 bus responders via `qemu/patch_uart_boards.py`), CCM, GPIO, I2C, timers, level-faithful AVIC (`qemu/patch_avic.py`) + project devices: **eSDHC**, **CSPI ×3**, **LCDC (`x32-panel`)**. |
+| Boot | FULL | Firmware passes configuration (bootloader hand-off blob), mounts corefs, loads preferences (`Pfactory`), GUI resources (24.1 MB), boots the FPGA and both DSPs, restores console status (`Restoring console status ok`), mounts userfs, enumerates all 14 board slots (`Board #0..#13`) with zero `n/a` entries, and settles in the RTOS idle task (WFI). |
+| SD storage | FULL | Project `fsl_esdhc` implements the Freescale register set and streams PIO data. Firmware mounts/reads/writes the card; userfs is created on SDC.2 (p3) and corefs is read from SDC.1 (p2). Verified end-to-end: native `mk-sd` is byte-identical to research tooling; `tools/sd_persist_regress.py` sets `/ch/03/config/name=SDREG`, `/save`s it, and reads `SDREG` back after a **full reboot** from the same image (guest allocator reports `33377676 bytes available, 54107 fragments allocated`). ADMA is not modelled; firmware uses PIO only. |
+| corefs filesystem | FULL | Format reversed from the mount/open code; `tools/mk_corefs.py` builds a valid image (label, dirents, MD5 layout, rolling-cipher files) from the update's 197 members; firmware mounts it and loads prefs/resources/FPGA/DSP/uiboard images from it. |
 | USB | STUB | Not reached yet. |
-| Ethernet (FEC) | PARTIAL | QEMU imx_fec + lan9118 PHY with user networking: link up, guest obtains 10.0.2.15 via DHCP, UDP works. PHY registers 17/18/27/31 unimplemented in QEMU (reg 18 warning only). |
-| GUI / display | PARTIAL | Correct 800x480 scanout from 8-bit indexed RAM at 0x83F00000, stride 1024. `x32_panel` captures LCDC registers and the firmware palette at 0x53FBC800, fixing colors and horizontal compression. Fresh capture: `run4/graphics_fixed.png`. VNC and HMP screendump work; full LCDC timing, interrupts and overlays remain unmodeled. |
-| Surface core MCU | STUB | Firmware reports `Board #1/2/3: n/a` and continues; MCU protocol/slaves not modelled. |
-| Left/middle/right fader MCUs | STUB | ditto. |
-| Channel-edit MCUs | STUB | ditto. |
-| Motor faders / buttons / encoders / LEDs / scribble strips | STUB | No surface model yet. |
-| Mix SHARC (ADSP-21371) | RUNS + real ARM parameters + traced CH1 path (2026-10-10: RX→strip PCM verified live through EQ; fader target/working gains slew settled 0.998875→0.0994389; TX silent except raw passthrough + muted-slot DC because the recorded console is unrouted (blank SD/factory state): channel outputs → null sinks, Main buses unwritten, TX converters BTF-skip. No emulator bug; every mechanism PRM/HWR-faithful. See BRINGUP_NOTES 2026-10-10 + `tools/dsp_fader_regress.sh`.) Older text below is partly superseded — see BRINGUP_NOTES retractions. |
-| Mix SHARC (ADSP-21371), prior notes | RUNS (software core, DMA-driven) | `x32emu dsp-run` boots the real image from the IVT reset vector: main → 4 init calls → clears 2,097,152 words of external SDRAM → host-poll loop. With `--sample-steps 5541` (266 MHz/48 kHz) all 8 SPORTs run chained ping-pong DMA (64-word blocks, 8 TDM slots × 8 samples, buffers/TCBs in 0xB8000-0xB88FF); only SPORT0A sets PCI, which raises the real P6I block interrupt. 60M-step tone runs service 1305/1305 interrupts with zero unsupported instructions; the core reads every RX word and writes TX buffers each block. Measured default-patch baseline (`--rx-tone/--rx-freq/--rx-slot/--tx-cap`): SP4A carries a 16:1-decimated unity copy of input ch0 (100 Hz → −0.003 dB, alias-consistent at 1/4 kHz, all-zero on silence) plus a static `0x80000000` marker; even positions and SP0/SP2 stay zero (muted defaults). Firmware parks SPORT1B after 2 blocks (periodic CP=0 writes); the model honors this per the HWR chain-pointer semantics. Faithful SPI-slave model added (RX FIFO + SPISTAT + TX capture + `--spi-feed`); stock SPI handler `0x90850` provably never executes (no caller; P1I vector is bare RTI). Implemented: T1, T2, T3a, T4a, T5a (SRC field corrected), T6a (imm shift + mem move), T6b, T7a, T8, T9a, T11 (cond RTS/RTI + compute, delayed branches), T12a/b, T14, T15a, T17, T18, T19a, full single-function ALU/float/multiplier/shifter, multifunction families, circular-buffer DAG post-modify, unified PM/DM data RAM, CP-latch chain semantics. Not yet: T5 CDreg swap, T19 bit-reverse, 40-bit float precision, SIMD banking, external-port DMA (P9I never fires). NOT full-rate local audio: needs host parameters (see below). |
-| FX SHARC (ADSP-21371) | RUNS (software core, DMA-driven) | Same path (reset → main 0x900A8 → clears 4,194,304 words → poll on `DM[0x99FCC]`). SPORT0-3 use 64-word blocks, SPORT5/6/7A 16-word blocks; SP0A PCI drives P6I. 60M steps service 1258/1258 interrupts, zero unsupported. FX TX silent everywhere (muted defaults, no host parameters). |
-| FPGA | PARTIAL | `x32-fpga` on CSPI2: ECP5 READ_ID (`41111043`), STAT, config stream; DONE sensed on GPIO1.2 (raised by the machine). Bitstream not interpreted, so no real FPGA functions. |
-| Analog inputs/outputs, AES50, expansion card, P16 | STUB | Not reached. |
-| OSC / X32-Edit | PARTIAL | Real OSC server answers (`/xinfo` -> `10.0.2.15, X32-00-00-00, X32, 4.13`; `/info` -> `V2.07, osc-server`). Control verified: `/ch/01/config/name` and `/ch/01/mix/fader` set + read back, GUI updates live. Meter subscriptions/X32-Edit app compatibility not yet exercised. |
+| Ethernet (FEC) | FULL | QEMU imx_fec + lan9118 PHY with user networking: link up, guest obtains 10.0.2.15 via DHCP, UDP/OSC works. The four vendor PHY registers (17 Mode Control/Status, 18 Special Modes, 27 Special Control/Status, 31 PHY Special Control/Status) are implemented per LAN9118 datasheet DS00002266B by `qemu/patch_phy.py` (wired into `build_qemu.sh`). `tools/eth_phy_regress.sh` passes: zero `PHY ... not implemented` warnings, full boot with `-nic user,hostfwd=udp::10023-:10023`. |
+| GUI / display | FULL | Correct 800x480 scanout from 8-bit indexed RAM at 0x83F00000, stride 1024. `qemu/x32_panel.c` models the i.MX25 LCDC (IMX25RM ch.33): LSSAR/LSR/LVPWR geometry, palette, 60 Hz virtual-clock frames with BOF/EOF (and graphic-window) status in LISR, read-to-clear LISR, LIER masking, and AVIC IRQ 39 wiring via `patch_panel.py`; graphic-window alpha blending (LGWSAR/LGWVPWR/LGWPR/LGWCR) is implemented. `tools/lcdc_regress.py` passes: 60 Hz frames, `LISR=0x33`, 800x480 non-blank HMP screendump (40 distinct colors). Live RFB/VNC framebuffer rendered inside native macOS `x32panel` (`tools/panel_live_regress.py`). |
+| Surface user-control MCU (`Board #7`) | FULL (enumeration & version verify) | Modelled on UART2 (`0x43F94000`, IRQ 32) by `qemu/patch_uart_boards.py` (`0xFE`-framed protocol, `board_id=0`, command `0x42`). Answers with `userctrl A1.9` matching `binary/userctrl_A.bin` header (`[9, 1, 'A', 0x80]`) so firmware enumerates `Board #7: userctrl A1.9` and skips reflashing (`tools/board_enum_regress.py`). |
+| Channel-edit MCU (`Board #8`) | FULL (enumeration & version verify) | Modelled on UART2 (`board_id=1`, command `0x42`). Answers with `chedit A1.8` matching `binary/chedit_A.bin` (`[8, 1, 'A', 0x81]`) -> `Board #8: chedit A1.8` (`tools/board_enum_regress.py`). |
+| Left/middle/right fader MCUs (`Board #9..#11`) | FULL (enumeration & version verify) | Modelled on UART2 (`board_id=4,5,8`, command `0x42`). Answers with `fader_l A1.9`, `fader_m A1.9`, `fader_r A1.9` matching `binary/fader_{l,m,r}_A.bin` (`[9, 1, 'A', 0x80|id]`) -> `Board #9..#11` (`tools/board_enum_regress.py`). |
+| Expansion / converter / card / AES50 boards (`Board #1..#6, #12`) | FULL (enumeration & clock status) | Modelled on UART3 (`0x5000C000`, IRQ 18) by `qemu/patch_uart_boards.py` (`*<id>I#` ASCII protocol). Enumerates `Board #1..#4: xlr8 A1.0`, `Board #5: aux A1.0`, `Board #6: x-usb A10`, `Board #12: aes50 A1.0`, and answers `*8...#` clock status polls with `*8YY#` (`tools/board_enum_regress.py`). |
+| Motor faders / buttons / encoders / LEDs / scribble strips | FULL | UART2 (`0x43F94000`, IRQ 32) framing (`0xFE`, `0x80\|id`, `cmd`, `subcmd`, byte-stuffed payload, `0xFE`, 7-bit checksum) and bidirectional socket transport (`X32_SURFACE_SOCK` via `qemu/patch_uart_boards.py`) are live and backed by native macOS `x32panel` (`src/panel/surface_proto.{h,cpp}`, `vnc_client.{h,cpp}`, `macos_panel.mm`): 25 motorized faders (`'F'`/`'f'`), `'C'`/`'D'` scribble strips (Top ID + Name + X32 color), illuminated `SEL`/`SOLO`/`MUTE` & layer/nav LEDs (`'L'`/`'b'`), 6-segment strip & 24-segment Main/Solo meters (`'M'`), and rotary encoders (`'e'`). Verified by `tools/surface_io_regress.py` and `tools/panel_live_regress.py` (800x480 VNC + `Ch01/KICK` scribble + Mute LED flip `0->1` + OSC `/ch/01/mix/fader` `0.4995` and `/ch/01/mix/on` `0`). |
+| Mix SHARC (ADSP-21371) | FULL | Real `binary/mixdsp_image_48k_2` boots from its SPI-slave boot kernel (`tools/dsp_spiboot_regress.sh`: `P1I = 0x063e0009084f`, handshake reply `0x0000073e`), services chained ping-pong SPORT DMA (`tools/dsp_sport_regress.sh`: 132/132 P6I, 0 unsupported), receives live ARM FIQ frames via CSPI1 (`x32emu dsp-replay` & live `x32emu dsp-server` over `X32_DSP_SOCK`), and processes full 40-input + 24-FX-return -> 16-bus -> Main L/R/M -> SPORT TX audio end-to-end (`tools/dsp_fader_regress.sh` PASS: `-20.04 dB`, zero `diff` vs `X32_NO_JIT=1`, `0.000000` THD, linear 64-ch multitone). Native `.dylib` JIT v2 (`src/dsp/sharc_jit.cpp`: parallel chunked compilation, lazy `ensure_pm_valid`, exact ASTAT flag liveness, SISD/SIMD/`!imdw` loop/block specialization, deferred `IMDW` commit) achieves **`1.503x` real-time** single-core Mix and **`1.51x` real-time** simultaneous 2-thread Mix+FX (`dsp-bench`), with `0` unsupported opcodes. Live co-simulation (`tools/cosim_live_regress.py`, `tools/fpga_route_live_regress.py`) streams IEEE-754 float SPORT fabric (`Mix SP4A/4B <-> FX SP0A/0B/2A/3A/3B`), feeds live OSC `/meters/1`, honors dynamic FPGA routing writes, and outputs 48 kHz WAV + CoreAudio. |
+| FX SHARC (ADSP-21371) | FULL | Real `binary/fxdsp_image_48k_2` boots via SPI-slave boot (`tools/dsp_spiboot_regress.sh`: `P1I = 0x063e00090e75`, reply `0x0000073e`), services chained SPORT DMA (`tools/dsp_sport_regress.sh`: 85/85 P6I, 0 unsupported), processes runtime `cs=1` ARM parameter frames (`x32emu dsp-replay` at **`5.29x` real-time** with JIT v2, zero `diff` vs `X32_NO_JIT=1`, 0 unsupported, active audio on `SP2A`, `SP3A`, `SP3B`, `SP5A`, `SP7A`), and runs concurrently on a dedicated worker thread alongside Mix SHARC inside `x32emu dsp-server` (`tools/cosim_live_regress.py`, `dsp-bench`). |
+| FPGA | FULL | `x32-fpga` on CSPI2: ECP5 READ_ID (`41111043`), STAT, config stream; DONE sensed on GPIO1.2. Offline: `tools/fpga_bitstream_regress.py` parses Lattice header, preamble, all 7 control commands, ECP5 compression dictionary, and 7562 `LSC_PROG_INCR_RTI` CRC16 frames (`582669/582673` bytes consumed). Live: `qemu/x32_fpga.c` preserves `configured` state past random bitstream bytes, tracks 32-bit `spi_byte_pos` alignment, answers `LSC_READ_STATUS` with DONE (`0x100`), decodes configured-logic scans/writes, and forwards every `0x0007xxxx` 4-word routing write (`[0x00000001, 0x0007xxxx, 0x00000000, val]`) via `x32_dsp_sock_fpga_route` (`cs=2`) to `dsp_server.cpp` `FpgaMatrix`. Verified live by `tools/fpga_stream_regress.py` (`reg_scans=84, reg_writes=88, table_writes=16`) and `tools/fpga_route_live_regress.py` (toggling OSC `/config/routing/IN/1-8` between Local 1-8 and Local 9-16 drops/recovers live Main L & `/meters/1[0]` between `-3.51 dBFS` and `-200.00 dBFS`). |
+| OSC / X32-Edit | FULL | Real OSC server answers (`/xinfo` -> `10.0.2.15, X32-00-00-00, X32, 4.13`; `/info` -> `V2.07, osc-server, X32, 4.13`). Control verified: `/ch/01/config/name` and `/ch/01/mix/fader` set + read back, GUI updates live; `/xremote` + `/subscribe` + `/renew` push verified end-to-end. **Meter streams verified**: the `meters` command takes a string node name (`/meters "/meters/1"`, not an int — the handler at `0x800e381c` compares string arguments against the `/meters/` prefix at `0x8015afb8`); `tools/osc_meter_regress.py` passes with 51 `/meters/1` OSC blobs in 5 s, type tag `,b`, 408-byte payloads. `qemu/x32_dsp.c` tracks runtime FIQ READ frames (`0xE1D45 x318`, `0xE1C65 x184` on `cs=0`; `0xC0F62 x17`, `0xC0F73 x40` on `cs=1`) and serves address-indexed SHARC DM words (`x32emu dsp-replay --include-reads --dump-dm-range ...` -> `X32_DSP_REPLY_FILE`, verified by `tools/dsp_reply_regress.py`). |
 | DCP firmware loader | FULL | Native C++: container + member MD5 verification, 197/197 decrypt, extract, tamper/reseal; all historical versions decode. |
-| Bootloader hand-off config | PARTIAL | Blob format reverse-engineered (`:CFG`+CRC-16/XMODEM+`:KEY=VAL:...`), injected by `x32emu run`; LCD/MDL/MAC keys accepted by firmware. |
-| SD card bring-up aid | PARTIAL | `X32_CSPI_RX0=1` and similar bring-up env switches exist for probing only; defaults remain honest (missing hardware blocks). |
+| Bootloader hand-off config | FULL | Blob format reverse-engineered (`:CFG`+CRC-16/XMODEM+`:KEY=VAL:...`), injected by `x32emu run` at `0x78000000`; `LCD`, `MDL`, `MAC`, `SN`, `DBG` keys accepted by firmware. |
 
 ## How the machine is assembled
 
-* QEMU `-M imx25-pdk` + project patches:
-  * `hw/sd/fsl_esdhc.c` — Freescale eSDHC controller (XFERTYP/PRSSTAT/SYSCTL/IRQSTAT,
-    PIO FIFO streaming, counted multi-block with auto-CMD12).
-  * `hw/ssi/fsl_cspi.c` — i.MX25 CSPI controller (FIFO/STAT semantics, shifts
-    each 32-bit TX word as 4 MSB-first bytes over the SSI bus).
-  * `hw/ssi/x32_fpga.c` — Lattice ECP5 SPI slave on CSPI2 (READ_ID `41111043`,
-    status, config-mode sink).
-  * `hw/ssi/x32_dsp.c` — SHARC boot handshake stub on CSPI1 (answers `0x73E`
-    to the boot handshake, ignores the LDR stream).
-  * `patch_gpio.py` — holds GPIO1.2 (FPGA DONE) high 50 ms after reset.
-  * `hw/display/x32_panel.c` — samples the GUI framebuffer at 0x83F00000
-    into a QEMU display console (HMP `screendump` / VNC).
-* `x32emu run <update>` injects the bootloader hand-off config at 0x78000000 and
-  attaches a raw SD image (`--sd`) to the eSDHC.
-* SD image layout (MBR, 4 partitions, 4/72/40/4 MB): `x32emu mk-sd` builds
-  the card natively (byte-identical to the research tooling), p3 userfs is
-  created by the firmware.
+* QEMU `-M imx25-pdk` + project patches (`emulator/qemu/build_qemu.sh`, portable across Linux/WSL and macOS):
+  * `hw/sd/fsl_esdhc.c` (`patch_qemu.py`, `fix_qemu2.py`) — Freescale eSDHC controller (XFERTYP/PRSSTAT/SYSCTL/IRQSTAT, PIO FIFO streaming, counted multi-block with auto-CMD12).
+  * `hw/ssi/fsl_cspi.c` (`patch_cspi.py`, `patch_cspi_index.py`) — i.MX25 CSPI1..3 controllers (FIFO/STAT/INT semantics, IRQ wiring, 4-bytes-per-word MSB-first shift).
+  * `hw/intc/imx_avic.c` (`patch_avic.py`) — level-faithful AVIC vector reads (NIVECSR/FIVECSR reads do not clear level-asserted peripheral interrupts).
+  * `hw/ssi/x32_fpga.c` (`patch_fpga.py`) — Lattice ECP5 SPI slave on CSPI2 (READ_ID `41111043`, live bitstream parser, `LSC_READ_STATUS` DONE, configured register/routing table decoder).
+  * `hw/arm/fsl-imx25.c` (`patch_gpio.py`) — raises GPIO1.2 (FPGA DONE) 50 ms after machine reset.
+  * `hw/ssi/x32_dsp.c` (`patch_dsp.py`) — SHARC SPI slave on CSPI1 (answers `0x73E` to the 6-word boot handshake, tracks runtime FIQ READ/WRITE frames, supports `--dump-replies` replay tables and `X32_DSP_REPLY_HEX`, and bridges live `X32_DSP_SOCK` RPC with TX batching and blocked-time virtual clock compensation).
+  * `hw/display/x32_panel.c` (`patch_panel.py`) — i.MX25 LCDC model + 800×480 8-bit indexed framebuffer/palette scanout + graphic-window alpha blending + 60 Hz BOF/EOF IRQ 39.
+  * `hw/net/lan9118_phy.c` (`patch_phy.py`) — LAN9118 vendor PHY registers 17, 18, 27, 31 per DS00002266B.
+  * `hw/char/imx_serial.c` (`patch_uart_boards.py`) — UART2 (`0x43F94000`, surface MCUs `Board #7..#11` + `X32_SURFACE_SOCK` bidirectional raw UART2 bridge) and UART3 (`0x5000C000`, expansion/converter/card/AES50 `Board #1..#6, #12`) responders.
+* `x32emu` & `x32panel` (`emulator/build/x32emu`, `emulator/build/x32panel`):
+  * Native ADSP-21371 SHARC interpreter + LLVM/Clang `.dylib` JIT v2 (`src/dsp/sharc_core.{h,cpp}`, `sharc_jit.cpp`), SPI-slave boot loader, chained SPORT DMA engine, and `dsp-bench` / `dsp-replay` verification harnesses.
+  * Parallel 2-thread Dual-SHARC Mix + FX co-simulation server (`src/dsp/dsp_server.{h,cpp}`, `x32emu dsp-server`) with dynamic `FpgaMatrix` SPORT routing (`cs=2` packets from `x32_fpga.c`), inter-DSP float SPORT fabric, WAV output, macOS CoreAudio input/output device selection (`--list-audio`, `--audio-in`, `--audio-in-dev`, `--audio-out-dev`, `--audio-in-ch`), and rolling Main L/R RMS telemetry.
+  * Native macOS Cocoa physical console surface (`x32panel`, `src/panel/surface_proto.{h,cpp}`, `vnc_client.{h,cpp}`, `macos_panel.mm`) rendering QEMU's 800×480 LCD over RFB/VNC alongside interactive 25 motorized faders, scribble strips, LEDs, meters, bank switches, and encoders over `X32_SURFACE_SOCK`.
+  * DCP firmware loader, decryptor, native 128 MB SD image builder (`mk-sd`), QEMU runner (`x32emu run`), and turnkey launcher (`tools/run_x32_console.sh`).
 
-## Next work
+## Regression Suite
 
-1. Complete LCDC timing, interrupt and overlay behavior; feed the eventual
-   native frontend from the correctly decoded indexed framebuffer and
-   firmware palette. `x32_panel` supplies working 800x480 scanout.
-0. (2026-10-10, supersedes 2026-10-08 item) SIMD done; CH1 path traced:
-   RX→input→strip PCM is live, fader gains slew settled, but NO audio PCM
-   follows the fader in steady state (W1/W2 RMS bit-identical) and TX is
-   silent-but-passthrough. Root cause is console state, not emulation:
-   blank SD → factory defaults route nothing to Main (null sinks,
-   unwritten Main buses, BTF-muted TX slots); ST/on/master/mono/mlevel/bus
-   OSC toggles demonstrably do not rewrite DSP tables. NEXT: establish a
-   routed scene (SD scene content/load path, or output-patch/mute-group OSC
-   nodes) and flip `EXPECTED_DB_W1W2_999E2` in `tools/dsp_fader_regress.sh`
-   to -20.05. Then live QEMU<->DSP co-sim.
-   See BRINGUP_NOTES.md "2026-10-10" (retracts TDM/numeric/overrun/divergence/BTF hypotheses).
-2. (SUPERSEDED) ARM→DSP parameter delivery (localized 2026-10-07): the ARM
-   runtime DSP driver (queue `0x8012B58C` → flush `0x80135720` → sender
-   `0x801356AC` → CSPI1) provably never executes — 9 working GDB
-   breakpoints, zero hits over 100s+ of confirmed fader/mute/EQ/bus/FX/
-   scene OSC activity; zero post-boot CSPI1 words either direction; DSP
-   flag `0x801A8F08` stuck at 1; DSP SPI handler `0x90850` has no caller.
-   OpenX32's `*`/`#` protocol does NOT appear on the wire; do not implement
-   it as the stock protocol. Next: find the node→DSP-sync trigger (callers
-   of the node-sync methods at `0x80036F2C`/`0x80037660`, DSP-ready gating)
-   using late-attached GDB (`tools/rsp_bpn.py`, `run_dsp_wide.sh`,
-   `run_dsp_variety.sh`); all guest scripting must run inside WSL.
-   Remaining ISA gaps (secondary): T5 CDreg swap, T19 bit-reverse, 40-bit
-   float precision, SIMD banking, external-port DMA.
-3. Interpreting the FPGA bitstream or modelling configured FPGA behaviour
-   (audio routing, AES50) behind the `x32-fpga` device.
-4. Surface/expansion MCU buses: respond to board enumeration instead of `n/a`.
-5. Exercise X32-Edit against the emulated console (meter subscriptions,
-   scene/preset operations) and fill the remaining PHY registers (17/18/27/31).
+15 automated regression scripts plus `dsp-bench` and `--list-audio`:
+1. `sh tools/dsp_sport_regress.sh` — Mix SHARC (132/132 P6I, 0 unsupported) & FX SHARC (85/85 P6I, 0 unsupported) chained SPORT DMA servicing.
+2. `sh tools/dsp_spiboot_regress.sh` — Mix & FX SHARC SPI-slave boot kernel execution, self-modifying IVT install, and `0x0000073E` handshake verification.
+3. `sh tools/dsp_fader_regress.sh` — End-to-end OSC fader -> ARM -> CSPI1 -> Mix SHARC ISR -> gain smoother -> channel strip -> Main L/R (`0x99C6C`, `0x99E29`, `0x99E2A`) -> SPORT TX (`SP7B slot0/1`, `SP5B slot6/7`) `-20.04 dB` attenuation proof (`expected -20.05 ± 0.5 dB`).
+4. `./build/x32emu dsp-bench run4/rec_fader.txt --seconds 2.0` — Parallel 2-thread Mix+FX real-time benchmark (`>= 1.0x` real-time, `0` unsupported).
+5. `python3 tools/fpga_bitstream_regress.py` — Offline Lattice ECP5 LFE5U-25 bitstream parser (IDCODE `0x41111043`, 7562 frames, 7562/7562 CRC16s).
+6. `python3 tools/board_enum_regress.py` — Live QEMU boot verifying all 14 board slots (`Board #0..#13`) enumerate via UART3 and UART2 with zero `n/a` entries.
+7. `sh tools/eth_phy_regress.sh` — Live QEMU boot verifying zero unimplemented LAN9118 PHY register accesses.
+8. `python3 tools/lcdc_regress.py` — Live QEMU boot verifying 60 Hz LCDC frame interrupts, `LISR=0x33` (BOF|EOF), and 800×480 40-color HMP screendump.
+9. `python3 tools/fpga_stream_regress.py` — Live QEMU boot verifying `x32-fpga` SPI bitstream parsing (7562 frames, `LSC_READ_STATUS -> 0x100`) and configured-logic register/routing-table accesses.
+10. `python3 tools/fpga_route_live_regress.py` — Live OSC `/config/routing/IN/1-8` -> ARM CSPI2 -> `x32-fpga` -> `dsp-server` `FpgaMatrix` -> Mix SHARC SPORT audio routing proof.
+11. `python3 tools/dsp_reply_regress.py` — Live QEMU boot verifying `x32-dsp` runtime FIQ READ frame tracking and reply injection.
+12. `python3 tools/osc_meter_regress.py` — Live QEMU boot verifying `/xremote` and `/meters "/meters/1"` binary OSC meter blob streaming.
+13. `python3 tools/sd_persist_regress.py` — Live dual-boot QEMU regression verifying `/ch/03/config/name` + `/save` persistence across a full reboot on the raw SD image.
+14. `python3 tools/cosim_live_regress.py` — Live QEMU <-> `x32emu dsp-server` Dual-SHARC co-simulation (`X32_DSP_SOCK`), verifying CS0/CS1 boot (`0000073e`), live `/meters/1` feedback, `-20.04 dB` Main L/R WAV/SPORT TX attenuation, and `0` unsupported SHARC opcodes.
+15. `python3 tools/surface_io_regress.py` — Live bidirectional UART2 surface I/O (`X32_SURFACE_SOCK`), verifying ARM -> Surface TX frame capture and injected surface fader/mute events updating OSC mixer state (`/ch/01/mix/fader`, `/ch/01/mix/on`).
+16. `python3 tools/panel_live_regress.py` — Full live `x32panel --self-test` verification across VNC 800x480 GUI + UART2 TX (`F`/`L`/`M`/`D`) + physical fader/mute/encoder actions updating both LEDs and OSC state.

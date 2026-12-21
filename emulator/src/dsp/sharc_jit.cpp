@@ -302,6 +302,24 @@ std::string find_jit_compiler() {
         return env;
     }
 #ifdef _WIN32
+    {
+        // The compiler shipped beside this program; players have none of their own.
+        char self[MAX_PATH] = {};
+        const DWORD n = ::GetModuleFileNameA(nullptr, self, MAX_PATH);
+        if (n > 0 && n < MAX_PATH) {
+            const auto bin = std::filesystem::path(self).parent_path() / "compiler" / "ucrt64" / "bin";
+            const auto own = bin / "g++.exe";
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(own, ec)) {
+                static std::once_flag once;
+                std::call_once(once, [&] { // cc1plus finds its DLLs through PATH
+                    const char* path = std::getenv("PATH");
+                    ::SetEnvironmentVariableA("PATH", (bin.string() + ";" + (path ? path : "")).c_str());
+                });
+                return own.string();
+            }
+        }
+    }
     const char* cands[] = {"clang++.exe", "g++.exe", "clang++", "g++"};
     for (const char* c : cands) {
         char buf[MAX_PATH] = {};
@@ -2186,6 +2204,8 @@ bool jit_compile(SharcCore& core) {
             procs[i] = spawn_win({
                 cxx, "-O3", "-fno-math-errno", "-fno-trapping-math",
                 "-march=native", "-std=c++20", "-fno-exceptions", "-fno-rtti", "-w",
+                // Win64 aligns the stack to 16 bytes only, and GCC spills 32-byte AVX registers to it.
+                "-Wa,-muse-unaligned-vector-move",
                 "-I", inc_s, "-c", cpp_paths[i], "-o", obj_paths[i]
             });
             if (!procs[i]) all_ok = false;
@@ -2202,7 +2222,7 @@ bool jit_compile(SharcCore& core) {
         }
         const std::string tmp_so = so_path + ".tmp." + std::to_string(pid) + "_" + std::to_string(seq) + kShlibExt;
         if (all_ok) {
-            std::vector<std::string> link_args = {cxx, "-shared", "-static-libgcc", "-static-libstdc++"};
+            std::vector<std::string> link_args = {cxx, "-shared", "-static"};
             for (const auto& op : obj_paths) link_args.push_back(op);
             link_args.push_back("-o");
             link_args.push_back(tmp_so);

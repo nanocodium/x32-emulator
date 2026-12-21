@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>X32 console 3D model</title>
+<meta name="claude:search" content="Interactive true-scale 3D model of an X32 digital mixing console. Orbit, zoom, jump between camera views and drag the 25 faders. Dark console on a grey studio floor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#8b8d90;color:#fff;font:16px/1.4 system-ui,sans-serif}
+canvas{position:absolute;inset:0;display:block;touch-action:none}
+header{position:absolute;top:16px;left:16px;padding:12px 16px;background:#1b1a1ae6;border-radius:8px;max-width:calc(100% - 32px);pointer-events:none}
+h1{margin:0;font-size:22px;line-height:1.1}p{margin:4px 0 0;font-size:14px;color:#d5d2cd}
+nav{position:absolute;bottom:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{min-height:44px;padding:0 16px;font:600 16px system-ui,sans-serif;color:#fff;background:#1b1a1ae6;border:0;border-radius:8px;cursor:pointer}
+button:hover{background:#3a3735}button:focus-visible{outline:3px solid #ffa814;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header><h1>X32 console</h1><p id="msg" role="status">Loading model…</p></header>
+<nav id="nav" aria-label="Camera views"></nav>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const msg=document.getElementById('msg'),r=new T.WebGLRenderer({antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(r.domElement);
+const s=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.01,20),c=new OrbitControls(cam,r.domElement);
+s.background=new T.Color('#8b8d90');s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.6;
+c.enableDamping=true;c.minDistance=.12;c.maxDistance=4;c.maxPolarAngle=1.55;
+const L=new T.DirectionalLight('#fff',2);L.position.set(-.9,1.6,-.5);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-.8,right:.8,top:.8,bottom:-.8,near:.1,far:4});L.shadow.bias=-.0004;s.add(L);
+const B=new T.DirectionalLight("#fff",1.6);B.position.set(.8,.9,-1.8);s.add(B);
+const floor=new T.Mesh(new T.CircleGeometry(8,64),new T.ShadowMaterial({opacity:.4}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
+// glTF axes: x right, y up, z towards the operator. Metres.
+const V={Front:[[-.75,1.05,1.45],[0,.05,0]],Top:[[0,2.1,.35],[0,.08,0]],Faders:[[-.36,.32,.45],[-.18,.08,.07]],Screen:[[.16,.6,.4],[.16,.14,-.08]],Rear:[[.5,.65,-1.45],[0,.08,0]],Side:[[1.7,.4,.15],[0,.08,0]]};
+let goal;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function go(n,now){
+  const t=new T.Vector3(...V[n][1]),p=new T.Vector3(...V[n][0]),fit=Math.max(1,1.35/cam.aspect);
+  p.sub(t).multiplyScalar(fit).add(t);goal={p,t};if(now||calm){cam.position.copy(p);c.target.copy(t);goal=null}
+}
+for(const n in V){const b=document.createElement('button');b.id='view-'+n.toLowerCase();b.textContent=n;b.onclick=()=>go(n);document.getElementById('nav').append(b)}
+function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();go('Front',true);
+// faders slide 100 mm along the 15 degree deck
+const faders=[],up=new T.Vector3(0,Math.sin(Math.PI/12),-Math.cos(Math.PI/12)),ray=new T.Raycaster(),m=new T.Vector2(),plane=new T.Plane(),hit=new T.Vector3();let drag;
+const pick=e=>{m.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(m,cam)};
+r.domElement.addEventListener('pointerdown',e=>{goal=null;pick(e);const h=ray.intersectObjects(faders.map(f=>f.o),true)[0];if(!h)return;
+  const f=faders.find(f=>{let o=h.object;while(o&&o!==f.o)o=o.parent;return o});plane.setFromNormalAndCoplanarPoint(new T.Vector3(0,Math.cos(Math.PI/12),Math.sin(Math.PI/12)),h.point);drag={f,a:h.point.dot(up)-f.o.position.dot(up)};c.enabled=false;r.domElement.setPointerCapture(e.pointerId)},true);
+r.domElement.addEventListener('pointermove',e=>{if(!drag)return;pick(e);if(!ray.ray.intersectPlane(plane,hit))return;const k=T.MathUtils.clamp(hit.dot(up)-drag.a,LO,LO+.1);drag.f.o.position.addScaledVector(up,k-drag.f.o.position.dot(up))});
+for(const n of['pointerup','pointercancel'])r.domElement.addEventListener(n,()=>{drag=null;c.enabled=true});
+let LO=0;
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('x32_web.glb',g=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const t=o.material.map;if(t)t.anisotropy=r.capabilities.getMaxAnisotropy()}if(/^Fader[ _]/.test(o.name))faders.push({o})});
+  s.add(g.scene);
+  // deck coordinate of the lowest mark: v=999 in layout.py
+  const d=(54.1+(1081-999)*.4507)/1000,a=Math.PI/12;LO=new T.Vector3(0,.0509+d*Math.sin(a),.264-d*Math.cos(a)).dot(up);
+  msg.textContent='True scale in metres. Drag to orbit, scroll to zoom, drag a fader to move it.'
+},e=>{if(e.total)msg.textContent='Loading model '+Math.round(e.loaded/e.total*100)+'%'},()=>{msg.textContent='The model could not be loaded. Reload the page to try again.'});
+r.setAnimationLoop(()=>{if(goal){cam.position.lerp(goal.p,.09);c.target.lerp(goal.t,.09);if(cam.position.distanceTo(goal.p)<.002)goal=null}c.update();r.render(s,cam)});
+</script></body></html>

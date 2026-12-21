@@ -1,0 +1,2225 @@
+{
+  "source": "/mnt/data/x32/emulator/run/corefs_tree/binary/fader_l_A.bin",
+  "sourceSha256": "fd131fbc4a0090e0b70f3097de4c5491d91eac28c8eb792c4072a13fd70da73e",
+  "format": {
+    "framebuffer": "128x64 1bpp, column bytes in 8-row pages, bit 0 is the upper row",
+    "font": "byte0 minChar, byte1 maxChar, byte2 height, byte3 flags; uint16 LE glyph offsets; byte widths; glyph pixels in 8-row pages",
+    "icons": "uint32 count, uint32 LE record offsets relative to icon_table.bin; each record has uint32 width/height then page-packed pixels",
+    "invertedIconMap": "74 uint32 LE entries used when color inversion bit is set"
+  },
+  "iconCount": 83,
+  "icons": [
+    {
+      "index": 0,
+      "oscIcon": 1,
+      "name": "blank",
+      "width": 48,
+      "height": 40,
+      "offset": 336,
+      "bytes": 240,
+      "file": "icons/00-blank.png"
+    },
+    {
+      "index": 1,
+      "oscIcon": 2,
+      "name": "kick-back",
+      "width": 48,
+      "height": 40,
+      "offset": 584,
+      "bytes": 240,
+      "file": "icons/01-kick-back.png"
+    },
+    {
+      "index": 2,
+      "oscIcon": 3,
+      "name": "kick-front",
+      "width": 48,
+      "height": 40,
+      "offset": 832,
+      "bytes": 240,
+      "file": "icons/02-kick-front.png"
+    },
+    {
+      "index": 3,
+      "oscIcon": 4,
+      "name": "snare-top",
+      "width": 48,
+      "height": 40,
+      "offset": 1080,
+      "bytes": 240,
+      "file": "icons/03-snare-top.png"
+    },
+    {
+      "index": 4,
+      "oscIcon": 5,
+      "name": "snare-bottom",
+      "width": 48,
+      "height": 40,
+      "offset": 1328,
+      "bytes": 240,
+      "file": "icons/04-snare-bottom.png"
+    },
+    {
+      "index": 5,
+      "oscIcon": 6,
+      "name": "tom-high",
+      "width": 48,
+      "height": 40,
+      "offset": 1576,
+      "bytes": 240,
+      "file": "icons/05-tom-high.png"
+    },
+    {
+      "index": 6,
+      "oscIcon": 7,
+      "name": "tom-medium",
+      "width": 48,
+      "height": 40,
+      "offset": 1824,
+      "bytes": 240,
+      "file": "icons/06-tom-medium.png"
+    },
+    {
+      "index": 7,
+      "oscIcon": 8,
+      "name": "tom",
+      "width": 48,
+      "height": 40,
+      "offset": 2072,
+      "bytes": 240,
+      "file": "icons/07-tom.png"
+    },
+    {
+      "index": 8,
+      "oscIcon": 9,
+      "name": "hihat",
+      "width": 48,
+      "height": 40,
+      "offset": 2320,
+      "bytes": 240,
+      "file": "icons/08-hihat.png"
+    },
+    {
+      "index": 9,
+      "oscIcon": 10,
+      "name": "crash",
+      "width": 48,
+      "height": 40,
+      "offset": 2568,
+      "bytes": 240,
+      "file": "icons/09-crash.png"
+    },
+    {
+      "index": 10,
+      "oscIcon": 11,
+      "name": "drums",
+      "width": 48,
+      "height": 40,
+      "offset": 2816,
+      "bytes": 240,
+      "file": "icons/10-drums.png"
+    },
+    {
+      "index": 11,
+      "oscIcon": 12,
+      "name": "bell",
+      "width": 48,
+      "height": 40,
+      "offset": 3064,
+      "bytes": 240,
+      "file": "icons/11-bell.png"
+    },
+    {
+      "index": 12,
+      "oscIcon": 13,
+      "name": "congas-1",
+      "width": 48,
+      "height": 40,
+      "offset": 3312,
+      "bytes": 240,
+      "file": "icons/12-congas-1.png"
+    },
+    {
+      "index": 13,
+      "oscIcon": 14,
+      "name": "congas-2",
+      "width": 48,
+      "height": 40,
+      "offset": 3560,
+      "bytes": 240,
+      "file": "icons/13-congas-2.png"
+    },
+    {
+      "index": 14,
+      "oscIcon": 15,
+      "name": "tambourine",
+      "width": 48,
+      "height": 40,
+      "offset": 3808,
+      "bytes": 240,
+      "file": "icons/14-tambourine.png"
+    },
+    {
+      "index": 15,
+      "oscIcon": 16,
+      "name": "xylophone",
+      "width": 48,
+      "height": 40,
+      "offset": 4056,
+      "bytes": 240,
+      "file": "icons/15-xylophone.png"
+    },
+    {
+      "index": 16,
+      "oscIcon": 17,
+      "name": "elec-bass",
+      "width": 48,
+      "height": 40,
+      "offset": 4304,
+      "bytes": 240,
+      "file": "icons/16-elec-bass.png"
+    },
+    {
+      "index": 17,
+      "oscIcon": 18,
+      "name": "acou-bass-1",
+      "width": 48,
+      "height": 40,
+      "offset": 4552,
+      "bytes": 240,
+      "file": "icons/17-acou-bass-1.png"
+    },
+    {
+      "index": 18,
+      "oscIcon": 19,
+      "name": "acou-bass-2",
+      "width": 48,
+      "height": 40,
+      "offset": 4800,
+      "bytes": 240,
+      "file": "icons/18-acou-bass-2.png"
+    },
+    {
+      "index": 19,
+      "oscIcon": 20,
+      "name": "elec-guit-1",
+      "width": 48,
+      "height": 40,
+      "offset": 5048,
+      "bytes": 240,
+      "file": "icons/19-elec-guit-1.png"
+    },
+    {
+      "index": 20,
+      "oscIcon": 21,
+      "name": "elec-guit-2",
+      "width": 48,
+      "height": 40,
+      "offset": 5296,
+      "bytes": 240,
+      "file": "icons/20-elec-guit-2.png"
+    },
+    {
+      "index": 21,
+      "oscIcon": 22,
+      "name": "elec-guit-3",
+      "width": 48,
+      "height": 40,
+      "offset": 5544,
+      "bytes": 240,
+      "file": "icons/21-elec-guit-3.png"
+    },
+    {
+      "index": 22,
+      "oscIcon": 23,
+      "name": "acou-guit",
+      "width": 48,
+      "height": 40,
+      "offset": 5792,
+      "bytes": 240,
+      "file": "icons/22-acou-guit.png"
+    },
+    {
+      "index": 23,
+      "oscIcon": 24,
+      "name": "amp-1",
+      "width": 48,
+      "height": 40,
+      "offset": 6040,
+      "bytes": 240,
+      "file": "icons/23-amp-1.png"
+    },
+    {
+      "index": 24,
+      "oscIcon": 25,
+      "name": "amp-2",
+      "width": 48,
+      "height": 40,
+      "offset": 6288,
+      "bytes": 240,
+      "file": "icons/24-amp-2.png"
+    },
+    {
+      "index": 25,
+      "oscIcon": 26,
+      "name": "amp-3",
+      "width": 48,
+      "height": 40,
+      "offset": 6536,
+      "bytes": 240,
+      "file": "icons/25-amp-3.png"
+    },
+    {
+      "index": 26,
+      "oscIcon": 27,
+      "name": "acou-piano",
+      "width": 48,
+      "height": 40,
+      "offset": 6784,
+      "bytes": 240,
+      "file": "icons/26-acou-piano.png"
+    },
+    {
+      "index": 27,
+      "oscIcon": 28,
+      "name": "organ",
+      "width": 48,
+      "height": 40,
+      "offset": 7032,
+      "bytes": 240,
+      "file": "icons/27-organ.png"
+    },
+    {
+      "index": 28,
+      "oscIcon": 29,
+      "name": "elec-key-1",
+      "width": 48,
+      "height": 40,
+      "offset": 7280,
+      "bytes": 240,
+      "file": "icons/28-elec-key-1.png"
+    },
+    {
+      "index": 29,
+      "oscIcon": 30,
+      "name": "elec-key-2",
+      "width": 48,
+      "height": 40,
+      "offset": 7528,
+      "bytes": 240,
+      "file": "icons/29-elec-key-2.png"
+    },
+    {
+      "index": 30,
+      "oscIcon": 31,
+      "name": "synth-1",
+      "width": 48,
+      "height": 40,
+      "offset": 7776,
+      "bytes": 240,
+      "file": "icons/30-synth-1.png"
+    },
+    {
+      "index": 31,
+      "oscIcon": 32,
+      "name": "synth-2",
+      "width": 48,
+      "height": 40,
+      "offset": 8024,
+      "bytes": 240,
+      "file": "icons/31-synth-2.png"
+    },
+    {
+      "index": 32,
+      "oscIcon": 33,
+      "name": "synth-3",
+      "width": 48,
+      "height": 40,
+      "offset": 8272,
+      "bytes": 240,
+      "file": "icons/32-synth-3.png"
+    },
+    {
+      "index": 33,
+      "oscIcon": 34,
+      "name": "synth-4",
+      "width": 48,
+      "height": 40,
+      "offset": 8520,
+      "bytes": 240,
+      "file": "icons/33-synth-4.png"
+    },
+    {
+      "index": 34,
+      "oscIcon": 35,
+      "name": "trumpet",
+      "width": 48,
+      "height": 40,
+      "offset": 8768,
+      "bytes": 240,
+      "file": "icons/34-trumpet.png"
+    },
+    {
+      "index": 35,
+      "oscIcon": 36,
+      "name": "trombone",
+      "width": 48,
+      "height": 40,
+      "offset": 9016,
+      "bytes": 240,
+      "file": "icons/35-trombone.png"
+    },
+    {
+      "index": 36,
+      "oscIcon": 37,
+      "name": "sax",
+      "width": 48,
+      "height": 40,
+      "offset": 9264,
+      "bytes": 240,
+      "file": "icons/36-sax.png"
+    },
+    {
+      "index": 37,
+      "oscIcon": 38,
+      "name": "clarinet",
+      "width": 48,
+      "height": 40,
+      "offset": 9512,
+      "bytes": 240,
+      "file": "icons/37-clarinet.png"
+    },
+    {
+      "index": 38,
+      "oscIcon": 39,
+      "name": "violin",
+      "width": 48,
+      "height": 40,
+      "offset": 9760,
+      "bytes": 240,
+      "file": "icons/38-violin.png"
+    },
+    {
+      "index": 39,
+      "oscIcon": 40,
+      "name": "cello",
+      "width": 48,
+      "height": 40,
+      "offset": 10008,
+      "bytes": 240,
+      "file": "icons/39-cello.png"
+    },
+    {
+      "index": 40,
+      "oscIcon": 41,
+      "name": "male-singer",
+      "width": 48,
+      "height": 40,
+      "offset": 10256,
+      "bytes": 240,
+      "file": "icons/40-male-singer.png"
+    },
+    {
+      "index": 41,
+      "oscIcon": 42,
+      "name": "female-singer",
+      "width": 48,
+      "height": 40,
+      "offset": 10504,
+      "bytes": 240,
+      "file": "icons/41-female-singer.png"
+    },
+    {
+      "index": 42,
+      "oscIcon": 43,
+      "name": "choir",
+      "width": 48,
+      "height": 40,
+      "offset": 10752,
+      "bytes": 240,
+      "file": "icons/42-choir.png"
+    },
+    {
+      "index": 43,
+      "oscIcon": 44,
+      "name": "hand-sign",
+      "width": 48,
+      "height": 40,
+      "offset": 11000,
+      "bytes": 240,
+      "file": "icons/43-hand-sign.png"
+    },
+    {
+      "index": 44,
+      "oscIcon": 45,
+      "name": "talk-a",
+      "width": 48,
+      "height": 40,
+      "offset": 11248,
+      "bytes": 240,
+      "file": "icons/44-talk-a.png"
+    },
+    {
+      "index": 45,
+      "oscIcon": 46,
+      "name": "talk-b",
+      "width": 48,
+      "height": 40,
+      "offset": 11496,
+      "bytes": 240,
+      "file": "icons/45-talk-b.png"
+    },
+    {
+      "index": 46,
+      "oscIcon": 47,
+      "name": "mic-1",
+      "width": 48,
+      "height": 40,
+      "offset": 11744,
+      "bytes": 240,
+      "file": "icons/46-mic-1.png"
+    },
+    {
+      "index": 47,
+      "oscIcon": 48,
+      "name": "c-mic-left",
+      "width": 48,
+      "height": 40,
+      "offset": 11992,
+      "bytes": 240,
+      "file": "icons/47-c-mic-left.png"
+    },
+    {
+      "index": 48,
+      "oscIcon": 49,
+      "name": "c-mic-right",
+      "width": 48,
+      "height": 40,
+      "offset": 12240,
+      "bytes": 240,
+      "file": "icons/48-c-mic-right.png"
+    },
+    {
+      "index": 49,
+      "oscIcon": 50,
+      "name": "mic-2",
+      "width": 48,
+      "height": 40,
+      "offset": 12488,
+      "bytes": 240,
+      "file": "icons/49-mic-2.png"
+    },
+    {
+      "index": 50,
+      "oscIcon": 51,
+      "name": "wireless-mic",
+      "width": 48,
+      "height": 40,
+      "offset": 12736,
+      "bytes": 240,
+      "file": "icons/50-wireless-mic.png"
+    },
+    {
+      "index": 51,
+      "oscIcon": 52,
+      "name": "table-mic",
+      "width": 48,
+      "height": 40,
+      "offset": 12984,
+      "bytes": 240,
+      "file": "icons/51-table-mic.png"
+    },
+    {
+      "index": 52,
+      "oscIcon": 53,
+      "name": "in-ear",
+      "width": 48,
+      "height": 40,
+      "offset": 13232,
+      "bytes": 240,
+      "file": "icons/52-in-ear.png"
+    },
+    {
+      "index": 53,
+      "oscIcon": 54,
+      "name": "xlr",
+      "width": 48,
+      "height": 40,
+      "offset": 13480,
+      "bytes": 240,
+      "file": "icons/53-xlr.png"
+    },
+    {
+      "index": 54,
+      "oscIcon": 55,
+      "name": "trs",
+      "width": 48,
+      "height": 40,
+      "offset": 13728,
+      "bytes": 240,
+      "file": "icons/54-trs.png"
+    },
+    {
+      "index": 55,
+      "oscIcon": 56,
+      "name": "trs-left",
+      "width": 48,
+      "height": 40,
+      "offset": 13976,
+      "bytes": 240,
+      "file": "icons/55-trs-left.png"
+    },
+    {
+      "index": 56,
+      "oscIcon": 57,
+      "name": "trs-right",
+      "width": 48,
+      "height": 40,
+      "offset": 14224,
+      "bytes": 240,
+      "file": "icons/56-trs-right.png"
+    },
+    {
+      "index": 57,
+      "oscIcon": 58,
+      "name": "cinch-left",
+      "width": 48,
+      "height": 40,
+      "offset": 14472,
+      "bytes": 240,
+      "file": "icons/57-cinch-left.png"
+    },
+    {
+      "index": 58,
+      "oscIcon": 59,
+      "name": "cinch-right",
+      "width": 48,
+      "height": 40,
+      "offset": 14720,
+      "bytes": 240,
+      "file": "icons/58-cinch-right.png"
+    },
+    {
+      "index": 59,
+      "oscIcon": 60,
+      "name": "tape-recorder",
+      "width": 48,
+      "height": 40,
+      "offset": 14968,
+      "bytes": 240,
+      "file": "icons/59-tape-recorder.png"
+    },
+    {
+      "index": 60,
+      "oscIcon": 61,
+      "name": "fx",
+      "width": 48,
+      "height": 40,
+      "offset": 15216,
+      "bytes": 240,
+      "file": "icons/60-fx.png"
+    },
+    {
+      "index": 61,
+      "oscIcon": 62,
+      "name": "pc",
+      "width": 48,
+      "height": 40,
+      "offset": 15464,
+      "bytes": 240,
+      "file": "icons/61-pc.png"
+    },
+    {
+      "index": 62,
+      "oscIcon": 63,
+      "name": "wedge",
+      "width": 48,
+      "height": 40,
+      "offset": 15712,
+      "bytes": 240,
+      "file": "icons/62-wedge.png"
+    },
+    {
+      "index": 63,
+      "oscIcon": 64,
+      "name": "speaker-right",
+      "width": 48,
+      "height": 40,
+      "offset": 15960,
+      "bytes": 240,
+      "file": "icons/63-speaker-right.png"
+    },
+    {
+      "index": 64,
+      "oscIcon": 65,
+      "name": "speaker-left",
+      "width": 48,
+      "height": 40,
+      "offset": 16208,
+      "bytes": 240,
+      "file": "icons/64-speaker-left.png"
+    },
+    {
+      "index": 65,
+      "oscIcon": 66,
+      "name": "speaker-array",
+      "width": 48,
+      "height": 40,
+      "offset": 16456,
+      "bytes": 240,
+      "file": "icons/65-speaker-array.png"
+    },
+    {
+      "index": 66,
+      "oscIcon": 67,
+      "name": "speaker-stand",
+      "width": 48,
+      "height": 40,
+      "offset": 16704,
+      "bytes": 240,
+      "file": "icons/66-speaker-stand.png"
+    },
+    {
+      "index": 67,
+      "oscIcon": 68,
+      "name": "rack",
+      "width": 48,
+      "height": 40,
+      "offset": 16952,
+      "bytes": 240,
+      "file": "icons/67-rack.png"
+    },
+    {
+      "index": 68,
+      "oscIcon": 69,
+      "name": "controls",
+      "width": 48,
+      "height": 40,
+      "offset": 17200,
+      "bytes": 240,
+      "file": "icons/68-controls.png"
+    },
+    {
+      "index": 69,
+      "oscIcon": 70,
+      "name": "faders",
+      "width": 48,
+      "height": 40,
+      "offset": 17448,
+      "bytes": 240,
+      "file": "icons/69-faders.png"
+    },
+    {
+      "index": 70,
+      "oscIcon": 71,
+      "name": "routing-main",
+      "width": 48,
+      "height": 40,
+      "offset": 17696,
+      "bytes": 240,
+      "file": "icons/70-routing-main.png"
+    },
+    {
+      "index": 71,
+      "oscIcon": 72,
+      "name": "routing-bus",
+      "width": 48,
+      "height": 40,
+      "offset": 17944,
+      "bytes": 240,
+      "file": "icons/71-routing-bus.png"
+    },
+    {
+      "index": 72,
+      "oscIcon": 73,
+      "name": "routing-dispatch",
+      "width": 48,
+      "height": 40,
+      "offset": 18192,
+      "bytes": 240,
+      "file": "icons/72-routing-dispatch.png"
+    },
+    {
+      "index": 73,
+      "oscIcon": 74,
+      "name": "smiley",
+      "width": 48,
+      "height": 40,
+      "offset": 18440,
+      "bytes": 240,
+      "file": "icons/73-smiley.png"
+    },
+    {
+      "index": 74,
+      "oscIcon": null,
+      "name": "alternate-74",
+      "width": 48,
+      "height": 40,
+      "offset": 18688,
+      "bytes": 240,
+      "file": "icons/74-alternate-74.png"
+    },
+    {
+      "index": 75,
+      "oscIcon": null,
+      "name": "alternate-75",
+      "width": 48,
+      "height": 40,
+      "offset": 18936,
+      "bytes": 240,
+      "file": "icons/75-alternate-75.png"
+    },
+    {
+      "index": 76,
+      "oscIcon": null,
+      "name": "alternate-76",
+      "width": 48,
+      "height": 40,
+      "offset": 19184,
+      "bytes": 240,
+      "file": "icons/76-alternate-76.png"
+    },
+    {
+      "index": 77,
+      "oscIcon": null,
+      "name": "alternate-77",
+      "width": 48,
+      "height": 40,
+      "offset": 19432,
+      "bytes": 240,
+      "file": "icons/77-alternate-77.png"
+    },
+    {
+      "index": 78,
+      "oscIcon": null,
+      "name": "alternate-78",
+      "width": 48,
+      "height": 40,
+      "offset": 19680,
+      "bytes": 240,
+      "file": "icons/78-alternate-78.png"
+    },
+    {
+      "index": 79,
+      "oscIcon": null,
+      "name": "alternate-79",
+      "width": 48,
+      "height": 40,
+      "offset": 19928,
+      "bytes": 240,
+      "file": "icons/79-alternate-79.png"
+    },
+    {
+      "index": 80,
+      "oscIcon": null,
+      "name": "alternate-80",
+      "width": 48,
+      "height": 40,
+      "offset": 20176,
+      "bytes": 240,
+      "file": "icons/80-alternate-80.png"
+    },
+    {
+      "index": 81,
+      "oscIcon": null,
+      "name": "alternate-81",
+      "width": 48,
+      "height": 40,
+      "offset": 20424,
+      "bytes": 240,
+      "file": "icons/81-alternate-81.png"
+    },
+    {
+      "index": 82,
+      "oscIcon": null,
+      "name": "alternate-82",
+      "width": 48,
+      "height": 40,
+      "offset": 20672,
+      "bytes": 240,
+      "file": "icons/82-alternate-82.png"
+    }
+  ],
+  "fonts": {
+    "small": {
+      "min": 32,
+      "max": 127,
+      "height": 16,
+      "flags": 0,
+      "glyphCount": 96,
+      "glyphs": [
+        {
+          "char": " ",
+          "code": 32,
+          "width": 5,
+          "offset": 292,
+          "bytes": 10
+        },
+        {
+          "char": "!",
+          "code": 33,
+          "width": 7,
+          "offset": 302,
+          "bytes": 14
+        },
+        {
+          "char": "\"",
+          "code": 34,
+          "width": 8,
+          "offset": 316,
+          "bytes": 16
+        },
+        {
+          "char": "#",
+          "code": 35,
+          "width": 14,
+          "offset": 332,
+          "bytes": 28
+        },
+        {
+          "char": "$",
+          "code": 36,
+          "width": 11,
+          "offset": 360,
+          "bytes": 22
+        },
+        {
+          "char": "%",
+          "code": 37,
+          "width": 16,
+          "offset": 382,
+          "bytes": 32
+        },
+        {
+          "char": "&",
+          "code": 38,
+          "width": 13,
+          "offset": 414,
+          "bytes": 26
+        },
+        {
+          "char": "'",
+          "code": 39,
+          "width": 5,
+          "offset": 440,
+          "bytes": 10
+        },
+        {
+          "char": "(",
+          "code": 40,
+          "width": 7,
+          "offset": 450,
+          "bytes": 14
+        },
+        {
+          "char": ")",
+          "code": 41,
+          "width": 7,
+          "offset": 464,
+          "bytes": 14
+        },
+        {
+          "char": "*",
+          "code": 42,
+          "width": 9,
+          "offset": 478,
+          "bytes": 18
+        },
+        {
+          "char": "+",
+          "code": 43,
+          "width": 14,
+          "offset": 496,
+          "bytes": 28
+        },
+        {
+          "char": ",",
+          "code": 44,
+          "width": 5,
+          "offset": 524,
+          "bytes": 10
+        },
+        {
+          "char": "-",
+          "code": 45,
+          "width": 6,
+          "offset": 534,
+          "bytes": 12
+        },
+        {
+          "char": ".",
+          "code": 46,
+          "width": 5,
+          "offset": 546,
+          "bytes": 10
+        },
+        {
+          "char": "/",
+          "code": 47,
+          "width": 6,
+          "offset": 556,
+          "bytes": 12
+        },
+        {
+          "char": "0",
+          "code": 48,
+          "width": 11,
+          "offset": 568,
+          "bytes": 22
+        },
+        {
+          "char": "1",
+          "code": 49,
+          "width": 11,
+          "offset": 590,
+          "bytes": 22
+        },
+        {
+          "char": "2",
+          "code": 50,
+          "width": 11,
+          "offset": 612,
+          "bytes": 22
+        },
+        {
+          "char": "3",
+          "code": 51,
+          "width": 11,
+          "offset": 634,
+          "bytes": 22
+        },
+        {
+          "char": "4",
+          "code": 52,
+          "width": 11,
+          "offset": 656,
+          "bytes": 22
+        },
+        {
+          "char": "5",
+          "code": 53,
+          "width": 11,
+          "offset": 678,
+          "bytes": 22
+        },
+        {
+          "char": "6",
+          "code": 54,
+          "width": 11,
+          "offset": 700,
+          "bytes": 22
+        },
+        {
+          "char": "7",
+          "code": 55,
+          "width": 11,
+          "offset": 722,
+          "bytes": 22
+        },
+        {
+          "char": "8",
+          "code": 56,
+          "width": 11,
+          "offset": 744,
+          "bytes": 22
+        },
+        {
+          "char": "9",
+          "code": 57,
+          "width": 11,
+          "offset": 766,
+          "bytes": 22
+        },
+        {
+          "char": ":",
+          "code": 58,
+          "width": 6,
+          "offset": 788,
+          "bytes": 12
+        },
+        {
+          "char": ";",
+          "code": 59,
+          "width": 6,
+          "offset": 800,
+          "bytes": 12
+        },
+        {
+          "char": "<",
+          "code": 60,
+          "width": 14,
+          "offset": 812,
+          "bytes": 28
+        },
+        {
+          "char": "=",
+          "code": 61,
+          "width": 14,
+          "offset": 840,
+          "bytes": 28
+        },
+        {
+          "char": ">",
+          "code": 62,
+          "width": 14,
+          "offset": 868,
+          "bytes": 28
+        },
+        {
+          "char": "?",
+          "code": 63,
+          "width": 9,
+          "offset": 896,
+          "bytes": 18
+        },
+        {
+          "char": "@",
+          "code": 64,
+          "width": 17,
+          "offset": 914,
+          "bytes": 34
+        },
+        {
+          "char": "A",
+          "code": 65,
+          "width": 11,
+          "offset": 948,
+          "bytes": 22
+        },
+        {
+          "char": "B",
+          "code": 66,
+          "width": 12,
+          "offset": 970,
+          "bytes": 24
+        },
+        {
+          "char": "C",
+          "code": 67,
+          "width": 12,
+          "offset": 994,
+          "bytes": 24
+        },
+        {
+          "char": "D",
+          "code": 68,
+          "width": 13,
+          "offset": 1018,
+          "bytes": 26
+        },
+        {
+          "char": "E",
+          "code": 69,
+          "width": 11,
+          "offset": 1044,
+          "bytes": 22
+        },
+        {
+          "char": "F",
+          "code": 70,
+          "width": 10,
+          "offset": 1066,
+          "bytes": 20
+        },
+        {
+          "char": "G",
+          "code": 71,
+          "width": 13,
+          "offset": 1086,
+          "bytes": 26
+        },
+        {
+          "char": "H",
+          "code": 72,
+          "width": 13,
+          "offset": 1112,
+          "bytes": 26
+        },
+        {
+          "char": "I",
+          "code": 73,
+          "width": 6,
+          "offset": 1138,
+          "bytes": 12
+        },
+        {
+          "char": "J",
+          "code": 74,
+          "width": 8,
+          "offset": 1150,
+          "bytes": 16
+        },
+        {
+          "char": "K",
+          "code": 75,
+          "width": 13,
+          "offset": 1166,
+          "bytes": 26
+        },
+        {
+          "char": "L",
+          "code": 76,
+          "width": 9,
+          "offset": 1192,
+          "bytes": 18
+        },
+        {
+          "char": "M",
+          "code": 77,
+          "width": 15,
+          "offset": 1210,
+          "bytes": 30
+        },
+        {
+          "char": "N",
+          "code": 78,
+          "width": 13,
+          "offset": 1240,
+          "bytes": 26
+        },
+        {
+          "char": "O",
+          "code": 79,
+          "width": 13,
+          "offset": 1266,
+          "bytes": 26
+        },
+        {
+          "char": "P",
+          "code": 80,
+          "width": 10,
+          "offset": 1292,
+          "bytes": 20
+        },
+        {
+          "char": "Q",
+          "code": 81,
+          "width": 13,
+          "offset": 1312,
+          "bytes": 26
+        },
+        {
+          "char": "R",
+          "code": 82,
+          "width": 12,
+          "offset": 1338,
+          "bytes": 24
+        },
+        {
+          "char": "S",
+          "code": 83,
+          "width": 11,
+          "offset": 1362,
+          "bytes": 22
+        },
+        {
+          "char": "T",
+          "code": 84,
+          "width": 10,
+          "offset": 1384,
+          "bytes": 20
+        },
+        {
+          "char": "U",
+          "code": 85,
+          "width": 13,
+          "offset": 1404,
+          "bytes": 26
+        },
+        {
+          "char": "V",
+          "code": 86,
+          "width": 11,
+          "offset": 1430,
+          "bytes": 22
+        },
+        {
+          "char": "W",
+          "code": 87,
+          "width": 18,
+          "offset": 1452,
+          "bytes": 36
+        },
+        {
+          "char": "X",
+          "code": 88,
+          "width": 13,
+          "offset": 1488,
+          "bytes": 26
+        },
+        {
+          "char": "Y",
+          "code": 89,
+          "width": 10,
+          "offset": 1514,
+          "bytes": 20
+        },
+        {
+          "char": "Z",
+          "code": 90,
+          "width": 12,
+          "offset": 1534,
+          "bytes": 24
+        },
+        {
+          "char": "[",
+          "code": 91,
+          "width": 7,
+          "offset": 1558,
+          "bytes": 14
+        },
+        {
+          "char": "\\",
+          "code": 92,
+          "width": 6,
+          "offset": 1572,
+          "bytes": 12
+        },
+        {
+          "char": "]",
+          "code": 93,
+          "width": 7,
+          "offset": 1584,
+          "bytes": 14
+        },
+        {
+          "char": "^",
+          "code": 94,
+          "width": 14,
+          "offset": 1598,
+          "bytes": 28
+        },
+        {
+          "char": "_",
+          "code": 95,
+          "width": 9,
+          "offset": 1626,
+          "bytes": 18
+        },
+        {
+          "char": "`",
+          "code": 96,
+          "width": 9,
+          "offset": 1644,
+          "bytes": 18
+        },
+        {
+          "char": "a",
+          "code": 97,
+          "width": 10,
+          "offset": 1662,
+          "bytes": 20
+        },
+        {
+          "char": "b",
+          "code": 98,
+          "width": 10,
+          "offset": 1682,
+          "bytes": 20
+        },
+        {
+          "char": "c",
+          "code": 99,
+          "width": 8,
+          "offset": 1702,
+          "bytes": 16
+        },
+        {
+          "char": "d",
+          "code": 100,
+          "width": 10,
+          "offset": 1718,
+          "bytes": 20
+        },
+        {
+          "char": "e",
+          "code": 101,
+          "width": 10,
+          "offset": 1738,
+          "bytes": 20
+        },
+        {
+          "char": "f",
+          "code": 102,
+          "width": 7,
+          "offset": 1758,
+          "bytes": 14
+        },
+        {
+          "char": "g",
+          "code": 103,
+          "width": 10,
+          "offset": 1772,
+          "bytes": 20
+        },
+        {
+          "char": "h",
+          "code": 104,
+          "width": 11,
+          "offset": 1792,
+          "bytes": 22
+        },
+        {
+          "char": "i",
+          "code": 105,
+          "width": 5,
+          "offset": 1814,
+          "bytes": 10
+        },
+        {
+          "char": "j",
+          "code": 106,
+          "width": 5,
+          "offset": 1824,
+          "bytes": 10
+        },
+        {
+          "char": "k",
+          "code": 107,
+          "width": 11,
+          "offset": 1834,
+          "bytes": 22
+        },
+        {
+          "char": "l",
+          "code": 108,
+          "width": 5,
+          "offset": 1856,
+          "bytes": 10
+        },
+        {
+          "char": "m",
+          "code": 109,
+          "width": 17,
+          "offset": 1866,
+          "bytes": 34
+        },
+        {
+          "char": "n",
+          "code": 110,
+          "width": 11,
+          "offset": 1900,
+          "bytes": 22
+        },
+        {
+          "char": "o",
+          "code": 111,
+          "width": 10,
+          "offset": 1922,
+          "bytes": 20
+        },
+        {
+          "char": "p",
+          "code": 112,
+          "width": 10,
+          "offset": 1942,
+          "bytes": 20
+        },
+        {
+          "char": "q",
+          "code": 113,
+          "width": 10,
+          "offset": 1962,
+          "bytes": 20
+        },
+        {
+          "char": "r",
+          "code": 114,
+          "width": 7,
+          "offset": 1982,
+          "bytes": 14
+        },
+        {
+          "char": "s",
+          "code": 115,
+          "width": 8,
+          "offset": 1996,
+          "bytes": 16
+        },
+        {
+          "char": "t",
+          "code": 116,
+          "width": 7,
+          "offset": 2012,
+          "bytes": 14
+        },
+        {
+          "char": "u",
+          "code": 117,
+          "width": 11,
+          "offset": 2026,
+          "bytes": 22
+        },
+        {
+          "char": "v",
+          "code": 118,
+          "width": 10,
+          "offset": 2048,
+          "bytes": 20
+        },
+        {
+          "char": "w",
+          "code": 119,
+          "width": 15,
+          "offset": 2068,
+          "bytes": 30
+        },
+        {
+          "char": "x",
+          "code": 120,
+          "width": 10,
+          "offset": 2098,
+          "bytes": 20
+        },
+        {
+          "char": "y",
+          "code": 121,
+          "width": 10,
+          "offset": 2118,
+          "bytes": 20
+        },
+        {
+          "char": "z",
+          "code": 122,
+          "width": 8,
+          "offset": 2138,
+          "bytes": 16
+        },
+        {
+          "char": "{",
+          "code": 123,
+          "width": 11,
+          "offset": 2154,
+          "bytes": 22
+        },
+        {
+          "char": "|",
+          "code": 124,
+          "width": 6,
+          "offset": 2176,
+          "bytes": 12
+        },
+        {
+          "char": "}",
+          "code": 125,
+          "width": 11,
+          "offset": 2188,
+          "bytes": 22
+        },
+        {
+          "char": "~",
+          "code": 126,
+          "width": 14,
+          "offset": 2210,
+          "bytes": 28
+        },
+        {
+          "char": "U+7F",
+          "code": 127,
+          "width": 10,
+          "offset": 2238,
+          "bytes": 20
+        }
+      ]
+    },
+    "large": {
+      "min": 32,
+      "max": 127,
+      "height": 23,
+      "flags": 0,
+      "glyphCount": 96,
+      "glyphs": [
+        {
+          "char": " ",
+          "code": 32,
+          "width": 8,
+          "offset": 292,
+          "bytes": 24
+        },
+        {
+          "char": "!",
+          "code": 33,
+          "width": 11,
+          "offset": 316,
+          "bytes": 33
+        },
+        {
+          "char": "\"",
+          "code": 34,
+          "width": 13,
+          "offset": 349,
+          "bytes": 39
+        },
+        {
+          "char": "#",
+          "code": 35,
+          "width": 20,
+          "offset": 388,
+          "bytes": 60
+        },
+        {
+          "char": "$",
+          "code": 36,
+          "width": 17,
+          "offset": 448,
+          "bytes": 51
+        },
+        {
+          "char": "%",
+          "code": 37,
+          "width": 24,
+          "offset": 499,
+          "bytes": 72
+        },
+        {
+          "char": "&",
+          "code": 38,
+          "width": 21,
+          "offset": 571,
+          "bytes": 63
+        },
+        {
+          "char": "'",
+          "code": 39,
+          "width": 7,
+          "offset": 634,
+          "bytes": 21
+        },
+        {
+          "char": "(",
+          "code": 40,
+          "width": 11,
+          "offset": 655,
+          "bytes": 33
+        },
+        {
+          "char": ")",
+          "code": 41,
+          "width": 11,
+          "offset": 688,
+          "bytes": 33
+        },
+        {
+          "char": "*",
+          "code": 42,
+          "width": 13,
+          "offset": 721,
+          "bytes": 39
+        },
+        {
+          "char": "+",
+          "code": 43,
+          "width": 20,
+          "offset": 760,
+          "bytes": 60
+        },
+        {
+          "char": ",",
+          "code": 44,
+          "width": 9,
+          "offset": 820,
+          "bytes": 27
+        },
+        {
+          "char": "-",
+          "code": 45,
+          "width": 10,
+          "offset": 847,
+          "bytes": 30
+        },
+        {
+          "char": ".",
+          "code": 46,
+          "width": 9,
+          "offset": 877,
+          "bytes": 27
+        },
+        {
+          "char": "/",
+          "code": 47,
+          "width": 9,
+          "offset": 904,
+          "bytes": 27
+        },
+        {
+          "char": "0",
+          "code": 48,
+          "width": 17,
+          "offset": 931,
+          "bytes": 51
+        },
+        {
+          "char": "1",
+          "code": 49,
+          "width": 17,
+          "offset": 982,
+          "bytes": 51
+        },
+        {
+          "char": "2",
+          "code": 50,
+          "width": 17,
+          "offset": 1033,
+          "bytes": 51
+        },
+        {
+          "char": "3",
+          "code": 51,
+          "width": 17,
+          "offset": 1084,
+          "bytes": 51
+        },
+        {
+          "char": "4",
+          "code": 52,
+          "width": 17,
+          "offset": 1135,
+          "bytes": 51
+        },
+        {
+          "char": "5",
+          "code": 53,
+          "width": 17,
+          "offset": 1186,
+          "bytes": 51
+        },
+        {
+          "char": "6",
+          "code": 54,
+          "width": 17,
+          "offset": 1237,
+          "bytes": 51
+        },
+        {
+          "char": "7",
+          "code": 55,
+          "width": 17,
+          "offset": 1288,
+          "bytes": 51
+        },
+        {
+          "char": "8",
+          "code": 56,
+          "width": 17,
+          "offset": 1339,
+          "bytes": 51
+        },
+        {
+          "char": "9",
+          "code": 57,
+          "width": 17,
+          "offset": 1390,
+          "bytes": 51
+        },
+        {
+          "char": ":",
+          "code": 58,
+          "width": 10,
+          "offset": 1441,
+          "bytes": 30
+        },
+        {
+          "char": ";",
+          "code": 59,
+          "width": 10,
+          "offset": 1471,
+          "bytes": 30
+        },
+        {
+          "char": "<",
+          "code": 60,
+          "width": 20,
+          "offset": 1501,
+          "bytes": 60
+        },
+        {
+          "char": "=",
+          "code": 61,
+          "width": 20,
+          "offset": 1561,
+          "bytes": 60
+        },
+        {
+          "char": ">",
+          "code": 62,
+          "width": 20,
+          "offset": 1621,
+          "bytes": 60
+        },
+        {
+          "char": "?",
+          "code": 63,
+          "width": 14,
+          "offset": 1681,
+          "bytes": 42
+        },
+        {
+          "char": "@",
+          "code": 64,
+          "width": 24,
+          "offset": 1723,
+          "bytes": 72
+        },
+        {
+          "char": "A",
+          "code": 65,
+          "width": 19,
+          "offset": 1795,
+          "bytes": 57
+        },
+        {
+          "char": "B",
+          "code": 66,
+          "width": 18,
+          "offset": 1852,
+          "bytes": 54
+        },
+        {
+          "char": "C",
+          "code": 67,
+          "width": 18,
+          "offset": 1906,
+          "bytes": 54
+        },
+        {
+          "char": "D",
+          "code": 68,
+          "width": 20,
+          "offset": 1960,
+          "bytes": 60
+        },
+        {
+          "char": "E",
+          "code": 69,
+          "width": 16,
+          "offset": 2020,
+          "bytes": 48
+        },
+        {
+          "char": "F",
+          "code": 70,
+          "width": 16,
+          "offset": 2068,
+          "bytes": 48
+        },
+        {
+          "char": "G",
+          "code": 71,
+          "width": 20,
+          "offset": 2116,
+          "bytes": 60
+        },
+        {
+          "char": "H",
+          "code": 72,
+          "width": 20,
+          "offset": 2176,
+          "bytes": 60
+        },
+        {
+          "char": "I",
+          "code": 73,
+          "width": 9,
+          "offset": 2236,
+          "bytes": 27
+        },
+        {
+          "char": "J",
+          "code": 74,
+          "width": 13,
+          "offset": 2263,
+          "bytes": 39
+        },
+        {
+          "char": "K",
+          "code": 75,
+          "width": 19,
+          "offset": 2302,
+          "bytes": 57
+        },
+        {
+          "char": "L",
+          "code": 76,
+          "width": 15,
+          "offset": 2359,
+          "bytes": 45
+        },
+        {
+          "char": "M",
+          "code": 77,
+          "width": 24,
+          "offset": 2404,
+          "bytes": 72
+        },
+        {
+          "char": "N",
+          "code": 78,
+          "width": 20,
+          "offset": 2476,
+          "bytes": 60
+        },
+        {
+          "char": "O",
+          "code": 79,
+          "width": 20,
+          "offset": 2536,
+          "bytes": 60
+        },
+        {
+          "char": "P",
+          "code": 80,
+          "width": 18,
+          "offset": 2596,
+          "bytes": 54
+        },
+        {
+          "char": "Q",
+          "code": 81,
+          "width": 20,
+          "offset": 2650,
+          "bytes": 60
+        },
+        {
+          "char": "R",
+          "code": 82,
+          "width": 18,
+          "offset": 2710,
+          "bytes": 54
+        },
+        {
+          "char": "S",
+          "code": 83,
+          "width": 17,
+          "offset": 2764,
+          "bytes": 51
+        },
+        {
+          "char": "T",
+          "code": 84,
+          "width": 16,
+          "offset": 2815,
+          "bytes": 48
+        },
+        {
+          "char": "U",
+          "code": 85,
+          "width": 19,
+          "offset": 2863,
+          "bytes": 57
+        },
+        {
+          "char": "V",
+          "code": 86,
+          "width": 19,
+          "offset": 2920,
+          "bytes": 57
+        },
+        {
+          "char": "W",
+          "code": 87,
+          "width": 26,
+          "offset": 2977,
+          "bytes": 78
+        },
+        {
+          "char": "X",
+          "code": 88,
+          "width": 19,
+          "offset": 3055,
+          "bytes": 57
+        },
+        {
+          "char": "Y",
+          "code": 89,
+          "width": 19,
+          "offset": 3112,
+          "bytes": 57
+        },
+        {
+          "char": "Z",
+          "code": 90,
+          "width": 17,
+          "offset": 3169,
+          "bytes": 51
+        },
+        {
+          "char": "[",
+          "code": 91,
+          "width": 11,
+          "offset": 3220,
+          "bytes": 33
+        },
+        {
+          "char": "\\",
+          "code": 92,
+          "width": 9,
+          "offset": 3253,
+          "bytes": 27
+        },
+        {
+          "char": "]",
+          "code": 93,
+          "width": 11,
+          "offset": 3280,
+          "bytes": 33
+        },
+        {
+          "char": "^",
+          "code": 94,
+          "width": 20,
+          "offset": 3313,
+          "bytes": 60
+        },
+        {
+          "char": "_",
+          "code": 95,
+          "width": 12,
+          "offset": 3373,
+          "bytes": 36
+        },
+        {
+          "char": "`",
+          "code": 96,
+          "width": 13,
+          "offset": 3409,
+          "bytes": 39
+        },
+        {
+          "char": "a",
+          "code": 97,
+          "width": 16,
+          "offset": 3448,
+          "bytes": 48
+        },
+        {
+          "char": "b",
+          "code": 98,
+          "width": 17,
+          "offset": 3496,
+          "bytes": 51
+        },
+        {
+          "char": "c",
+          "code": 99,
+          "width": 14,
+          "offset": 3547,
+          "bytes": 42
+        },
+        {
+          "char": "d",
+          "code": 100,
+          "width": 17,
+          "offset": 3589,
+          "bytes": 51
+        },
+        {
+          "char": "e",
+          "code": 101,
+          "width": 16,
+          "offset": 3640,
+          "bytes": 48
+        },
+        {
+          "char": "f",
+          "code": 102,
+          "width": 11,
+          "offset": 3688,
+          "bytes": 33
+        },
+        {
+          "char": "g",
+          "code": 103,
+          "width": 17,
+          "offset": 3721,
+          "bytes": 51
+        },
+        {
+          "char": "h",
+          "code": 104,
+          "width": 17,
+          "offset": 3772,
+          "bytes": 51
+        },
+        {
+          "char": "i",
+          "code": 105,
+          "width": 8,
+          "offset": 3823,
+          "bytes": 24
+        },
+        {
+          "char": "j",
+          "code": 106,
+          "width": 10,
+          "offset": 3847,
+          "bytes": 30
+        },
+        {
+          "char": "k",
+          "code": 107,
+          "width": 16,
+          "offset": 3877,
+          "bytes": 48
+        },
+        {
+          "char": "l",
+          "code": 108,
+          "width": 8,
+          "offset": 3925,
+          "bytes": 24
+        },
+        {
+          "char": "m",
+          "code": 109,
+          "width": 25,
+          "offset": 3949,
+          "bytes": 75
+        },
+        {
+          "char": "n",
+          "code": 110,
+          "width": 17,
+          "offset": 4024,
+          "bytes": 51
+        },
+        {
+          "char": "o",
+          "code": 111,
+          "width": 16,
+          "offset": 4075,
+          "bytes": 48
+        },
+        {
+          "char": "p",
+          "code": 112,
+          "width": 17,
+          "offset": 4123,
+          "bytes": 51
+        },
+        {
+          "char": "q",
+          "code": 113,
+          "width": 17,
+          "offset": 4174,
+          "bytes": 51
+        },
+        {
+          "char": "r",
+          "code": 114,
+          "width": 12,
+          "offset": 4225,
+          "bytes": 36
+        },
+        {
+          "char": "s",
+          "code": 115,
+          "width": 14,
+          "offset": 4261,
+          "bytes": 42
+        },
+        {
+          "char": "t",
+          "code": 116,
+          "width": 11,
+          "offset": 4303,
+          "bytes": 33
+        },
+        {
+          "char": "u",
+          "code": 117,
+          "width": 17,
+          "offset": 4336,
+          "bytes": 51
+        },
+        {
+          "char": "v",
+          "code": 118,
+          "width": 16,
+          "offset": 4387,
+          "bytes": 48
+        },
+        {
+          "char": "w",
+          "code": 119,
+          "width": 22,
+          "offset": 4435,
+          "bytes": 66
+        },
+        {
+          "char": "x",
+          "code": 120,
+          "width": 15,
+          "offset": 4501,
+          "bytes": 45
+        },
+        {
+          "char": "y",
+          "code": 121,
+          "width": 16,
+          "offset": 4546,
+          "bytes": 48
+        },
+        {
+          "char": "z",
+          "code": 122,
+          "width": 14,
+          "offset": 4594,
+          "bytes": 42
+        },
+        {
+          "char": "{",
+          "code": 123,
+          "width": 17,
+          "offset": 4636,
+          "bytes": 51
+        },
+        {
+          "char": "|",
+          "code": 124,
+          "width": 9,
+          "offset": 4687,
+          "bytes": 27
+        },
+        {
+          "char": "}",
+          "code": 125,
+          "width": 17,
+          "offset": 4714,
+          "bytes": 51
+        },
+        {
+          "char": "~",
+          "code": 126,
+          "width": 20,
+          "offset": 4765,
+          "bytes": 60
+        },
+        {
+          "char": "U+7F",
+          "code": 127,
+          "width": 14,
+          "offset": 4825,
+          "bytes": 42
+        }
+      ]
+    }
+  },
+  "rawFiles": {
+    "small_font.bin": {
+      "sha256": "44c3225b06209ebc57a675aff2c26d5de8a8a6501fe2cbbd4134a5c406654c7a",
+      "bytes": 2258
+    },
+    "inverted_icon_map.bin": {
+      "sha256": "4c49d8b5bc62598f84191b4e6700d543cc57ed853b711d23150ceeabe856cf43",
+      "bytes": 296
+    },
+    "large_font.bin": {
+      "sha256": "a26d6d8ef5d552cddb2e86df86f16422b0c9ae9b2821d8dbcd81634397674eef",
+      "bytes": 4868
+    },
+    "icon_table.bin": {
+      "sha256": "2f3ee127065bb73918790c483600f00364a4c59bc4a97ea1e1a5149ce4ac1672",
+      "bytes": 20920
+    }
+  }
+}

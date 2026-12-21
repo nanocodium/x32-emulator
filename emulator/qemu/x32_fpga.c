@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "qemu/bswap.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 #include "migration/vmstate.h"
@@ -116,6 +117,110 @@ static void x32_fpga_bitstream_byte(X32FpgaState *s, uint8_t in)
     }
 }
 
+/*
+ * Messages on the AES50 connection, little endian:
+ *   u32 magic, u16 kind, u16 words, then the words.
+ * Kind 2 has one word, the down bits as in register 0xF.  Kinds 0 and 1 are a
+ * control packet received on port A or B, as it goes into a receive slot.
+ */
+#define AES50_MSG_MAGIC 0x58303541u /* "A50X" */
+#define AES50_MSG_STATE 2
+
+static void x32_fpga_aes50_message(X32FpgaState *s, unsigned kind,
+                                   const uint8_t *data, unsigned words)
+{
+    unsigned slot, i;
+
+    if (kind == AES50_MSG_STATE) {
+        s->aes50_down = ldl_le_p(data) & 0xcu;
+        for (i = 0; i < 2; i++) {
+            if (s->aes50_down & (4u << i)) {
+                s->aes50_full[i] = 0;
+            }
+        }
+        return;
+    }
+    if (kind > 1) {
+        return;
+    }
+    if (!(s->aes50_full[kind] & 1)) {
+        slot = 0;
+    } else if (!(s->aes50_full[kind] & 2)) {
+        slot = 1;
+    } else {
+        return; /* lost, as on the wire: stage boxes repeat their packets */
+    }
+    memset(s->aes50_rx[kind][slot], 0, sizeof(s->aes50_rx[kind][slot]));
+    for (i = 0; i < words; i++) {
+        s->aes50_rx[kind][slot][i] = ldl_le_p(data + 4 * i);
+    }
+    s->aes50_full[kind] |= 1u << slot;
+}
+
+static void x32_fpga_aes50_poll(X32FpgaState *s)
+{
+    for (;;) {
+        size_t want = 8;
+
+        if (s->aes50_in_len >= 8) {
+            unsigned words = lduw_le_p(s->aes50_in + 6);
+
+            if (ldl_le_p(s->aes50_in) != AES50_MSG_MAGIC || words == 0 ||
+                words > X32_FPGA_AES50_SLOT_WORDS) {
+                /* Not a message: look for the next one byte by byte. */
+                memmove(s->aes50_in, s->aes50_in + 1, --s->aes50_in_len);
+                continue;
+            }
+            want = 8 + 4 * words;
+            if (s->aes50_in_len == want) {
+                x32_fpga_aes50_message(s, lduw_le_p(s->aes50_in + 4),
+                                       s->aes50_in + 8, words);
+                s->aes50_in_len = 0;
+                continue;
+            }
+        }
+        size_t n = x32_dsp_sock_aes50_recv(s->aes50_in + s->aes50_in_len,
+                                           want - s->aes50_in_len);
+        if (n == 0) {
+            return;
+        }
+        s->aes50_in_len += n;
+    }
+}
+
+static bool x32_fpga_is_aes50_access(uint32_t word)
+{
+    uint32_t bank = word & 0x7fff0000u;
+
+    return bank == 0x00040000u || bank == 0x00050000u || word == 0x8000000fu;
+}
+
+static uint32_t x32_fpga_aes50_read(X32FpgaState *s, uint32_t addr)
+{
+    unsigned port = (addr >> 16) & 1;
+    unsigned off = addr & 0xffff;
+
+    if (addr == 0xf) {
+        x32_fpga_aes50_poll(s);
+        return s->aes50_down;
+    }
+    if (off == 0x3002) {
+        x32_fpga_aes50_poll(s);
+        return s->aes50_full[port];
+    }
+    if (off >= 0x2000 && off < 0x2000 + 2 * X32_FPGA_AES50_SLOT_WORDS) {
+        return s->aes50_rx[port][(off >> 8) & 1][off & 0xff];
+    }
+    return 0;
+}
+
+static void x32_fpga_aes50_write(X32FpgaState *s, uint32_t addr, uint32_t val)
+{
+    if ((addr & 0xffff) == 0x3002) {
+        s->aes50_full[(addr >> 16) & 1] &= ~val;
+    }
+}
+
 /* Firmware-visible registers of the configured FPGA.  It scans 16 status
  * registers (0x000600NN via opcodes 0xC0..0xCF) and writes a routing table
  * at 0x000700NN.  Keep the last value for each so the access is observable
@@ -140,6 +245,26 @@ static void x32_fpga_runtime_word(X32FpgaState *s, uint32_t word)
         return;
     }
 
+    if (s->wr_phase == 4) {
+        if (word != 0x00000000u) {
+            s->wr_phase = 0;
+            return;
+        }
+        s->wr_phase = 5;
+        if (s->aes50_addr & 0x80000000u) {
+            s->rd_value = x32_fpga_aes50_read(s, s->aes50_addr & 0x7fffffffu);
+        }
+        return;
+    }
+    if (s->wr_phase == 5) {
+        s->wr_phase = 0;
+        s->rd_value = 0;
+        if (!(s->aes50_addr & 0x80000000u)) {
+            x32_fpga_aes50_write(s, s->aes50_addr, word);
+        }
+        return;
+    }
+
     if (word == 0x00000001u) {
         s->wr_phase = 1;
         return;
@@ -147,6 +272,11 @@ static void x32_fpga_runtime_word(X32FpgaState *s, uint32_t word)
 
     if (s->wr_phase == 1) {
         s->wr_phase = 0;
+        if (x32_fpga_is_aes50_access(word)) {
+            s->aes50_addr = word;
+            s->wr_phase = 4;
+            return;
+        }
         if ((word & 0xffff0000u) == 0x00070000u) {
             s->table_writes++;
             s->fpga_table[a & 0x1ff] = word;
@@ -249,6 +379,9 @@ static uint32_t x32_fpga_transfer(SSIPeripheral *dev, uint32_t value)
         /* Configured logic: firmware speaks 32-bit words aligned to byte_pos 0..3. */
         if (s->rt_byte_idx == 0 && byte_pos != 0) {
             return out;
+        }
+        if (s->wr_phase == 5) {
+            out = s->rd_value >> (24 - 8 * s->rt_byte_idx);
         }
         s->rt_word = (s->rt_word << 8) | in;
         if (++s->rt_byte_idx == 4) {
