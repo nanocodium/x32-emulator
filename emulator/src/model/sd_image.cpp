@@ -112,6 +112,9 @@ bool build_sd_image(const x32::dcp::Container& container,
     std::vector<std::vector<std::uint8_t>> dirs;
     {
         std::vector<std::uint8_t> sec(kSector, 0);
+        if (label.size() >= 0x58) {
+            return fail("corefs volume label exceeds 87 bytes");
+        }
         std::memcpy(sec.data(), label.data(), label.size());
         put_le32(sec.data() + 0x58, static_cast<std::uint32_t>(n));
         put_le32(sec.data() + 0x5C, total_sectors);
@@ -158,6 +161,11 @@ bool build_sd_image(const x32::dcp::Container& container,
         put_le32(e + 12, kPartitions[i].sectors);
     }
 
+    const std::size_t p2_bytes = static_cast<std::size_t>(kPartitions[1].sectors) * kSector;
+    if (dirs.size() * kSector + data.size() > p2_bytes ||
+        kPartition2Offset + dirs.size() * kSector + data.size() > img.size()) {
+        return fail("corefs payload exceeds partition 2 capacity");
+    }
     std::size_t off = kPartition2Offset;
     for (const auto& s : dirs) {
         std::memcpy(img.data() + off, s.data(), s.size());

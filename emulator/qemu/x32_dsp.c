@@ -367,7 +367,10 @@ static void x32_dsp_sock_init(void)
     g_dsp_sock.enabled = true;
     g_dsp_sock.force_sync = getenv("X32_DSP_SOCK_SYNC") != NULL;
 
-    if (strncmp(path, "tcp:", 4) == 0 || strchr(path, ':') != NULL) {
+    if (strncmp(path, "tcp:", 4) == 0 ||
+        (strchr(path, ':') != NULL &&
+         !(((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+           path[1] == ':' && (path[2] == '\\' || path[2] == '/')))) {
         const char *spec = (strncmp(path, "tcp:", 4) == 0) ? (path + 4) : path;
         const char *colon = strrchr(spec, ':');
         if (!colon || !colon[1]) {
@@ -468,6 +471,38 @@ void x32_dsp_sock_fpga_route(uint32_t addr, uint32_t val)
     m->flags = 0;
     m->pad = 1;      /* pad=1: route value */
     /* Flush route writes promptly so dynamic matrix patching takes effect immediately. */
+    if (!sock_write_all(g_dsp_sock.fd, g_dsp_sock.tx_buf,
+                        g_dsp_sock.tx_cnt * sizeof(X32DspSockMsg))) {
+        x32_sock_close(g_dsp_sock.fd);
+        g_dsp_sock.fd = X32_INVALID_SOCK;
+    }
+    g_dsp_sock.tx_cnt = 0;
+}
+
+void x32_dsp_sock_card_ctl(uint16_t subcmd, uint32_t val)
+{
+    x32_dsp_sock_init();
+    if (g_dsp_sock.fd == X32_INVALID_SOCK) {
+        return;
+    }
+    if (g_dsp_sock.tx_cnt + 2 > X32_DSP_TX_BATCH) {
+        if (!sock_write_all(g_dsp_sock.fd, g_dsp_sock.tx_buf,
+                            g_dsp_sock.tx_cnt * sizeof(X32DspSockMsg))) {
+            x32_sock_close(g_dsp_sock.fd);
+            g_dsp_sock.fd = X32_INVALID_SOCK;
+            g_dsp_sock.tx_cnt = 0;
+            return;
+        }
+        g_dsp_sock.tx_cnt = 0;
+    }
+    int64_t t_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    int64_t t_adj = (t_ns >= g_dsp_sock.blocked_ns) ? (t_ns - g_dsp_sock.blocked_ns) : 0;
+    X32DspSockMsg *m = &g_dsp_sock.tx_buf[g_dsp_sock.tx_cnt++];
+    m->t_ns = (uint64_t)t_adj;
+    m->word = val;
+    m->cs = 3;
+    m->flags = 0;
+    m->pad = subcmd;
     if (!sock_write_all(g_dsp_sock.fd, g_dsp_sock.tx_buf,
                         g_dsp_sock.tx_cnt * sizeof(X32DspSockMsg))) {
         x32_sock_close(g_dsp_sock.fd);

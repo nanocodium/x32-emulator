@@ -33,6 +33,9 @@ new_fivec = """        if (i < 64) {
             return i;
         }"""
 
+old_shift = "if (flags & (1UL << i)) {"
+new_shift = "if (flags & (1ULL << i)) {"
+
 changed = False
 for old, new in ((old_nivec, new_nivec), (old_fivec, new_fivec)):
     if new in t:
@@ -41,6 +44,9 @@ for old, new in ((old_nivec, new_nivec), (old_fivec, new_fivec)):
         print("FATAL: AVIC pattern not found")
         sys.exit(1)
     t = t.replace(old, new, 1)
+    changed = True
+if old_shift in t:
+    t = t.replace(old_shift, new_shift)
     changed = True
 if changed:
     p.write_text(t)

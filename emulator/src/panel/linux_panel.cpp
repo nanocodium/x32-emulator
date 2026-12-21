@@ -22,7 +22,7 @@ constexpr float kPi = 3.14159265358979323846f;
 struct CliOptions {
   std::string surface_sock = "/tmp/x32-console/surface.sock";
   std::string vnc_host = "127.0.0.1";
-  int vnc_port = 5900;
+  int vnc_port = 5932;
   bool self_test = false;
   double timeout_sec = 20.0;
   std::string title = "Behringer X32 Console";
@@ -675,7 +675,13 @@ int main(int argc, char** argv) {
   }
   SDL_Renderer* ren = SDL_CreateRenderer(
       win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-  if (!ren) {
+  bool has_vsync = false;
+  if (ren) {
+    SDL_RendererInfo ri{};
+    if (SDL_GetRendererInfo(ren, &ri) == 0 && (ri.flags & SDL_RENDERER_PRESENTVSYNC)) {
+      has_vsync = true;
+    }
+  } else {
     ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
   }
   SDL_RenderSetLogicalSize(ren, kWinW, kWinH);
@@ -1448,7 +1454,7 @@ int main(int argc, char** argv) {
     txt_xxs.draw("-60", 1604, 520, {155, 162, 175, 255});
 
     SDL_RenderPresent(ren);
-    SDL_Delay(16);
+    if (!has_vsync) SDL_Delay(16);
   }
 
   vnc.stop();

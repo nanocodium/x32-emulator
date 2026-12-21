@@ -18,7 +18,7 @@ namespace {
 struct CliOptions {
   std::string surface_sock;
   std::string vnc_host = "127.0.0.1";
-  int vnc_port = 5900;
+  int vnc_port = 5932;
   bool self_test = false;
   double timeout_sec = 45.0;
   std::string title = "Behringer X32 — Virtual Console Surface";
@@ -769,6 +769,7 @@ NSColor* scribble_fg_color(std::uint8_t color) {
                                               selector:@selector(onTick:)
                                               userInfo:nil
                                                repeats:YES];
+  [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
 }
 
 - (void)onTick:(NSTimer*)t {

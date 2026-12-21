@@ -178,7 +178,7 @@ static void x32_panel_write(void *opaque, hwaddr offset, uint64_t value,
         uint32_t xmax = (v >> 16) & 0x3ff;
         uint32_t ymax = v & 0x3ff;
         if (xmax >= 64 && xmax <= 1024 && ymax >= 64 && ymax <= 600) {
-            s->width = xmax + 1;
+            s->width = xmax;
             s->height = ymax + 1;
             s->force_full_update = true;
             qemu_console_resize(s->con, s->width, s->height);
@@ -414,7 +414,8 @@ static void x32_panel_frame(void *opaque)
         bits |= LCDC_GW_BOF | LCDC_GW_EOF;
     }
     x32_panel_set_status(s, bits);
-    x32_panel_refresh(s);
+    /* Scanout runs from x32_panel_update() (gfx_update) so idle/headless
+     * guests don't spend BQL time converting 384k pixels 60 times a second. */
 
     if (s->trace_enabled) {
         qemu_log_mask(LOG_GUEST_ERROR,

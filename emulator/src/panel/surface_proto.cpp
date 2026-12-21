@@ -261,8 +261,6 @@ void SurfaceClient::stop() {
     sock_t s = from_fd(fd_);
     if (s != kBadSock) {
       shutdown_sock(s);
-      close_sock(s);
-      fd_ = -1;
     }
   }
   if (th_.joinable()) th_.join();
@@ -287,7 +285,13 @@ bool SurfaceClient::send_raw_frame(std::uint8_t board_id, std::uint8_t cmd,
     int n = ::send(s, reinterpret_cast<const char*>(pkt.data() + sent),
                    static_cast<int>(pkt.size() - sent), 0);
 #else
-    ssize_t n = ::send(s, pkt.data() + sent, pkt.size() - sent, 0);
+    ssize_t n = ::send(s, pkt.data() + sent, pkt.size() - sent,
+#ifdef MSG_NOSIGNAL
+                       MSG_NOSIGNAL
+#else
+                       0
+#endif
+    );
 #endif
     if (n <= 0) return false;
     sent += static_cast<std::size_t>(n);
@@ -443,10 +447,10 @@ void SurfaceClient::apply_frame(const Uart2Frame& f) {
 }
 
 void SurfaceClient::run_loop() {
-  Uart2FrameParser parser;
   std::uint8_t buf[4096];
 
   while (!stop_.load()) {
+    Uart2FrameParser parser;
     sock_t fd = connect_surface_endpoint(sock_path_);
     if (fd == kBadSock) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));

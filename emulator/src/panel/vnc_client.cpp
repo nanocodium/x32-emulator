@@ -92,7 +92,13 @@ bool write_all(sock_t fd, const void* src, std::size_t n) {
     int w = ::send(fd, reinterpret_cast<const char*>(p + sent),
                    static_cast<int>(n - sent), 0);
 #else
-    ssize_t w = ::send(fd, p + sent, n - sent, 0);
+    ssize_t w = ::send(fd, p + sent, n - sent,
+#ifdef MSG_NOSIGNAL
+                       MSG_NOSIGNAL
+#else
+                       0
+#endif
+    );
 #endif
     if (w <= 0) return false;
     sent += static_cast<std::size_t>(w);
@@ -164,8 +170,6 @@ void VncClient::stop() {
     sock_t s = from_fd(fd_);
     if (s != kBadSock) {
       shutdown_sock(s);
-      close_sock(s);
-      fd_ = -1;
     }
   }
   if (th_.joinable()) th_.join();
@@ -483,7 +487,7 @@ void VncClient::run_loop() {
           goto disconnected;
         }
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds(33));
+      std::this_thread::sleep_for(std::chrono::milliseconds(4));
     }
 
   disconnected:
