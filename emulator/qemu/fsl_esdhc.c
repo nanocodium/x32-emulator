@@ -154,12 +154,14 @@ static void esdhc_do_sdma(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt)
     uint32_t addr = s->dsaddr;
     uint32_t total = blk_size * (blk_cnt ? blk_cnt : 1u);
     uint8_t *buf = g_malloc(blk_size);
+    bool err = false;
 
     for (uint32_t rem = total; rem > 0; ) {
         uint32_t chunk = MIN(rem, blk_size);
         if (s->data_from_card) {
             if (!sdbus_data_ready(&s->sdbus)) {
                 s->irqstat |= IRQSTAT_DTOE;
+                err = true;
                 break;
             }
             sdbus_read_data(&s->sdbus, buf, chunk);
@@ -176,9 +178,11 @@ static void esdhc_do_sdma(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt)
     g_free(buf);
     s->dsaddr = addr;
     s->data_active = false;
-    s->irqstat |= IRQSTAT_DINT | IRQSTAT_TC;
-    if (s->auto_cmd12) {
-        esdhc_auto_cmd12(s);
+    if (!err) {
+        s->irqstat |= IRQSTAT_DINT | IRQSTAT_TC;
+        if (s->auto_cmd12) {
+            esdhc_auto_cmd12(s);
+        }
     }
 }
 
@@ -190,6 +194,7 @@ static void esdhc_do_adma2(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt
     uint8_t *blk_buf = g_malloc(blk_size);
     uint32_t blk_off = 0;
     bool gen_int = false;
+    bool err = false;
 
     for (int guard = 0; guard < 4096; guard++) {
         uint8_t raw[8];
@@ -201,6 +206,7 @@ static void esdhc_do_adma2(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt
         if (!(attr & 0x01)) { /* Valid bit */
             s->admaerr |= 0x01;
             s->irqstat |= IRQSTAT_DMAE;
+            err = true;
             break;
         }
         if (attr & 0x04) {
@@ -219,6 +225,7 @@ static void esdhc_do_adma2(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt
                     if (blk_off == 0) {
                         if (!sdbus_data_ready(&s->sdbus)) {
                             s->irqstat |= IRQSTAT_DTOE;
+                            err = true;
                             left = 0;
                             card_pos = total;
                             break;
@@ -254,16 +261,18 @@ static void esdhc_do_adma2(FslEsdhcState *s, uint32_t blk_size, uint32_t blk_cnt
             break;
         }
     }
-    if (!s->data_from_card && blk_off > 0) {
+    if (!err && !s->data_from_card && blk_off > 0) {
         memset(blk_buf + blk_off, 0, blk_size - blk_off);
         sdbus_write_data(&s->sdbus, blk_buf, blk_size);
     }
     g_free(blk_buf);
     s->admasysaddr = desc_addr;
     s->data_active = false;
-    s->irqstat |= IRQSTAT_TC | (gen_int ? IRQSTAT_DINT : 0);
-    if (s->auto_cmd12) {
-        esdhc_auto_cmd12(s);
+    if (!err) {
+        s->irqstat |= IRQSTAT_TC | (gen_int ? IRQSTAT_DINT : 0);
+        if (s->auto_cmd12) {
+            esdhc_auto_cmd12(s);
+        }
     }
 }
 
@@ -282,16 +291,16 @@ static void esdhc_send_command(FslEsdhcState *s)
                 cmd, s->cmdarg, s->xfertyp, s->blkattr);
     }
 
-    if (cmd == 12) { /* CMD12: stop transmission */
-        esdhc_reset_data(s);
-        s->irqstat = (s->irqstat & ~(IRQSTAT_BRR | IRQSTAT_BWR)) | IRQSTAT_TC;
-    }
-
     rlen = sdbus_do_command(&s->sdbus, &req, resp);
     if (rlen < 0) {
         s->irqstat |= IRQSTAT_CTOE;
         esdhc_update_irq(s);
         return;
+    }
+
+    if (cmd == 12) { /* CMD12: stop transmission */
+        esdhc_reset_data(s);
+        s->irqstat = (s->irqstat & ~(IRQSTAT_BRR | IRQSTAT_BWR)) | IRQSTAT_TC;
     }
 
     if ((s->xfertyp & XFERTYP_RSPTYP_MASK) != 0) {

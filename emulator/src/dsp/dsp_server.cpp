@@ -712,11 +712,12 @@ struct PulseAudioOut {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
         while (!stop_flag.load(std::memory_order_relaxed)) {
-            while (!stop_flag.load(std::memory_order_relaxed) && ring->size() < kChunk) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            if (ring->size() >= kChunk) {
+                ring->pop_frames(buf, kChunk);
+            } else {
+                // Feed silence rather than sleeping so PulseAudio prebuf never stalls.
+                std::memset(buf, 0, sizeof(buf));
             }
-            if (stop_flag.load(std::memory_order_relaxed)) break;
-            ring->pop_frames(buf, kChunk);
             int err = 0;
             if (pa_simple_write(pa, buf, sizeof(buf), &err) < 0) {
                 break;
@@ -837,6 +838,7 @@ struct PulseAudioIn {
             bool go = false, done = false, exit_t2 = false;
             int rc2 = 0;
             std::thread t2([&] {
+                raise_audio_thread_priority();
                 for (;;) {
                     std::unique_lock<std::mutex> lk(mu);
                     cv_go.wait(lk, [&] { return go || exit_t2; });
@@ -1310,6 +1312,15 @@ struct CoSimState {
     std::uint32_t route_val[8][32] = {};      // raw value last written [dst_ch][dst_blk]
     bool route_seen[8][32] = {};
     std::uint32_t route_pending_addr = 0;
+    unsigned card_rate_code = 0; // 0=48kHz, 1=44.1kHz
+    unsigned card_ifc = 0;       // 0=FireWire, 1=USB (X-UF)
+    std::uint64_t card_resets = 0;
+    std::uint8_t preamp_pad[32] = {};
+    std::uint8_t preamp_range[32] = {};
+    std::uint8_t preamp_step[32] = {};
+    std::uint8_t preamp_48v[32] = {};
+    bool preamp_valid[32] = {};
+    std::uint64_t preamp_updates = 0;
     std::uint64_t route_writes = 0;
     std::uint64_t route_changes = 0;
 
@@ -2226,6 +2237,30 @@ int run_dsp_server(const DspServerOptions& opts) {
                 } else {
                     st.fpga_route_write(st.route_pending_addr, msg.word);
                 }
+                return true;
+            }
+            if (cs == 3) {
+                if (msg.pad == 0) {
+                    ++st.card_resets;
+                } else if (msg.pad == 1) {
+                    st.card_rate_code = (msg.word >> 8) & 0xFFu;
+                } else if (msg.pad == 2) {
+                    st.card_ifc = (msg.word >> 16) & 0xFFu;
+                    st.card_rate_code = (msg.word >> 8) & 0xFFu;
+                } else if (msg.pad == 3) {
+                    const unsigned bid = (msg.word >> 24) & 0x3u;
+                    const unsigned ch_i = (msg.word >> 16) & 0x7u;
+                    const unsigned idx = bid * 8u + ch_i;
+                    if (idx < 32) {
+                        st.preamp_pad[idx] = static_cast<std::uint8_t>((msg.word >> 12) & 0xFu);
+                        st.preamp_range[idx] = static_cast<std::uint8_t>((msg.word >> 10) & 0x3u);
+                        st.preamp_step[idx] = static_cast<std::uint8_t>((msg.word >> 4) & 0x3Fu);
+                        st.preamp_48v[idx] = static_cast<std::uint8_t>(msg.word & 0x1u);
+                        st.preamp_valid[idx] = true;
+                        ++st.preamp_updates;
+                    }
+                }
+                st.write_stats();
                 return true;
             }
 

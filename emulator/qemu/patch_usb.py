@@ -83,8 +83,11 @@ static void chipidea_pr_timeout(void *opaque)
     }
     ci->pr_pending = false;
     if (ehci->mem_ports.ops && ehci->mem_ports.ops->write) {
-        uint32_t cur = ehci->portsc[0];
-        uint32_t done = (cur | ci->last_portsc_wr) & ~CHIPIDEA_PORTSC_PR;
+        /* Clear W1C change bits (CSC=1, PEC=3, OCC=5) so finishing PR never
+         * accidentally acknowledges pending status changes or replays stale
+         * guest write bits. */
+        uint32_t cur = ehci->portsc[0] & ~(BIT(1) | BIT(3) | BIT(5));
+        uint32_t done = cur & ~CHIPIDEA_PORTSC_PR;
         ehci->mem_ports.ops->write(ehci->mem_ports.opaque, 0, done, 4);
     }
 }
@@ -321,7 +324,7 @@ static void chipidea_reset(DeviceState *dev)
     }
     ci->pr_pending = false;
     ci->last_portsc_wr = 0;
-    ci->usbmode = 0x00000003u; /* Host mode default */
+    ci->usbmode = 0x00000000u; /* IMX25RM reset default (Idle) */
     ci->usbctrl = 0;
     ehci_reset(ehci);
 }
@@ -337,7 +340,8 @@ static void chipidea_class_init(ObjectClass *klass, void *data)
 
     set_bit(DEVICE_CATEGORY_USB, dc->categories);
     dc->desc = "Chipidea USB Module";
-    /* Keep parent vmstate_ehci_sysbus intact; reset clears timer state. */
+    /* Save/restore stays on parent vmstate_ehci_sysbus for snapshot compat;
+     * reset clears PR timer state. */
     device_class_set_legacy_reset(dc, chipidea_reset);
 }
 
@@ -410,21 +414,22 @@ static void ehci_writeback_async_complete_packet("""
     old_wb = "static void ehci_writeback_async_complete_packet("
     assert old_wb in et
     et = et.replace(old_wb, helper, 1)
-    et = et.replace(
-        "    get_dwords(q->ehci, NLPTR_GET(q->qtdaddr),\n",
-        "    get_dwords(q->ehci, ehci_qtd_addr(q, q->qtdaddr),\n", 1)
-    et = et.replace(
-        "    addr = NLPTR_GET(q->qtdaddr);\n",
-        "    addr = ehci_qtd_addr(q, q->qtdaddr);\n", 1)
-    et = et.replace(
-        "    addr = NLPTR_GET(p->qtdaddr);\n",
-        "    addr = ehci_qtd_addr(q, p->qtdaddr);\n", 1)
-    et = et.replace(
-        "    ehci_trace_qtd(q, NLPTR_GET(q->qtdaddr), &qtd);\n",
-        "    ehci_trace_qtd(q, addr, &qtd);\n", 1)
-    et = et.replace(
-        "    ehci_trace_qtd(q, NLPTR_GET(p->qtdaddr), (EHCIqtd *) &q->qh.next_qtd);\n",
-        "    ehci_trace_qtd(q, ehci_qtd_addr(q, p->qtdaddr), (EHCIqtd *) &q->qh.next_qtd);\n", 1)
+    for (old, new) in [
+        ("    get_dwords(q->ehci, NLPTR_GET(q->qtdaddr),\n",
+         "    get_dwords(q->ehci, ehci_qtd_addr(q, q->qtdaddr),\n"),
+        ("    addr = NLPTR_GET(q->qtdaddr);\n",
+         "    addr = ehci_qtd_addr(q, q->qtdaddr);\n"),
+        ("    addr = NLPTR_GET(p->qtdaddr);\n",
+         "    addr = ehci_qtd_addr(q, p->qtdaddr);\n"),
+        ("    ehci_trace_qtd(q, NLPTR_GET(q->qtdaddr), &qtd);\n",
+         "    ehci_trace_qtd(q, addr, &qtd);\n"),
+        ("    ehci_trace_qtd(q, NLPTR_GET(p->qtdaddr), (EHCIqtd *) &q->qh.next_qtd);\n",
+         "    ehci_trace_qtd(q, ehci_qtd_addr(q, p->qtdaddr), (EHCIqtd *) &q->qh.next_qtd);\n"),
+    ]:
+        if old not in et:
+            print(f"FATAL: expected hcd-ehci.c pattern not found: {old.strip()}")
+            sys.exit(1)
+        et = et.replace(old, new)
     ehci_p.write_text(et)
     print("  hw/usb/hcd-ehci.c: patched (ehci_qtd_addr unmasked inline overlay)")
 else:

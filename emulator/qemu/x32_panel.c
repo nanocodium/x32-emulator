@@ -45,6 +45,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(X32PanelState, X32_PANEL)
 #define LHCR     0x01c
 #define LVCR     0x020
 #define LPOR     0x024
+#define LPCCR    0x02c
 #define LDCR     0x030
 #define LRMCR    0x034
 #define LICR     0x038
@@ -191,7 +192,7 @@ static void x32_panel_write(void *opaque, hwaddr offset, uint64_t value,
          * display driver struct, not the LCDC size register). */
         uint32_t xmax = (v >> 16) & 0x3ff;
         uint32_t ymax = v & 0x3ff;
-        if (xmax >= 64 && xmax <= 1024 && ymax >= 64 && ymax <= 600) {
+        if (xmax >= 64 && xmax <= 1024 && ymax >= 64 && ymax < 600) {
             s->width = xmax;
             s->height = ymax + 1;
             s->force_full_update = true;
@@ -203,6 +204,10 @@ static void x32_panel_write(void *opaque, hwaddr offset, uint64_t value,
         if (v) {
             s->stride = (v & 0x3ff) * 4;
         }
+        break;
+    case LPCCR:
+        /* LCDC contrast control PWM (IMX25RM 33.3.12); stored in regs[]. */
+        s->regs[LPCCR / 4] = v;
         break;
     case LGWSAR:
         s->gw_base = v & ~3u;
@@ -623,6 +628,10 @@ static void x32_panel_reset(DeviceState *dev)
     s->frames = 0;
     s->last_surface = NULL;
     s->force_full_update = true;
+    if (s->frame_timer) {
+        timer_mod(s->frame_timer,
+                  qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000000LL);
+    }
     qemu_set_irq(s->irq, 0);
 }
 

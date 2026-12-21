@@ -133,6 +133,7 @@ void SharcCore::reset() {
     ep0_pending = false;
     ep0_due_step = 0;
     ep0_cp = 0;
+    ep0_dmac = 0;
     jit_cb = &kJitCallbacks;
     drop_jit();
     jit_in_cfg.clear();
@@ -678,10 +679,11 @@ void SharcCore::iop_write(std::uint32_t addr, std::uint32_t value) {
         if (ep0_pending) {
             // Never silently drop an in-flight FX delay-line DMA / P9I interrupt.
             ep0_pending = false;
-            run_ep_dma(dm[0x180B], ep0_cp);
+            run_ep_dma(ep0_dmac, ep0_cp);
             raise_interrupt(20);
         }
         if (dm[0x180B] & 1u) {
+            ep0_dmac = dm[0x180B];
             ep0_cp = value & 0x7FFFFu;
             ep0_due_step = steps + 24;
             ep0_pending = true;
@@ -692,7 +694,7 @@ void SharcCore::iop_write(std::uint32_t addr, std::uint32_t value) {
         if (ep0_pending) {
             // Complete pending EP0 SDRAM read before EP1 writes delay-line SDRAM.
             ep0_pending = false;
-            run_ep_dma(dm[0x180B], ep0_cp);
+            run_ep_dma(ep0_dmac, ep0_cp);
             raise_interrupt(20);
         }
         if (dm[0x180C] & 1u) {
@@ -1909,7 +1911,7 @@ bool SharcCore::compute_lane(std::uint64_t inst, std::string* desc) {
         return true;
     case 0xC9: {
         const double d = static_cast<double>(fx);
-        const double q = (mode1 & (1u << 16)) ? std::trunc(d)
+        const double q = (mode1 & (1u << 15)) ? std::trunc(d)
                                               : std::nearbyint(d);
         const bool ovf = q > 2147483647.0 || q < -2147483648.0;
         const double c = q > 2147483647.0 ? 2147483647.0
@@ -2986,6 +2988,9 @@ SharcCore::Result SharcCore::exec_inst(std::uint32_t pc_now,
         const bool do_compute = e ? !take : take;
         if (do_compute && (inst & 0x7FFFFFull) != 0) {
             cok = compute_lane<false>(inst, cp);
+            if (simd()) {
+                cok = compute_lane<true>(inst, cp) && cok;
+            }
         }
         if (!cok && !skip_unknown) {
             describe(c.c_str());
@@ -3018,6 +3023,9 @@ SharcCore::Result SharcCore::exec_inst(std::uint32_t pc_now,
         const bool do_compute = e ? !take : take;
         if (do_compute && (inst & 0x7FFFFFull) != 0) {
             cok = compute_lane<false>(inst, cp);
+            if (simd()) {
+                cok = compute_lane<true>(inst, cp) && cok;
+            }
         }
         if (!cok && !skip_unknown) {
             describe(c.c_str());
@@ -3518,7 +3526,25 @@ std::uint64_t SharcCore::run_cycles_interp(std::uint64_t budget,
             tracking = false;
         }
         if (__builtin_expect(idle, 0)) {
-            return budget;
+            std::uint64_t rem = budget - done;
+            if (ep0_pending && ep0_due_step > steps) {
+                rem = std::min(rem, ep0_due_step - steps);
+            }
+            if ((mode2 & (1u << 5)) && tcount > 0) {
+                rem = std::min<std::uint64_t>(rem, tcount);
+            }
+            if (rem == 0) rem = 1;
+            steps += rem;
+            done += rem;
+            tick_core_timer(rem);
+            if (__builtin_expect(ep0_pending && steps >= ep0_due_step, 0)) {
+                tick_ep_dma();
+            }
+            if (__builtin_expect(has_pending_interrupt(), 0)) {
+                check_interrupts(nullptr);
+                tracking = false;
+            }
+            continue;
         }
         const std::uint32_t pc_now = pc;
         if (__builtin_expect(pc_now >= kMemWords, 0)) {
@@ -3547,6 +3573,7 @@ std::uint64_t SharcCore::run_cycles_interp(std::uint64_t budget,
                         const std::uint64_t skip = ((rem - 1) / align) * align;
                         steps += skip;
                         done += skip;
+                        tick_core_timer(skip);
                         cand_step0 = steps;
                         continue;
                     }
@@ -3624,10 +3651,18 @@ std::uint64_t SharcCore::run_cycles(std::uint64_t budget) {
                 (ep0_due_step > steps) ? (ep0_due_step - steps) : 1;
             rem = std::min(rem, until_ep);
         }
+        if (__builtin_expect((mode2 & (1u << 5)) != 0 && tcount > 0, 0)) {
+            rem = std::min<std::uint64_t>(rem, tcount);
+        }
         const std::uint64_t got = jit_run(this, rem);
         total_done += got;
+        tick_core_timer(got);
         if (__builtin_expect(ep0_pending && steps >= ep0_due_step, 0)) {
             tick_ep_dma();
+        }
+        if (idle && total_done < budget && last_error == Result::ok) {
+            total_done += run_cycles_interp(budget - total_done, false);
+            return total_done;
         }
         if (total_done >= budget || idle || last_error != Result::ok) {
             return total_done;

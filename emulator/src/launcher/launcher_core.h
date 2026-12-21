@@ -43,10 +43,15 @@ struct Config {
     std::string aes50a_listen;
     std::string aes50b_listen;
     std::string xusb_name;
+    std::string usb_disk_path;
+    std::string card_id;
+    std::string midi_sock;
+    std::string model = "X32";
     std::string vnc = "127.0.0.1:32";
     int osc_port = 10023;
     bool launch_panel = true;
     bool xusb = false;
+    bool snapshot = false;
 };
 
 struct AudioDevices {

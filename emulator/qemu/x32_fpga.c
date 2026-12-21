@@ -139,6 +139,7 @@ static void x32_fpga_runtime_word(X32FpgaState *s, uint32_t word)
     if (s->wr_phase == 3) {
         s->wr_phase = 0;
         s->route_forwarded++;
+        s->fpga_table[s->route_addr & 0x1ff] = word;
         if (x32_fpga_parse_dbg()) {
             qemu_log_mask(LOG_GUEST_ERROR,
                           "X32FPGA ROUTE %05x <= %08x\n", s->route_addr, word);
@@ -322,6 +323,12 @@ static uint32_t x32_fpga_transfer(SSIPeripheral *dev, uint32_t value)
 
 static int x32_fpga_cs_polarity(SSIPeripheral *dev, bool level)
 {
+    X32FpgaState *s = X32_FPGA(dev);
+    if (level) {
+        /* CS high (deasserted for SSI_CS_LOW): reset partial SPI word framing. */
+        s->spi_byte_pos = 0;
+        s->in_stat_read = false;
+    }
     return 1; /* active low */
 }
 

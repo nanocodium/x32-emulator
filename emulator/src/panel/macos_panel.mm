@@ -81,11 +81,13 @@ bool parse_args(int argc, char** argv, CliOptions& opts) {
 int run_self_test(const CliOptions& opts) {
   x32::SurfaceClient surf(opts.surface_sock);
   x32::VncClient vnc(opts.vnc_host, opts.vnc_port);
+  vnc.set_count_non_black(true);
   surf.start();
   vnc.start();
 
+  const auto start_tp = std::chrono::steady_clock::now();
   const auto deadline =
-      std::chrono::steady_clock::now() +
+      start_tp +
       std::chrono::milliseconds(static_cast<int>(opts.timeout_sec * 1000.0));
 
   x32::VncSnapshot vs;
@@ -94,9 +96,12 @@ int run_self_test(const CliOptions& opts) {
   while (std::chrono::steady_clock::now() < deadline) {
     vs = vnc.snapshot(true);
     ss = surf.snapshot();
+    const double elapsed_s =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start_tp).count();
     if (vs.width == 800 && vs.height == 480 && vs.frame_count > 0 &&
         vs.non_black_pixels > 5000 && ss.rx_F > 0 && ss.rx_L > 0 &&
-        ss.rx_M > 0 && ss.rx_D > 0) {
+        ss.rx_M > 0 && ss.rx_D > 0 &&
+        (!ss.scribble[0].name_text.empty() || elapsed_s >= 15.0)) {
       ready = true;
       break;
     }
@@ -109,7 +114,7 @@ int run_self_test(const CliOptions& opts) {
     std::fprintf(stderr,
                  "FAIL: timed out waiting for panel readiness "
                  "(vnc=%dx%d frames=%llu non_black=%zu rx_F=%llu rx_L=%llu "
-                 "rx_M=%llu rx_D=%llu rx_C=%llu rx_frames=%llu connected=%d/%d)\n",
+                 "rx_M=%llu rx_D=%llu rx_C=%llu rx_R=%llu rx_frames=%llu connected=%d/%d)\n",
                  vs.width, vs.height,
                  static_cast<unsigned long long>(vs.frame_count),
                  vs.non_black_pixels,
@@ -118,6 +123,7 @@ int run_self_test(const CliOptions& opts) {
                  static_cast<unsigned long long>(ss.rx_M),
                  static_cast<unsigned long long>(ss.rx_D),
                  static_cast<unsigned long long>(ss.rx_C),
+                 static_cast<unsigned long long>(ss.rx_R),
                  static_cast<unsigned long long>(ss.rx_frames),
                  vs.connected ? 1 : 0, ss.connected ? 1 : 0);
     surf.stop();

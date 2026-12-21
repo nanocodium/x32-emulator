@@ -8,9 +8,11 @@
 #include <ws2tcpip.h>
 #else
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
@@ -142,7 +144,49 @@ sock_t connect_tcp(const std::string& host, int port) {
     int one = 1;
     ::setsockopt(fd, IPPROTO_TCP, TCP_NODELAY,
                  reinterpret_cast<const char*>(&one), sizeof(one));
-    if (::connect(fd, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0) break;
+#ifdef _WIN32
+    u_long nb = 1;
+    ::ioctlsocket(fd, FIONBIO, &nb);
+#else
+    int fl = ::fcntl(fd, F_GETFL, 0);
+    if (fl >= 0) ::fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+#endif
+    int rc = ::connect(fd, rp->ai_addr, static_cast<int>(rp->ai_addrlen));
+    bool ok = (rc == 0);
+    if (!ok) {
+#ifdef _WIN32
+      const bool in_prog = (::WSAGetLastError() == WSAEWOULDBLOCK ||
+                            ::WSAGetLastError() == WSAEINPROGRESS);
+#else
+      const bool in_prog = (errno == EINPROGRESS);
+#endif
+      if (in_prog) {
+        fd_set wset;
+        FD_ZERO(&wset);
+        FD_SET(fd, &wset);
+        timeval ctv{};
+        ctv.tv_sec = 0;
+        ctv.tv_usec = 250000;
+        if (::select(static_cast<int>(fd) + 1, nullptr, &wset, nullptr, &ctv) > 0) {
+          int so_err = 0;
+          socklen_t len = sizeof(so_err);
+          if (::getsockopt(fd, SOL_SOCKET, SO_ERROR,
+                           reinterpret_cast<char*>(&so_err), &len) == 0 &&
+              so_err == 0) {
+            ok = true;
+          }
+        }
+      }
+    }
+    if (ok) {
+#ifdef _WIN32
+      u_long b = 0;
+      ::ioctlsocket(fd, FIONBIO, &b);
+#else
+      if (fl >= 0) ::fcntl(fd, F_SETFL, fl);
+#endif
+      break;
+    }
     close_sock(fd);
     fd = kBadSock;
   }
@@ -230,11 +274,14 @@ void VncClient::run_loop() {
     DWORD tv_ms = 200;
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO,
                  reinterpret_cast<const char*>(&tv_ms), sizeof(tv_ms));
+    ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO,
+                 reinterpret_cast<const char*>(&tv_ms), sizeof(tv_ms));
 #else
     timeval tv{};
     tv.tv_sec = 0;
     tv.tv_usec = 200000;
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 #endif
 
     auto close_conn = [&]() {
@@ -319,6 +366,11 @@ void VncClient::run_loop() {
     const int fb_w = be16(sinit);
     const int fb_h = be16(sinit + 2);
     const std::uint32_t name_len = be32(sinit + 20);
+    if (name_len > 65536u) {
+      close_conn();
+      if (!stop_.load()) std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      continue;
+    }
     if (name_len > 0) {
       std::uint32_t rem = name_len;
       std::uint8_t sink[4096];

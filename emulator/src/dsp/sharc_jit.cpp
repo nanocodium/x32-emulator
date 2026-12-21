@@ -135,7 +135,7 @@ bool is_inline_safe(const SharcCore::DecodedInst& di) {
     case SharcCore::DK_T14: {
         const bool d = di.sub & 1;
         const std::uint32_t addr = static_cast<std::uint32_t>(inst);
-        if (d && (writes_ctrl_sreg(di.a) || addr == 0x30024u || addr == 0x1826u)) return false;
+        if (d && (writes_ctrl_sreg(di.a) || addr == 0x30024u || addr == 0x1826u || addr == 0x1836u)) return false;
         return true;
     }
     case SharcCore::DK_T15A: {

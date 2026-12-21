@@ -214,20 +214,27 @@ struct SharcCore {
     static void decode_word(std::uint64_t inst, DecodedInst& d);
 
     void raise_interrupt(unsigned vec);
-    void tick_core_timer() {
+    void tick_core_timer(std::uint64_t ticks = 1) {
         // MODE2 bit 5 = TIMEN (ADSP-21371 Core Timer enable).
-        if (__builtin_expect((mode2 & (1u << 5)) == 0, 1)) return;
+        if (__builtin_expect((mode2 & (1u << 5)) == 0, 1) || ticks == 0) return;
         if (tcount == 0) {
             if (tperiod != 0) {
                 tcount = tperiod;
-                raise_interrupt(5);   // TMZHI (timer = 0, high priority)
-                raise_interrupt(31);  // TMZLI (timer = 0, low priority)
             }
-        } else if (--tcount == 0) {
-            tcount = tperiod;
-            raise_interrupt(5);
-            raise_interrupt(31);
+            return;
         }
+        if (ticks < tcount) {
+            tcount -= static_cast<std::uint32_t>(ticks);
+            return;
+        }
+        const std::uint64_t after = ticks - tcount;
+        if (tperiod != 0) {
+            tcount = tperiod - static_cast<std::uint32_t>(after % tperiod);
+        } else {
+            tcount = 0;
+        }
+        raise_interrupt(5);   // TMZHI (timer = 0, high priority)
+        raise_interrupt(31);  // TMZLI (timer = 0, low priority)
     }
     bool has_pending_interrupt() const {
         if (irq_depth > 0 || !(mode1 & (1u << 12))) return false;
@@ -336,11 +343,12 @@ struct SharcCore {
     bool ep0_pending = false;
     std::uint64_t ep0_due_step = 0;
     std::uint32_t ep0_cp = 0;
+    std::uint32_t ep0_dmac = 0;
     void run_ep_dma(std::uint32_t dmac, std::uint32_t cp);
     void tick_ep_dma() {
         if (ep0_pending && steps >= ep0_due_step) {
             ep0_pending = false;
-            run_ep_dma(dm[0x180B], ep0_cp);
+            run_ep_dma(ep0_dmac, ep0_cp);
             raise_interrupt(20);
         }
     }

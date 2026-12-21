@@ -28,7 +28,7 @@ void usage() {
         "x32emu - Behringer X32 / Midas M32 firmware emulator (stage 1: loader + QEMU bring-up)\n"
         "\n"
         "Usage:\n"
-        "  x32emu inspect <firmware.update> [--hw-rev A|M|O|R|T]\n"
+        "  x32emu inspect <firmware.update> [--hw-rev A|M|O|R|T] [--model M]\n"
         "  x32emu verify  <firmware.update>\n"
         "  x32emu extract <firmware.update> <outdir>\n"
         "  x32emu tamper  <firmware.update> <member> <old-text> <new-text> <out.update>\n"
@@ -75,7 +75,22 @@ std::string human_size(std::size_t n) {
     return buf;
 }
 
-void print_diagnostics(const x32::dcp::Container& c, const std::string& hw_rev) {
+x32::model::ConsoleModel parse_console_model(const std::string& s) {
+    std::string u;
+    u.reserve(s.size());
+    for (char c : s) u.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
+    if (u == "X32COMPACT" || u == "COMPACT") return x32::model::ConsoleModel::X32Compact;
+    if (u == "X32PRODUCER" || u == "PRODUCER") return x32::model::ConsoleModel::X32Producer;
+    if (u == "X32RACK" || u == "RACK") return x32::model::ConsoleModel::X32Rack;
+    if (u == "X32CORE" || u == "CORE") return x32::model::ConsoleModel::X32Core;
+    if (u == "M32") return x32::model::ConsoleModel::M32;
+    if (u == "M32R") return x32::model::ConsoleModel::M32R;
+    if (u == "M32C") return x32::model::ConsoleModel::M32C;
+    return x32::model::ConsoleModel::X32Full;
+}
+
+void print_diagnostics(const x32::dcp::Container& c, const std::string& hw_rev,
+                       x32::model::ConsoleModel mdl = x32::model::ConsoleModel::X32Full) {
     const auto& rev = c.revision();
     // firmware version = leading numeric field of the revision string
     std::string version = rev;
@@ -87,7 +102,7 @@ void print_diagnostics(const x32::dcp::Container& c, const std::string& hw_rev) 
     std::printf("Members:       %zu\n", c.members().size());
     std::printf("Image size:    %u blocks (%s bytes)\n", c.packsize_blocks(), human_size(c.raw().size()).c_str());
 
-    const auto sel = x32::model::select_full_size_x32(c, hw_rev);
+    const auto sel = x32::model::select_x32_model(c, mdl, hw_rev);
     std::printf("Model:         %s (surface hw rev %s)\n", sel.model.c_str(), sel.hw_rev.c_str());
     std::printf("Main ARM:      %s\n", sel.main_arm.empty() ? "MISSING" : sel.main_arm.c_str());
     std::printf("Mix DSP:       %s\n", sel.has_mix_dsp ? "present (binary/mixdsp_image_48k_2)" : "MISSING");
@@ -130,7 +145,8 @@ int cmd_inspect(int argc, char** argv) {
     const bool header_ok = c.verify_header(&herr);
     std::printf("Header MD5s:   %s%s\n", header_ok ? "OK" : "BAD", header_ok ? "" : (" (" + herr + ")").c_str());
     const char* hw = arg_value(argc, argv, "--hw-rev");
-    print_diagnostics(c, hw ? hw : "A");
+    const char* mdl = arg_value(argc, argv, "--model");
+    print_diagnostics(c, hw ? hw : "A", mdl ? parse_console_model(mdl) : x32::model::ConsoleModel::X32Full);
     return header_ok ? 0 : 1;
 }
 
@@ -988,7 +1004,8 @@ int cmd_run(int argc, char** argv) {
         return 1;
     }
     const char* hw = arg_value(argc, argv, "--hw-rev");
-    print_diagnostics(c, hw ? hw : "A");
+    const char* mdl = arg_value(argc, argv, "--model");
+    print_diagnostics(c, hw ? hw : "A", mdl ? parse_console_model(mdl) : x32::model::ConsoleModel::X32Full);
 
     const auto image = read_member_plain(c, "binary/dcpapp.bin");
     if (image.empty()) {

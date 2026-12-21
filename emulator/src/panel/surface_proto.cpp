@@ -563,10 +563,11 @@ void SurfaceClient::run_loop() {
     }
 
     {
+      std::lock_guard<std::mutex> tlk(tx_mu_);
       std::lock_guard<std::mutex> lk(fd_mu_);
       if (from_fd(fd_) == fd) fd_ = -1;
+      close_sock(fd);
     }
-    close_sock(fd);
     {
       std::lock_guard<std::mutex> lk(state_mu_);
       state_.connected = false;

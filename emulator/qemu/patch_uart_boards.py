@@ -554,18 +554,25 @@ static void x32_surface_accept(void *opaque)
     x32_surf_set_nonblock(fd);
     {
         int one = 1;
+        struct sockaddr_storage ss;
+        socklen_t sslen = sizeof(ss);
+        if (getsockname((int)fd, (struct sockaddr *)&ss, &sslen) == 0 &&
+            (ss.ss_family == AF_INET || ss.ss_family == AF_INET6)) {
 #ifdef _WIN32
-        setsockopt((SOCKET)fd, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
+            setsockopt((SOCKET)fd, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
 #else
-        setsockopt((int)fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+            setsockopt((int)fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
 #endif
+        }
 #ifdef SO_NOSIGPIPE
         setsockopt((int)fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
 #endif
     }
     s->x32_surf_client_fd = fd;
     x32_surface_update_handlers(s);
-    x32_surface_replay_cache(s);
+    if (s->iomem.addr == 0x43f94000) {
+        x32_surface_replay_cache(s);
+    }
 }
 
 #ifdef _WIN32
@@ -574,6 +581,16 @@ static void x32_surface_win32_poll(void *opaque)
     IMXSerialState *s = (IMXSerialState *)opaque;
     if (s->x32_surf_listen_fd != X32_SURF_BAD_SOCK) {
         x32_surface_accept(s);
+    }
+    if (s->iomem.addr == 0x50008000) {
+        /* UART4 (MIDI DIN): raw byte bridge via X32_MIDI_SOCK. */
+        while (s->x32_surf_inq_rd != s->x32_surf_inq_wr &&
+               !fifo32_is_full(&s->rx_fifo)) {
+            uint8_t mb = s->x32_surf_inq[s->x32_surf_inq_rd];
+            s->x32_surf_inq_rd = (s->x32_surf_inq_rd + 1u) & 4095u;
+            imx_put_data(s, mb);
+        }
+        return;
     }
     if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
         x32_surface_read(s);
@@ -598,7 +615,8 @@ static void x32_surface_ensure_init(IMXSerialState *s)
     s->x32_surf_inited = true;
     s->x32_surf_listen_fd = X32_SURF_BAD_SOCK;
     s->x32_surf_client_fd = X32_SURF_BAD_SOCK;
-    path = getenv("X32_SURFACE_SOCK");
+    path = (s->iomem.addr == 0x50008000) ? getenv("X32_MIDI_SOCK")
+                                       : getenv("X32_SURFACE_SOCK");
     if (!path || !path[0]) {
         return;
     }
@@ -718,6 +736,11 @@ static void x32_uart2_send_frame(IMXSerialState *s, uint8_t board_id,
                                  uint8_t cmd, uint8_t subcmd,
                                  const uint8_t *payload, uint32_t plen)
 {
+    /* Worst-case stuffed length: 2 hdr + 2 cmd + 2 sub + 2*plen + 2 trail */
+    uint32_t need = 8u + plen * 2u;
+    if (fifo32_num_free(&s->rx_fifo) < need) {
+        return;
+    }
     uint32_t acc = 0xfe - (board_id & 0x0f) - cmd - subcmd - plen;
     imx_put_data(s, 0xfe);
     imx_put_data(s, 0x80 | (board_id & 0x0f));
@@ -774,7 +797,17 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 case '2': x32_uart_push_str(s, "*2XLR8:A1.0#"); break;
                 case '3': x32_uart_push_str(s, "*3XLR8:A1.0#"); break;
                 case '4': x32_uart_push_str(s, "*4AUX:A1.0#"); break;
-                case '5': x32_uart_push_str(s, "*5X-USB:A10#"); break;
+                case '5': {
+                    const char *cid = getenv("X32_CARD_ID");
+                    char cbuf[64];
+                    if (cid && cid[0]) {
+                        snprintf(cbuf, sizeof(cbuf), "*5%.48s#", cid);
+                        x32_uart_push_str(s, cbuf);
+                    } else {
+                        x32_uart_push_str(s, "*5X-USB:A10#");
+                    }
+                    break;
+                }
                 case '8': x32_uart_push_str(s, "*8AES50:A1.0#"); break;
                 default: break;
                 }
@@ -793,6 +826,16 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 s->x32_preamp_step[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[5] - '0');
                 s->x32_preamp_48v[bid][ch_idx] = (uint8_t)(s->x32_tx_buf[6] - '0');
                 s->x32_preamp_valid[bid][ch_idx] = true;
+                {
+                    uint32_t packed =
+                        ((bid & 0x3u) << 24) |
+                        ((ch_idx & 0x7u) << 16) |
+                        (((uint32_t)s->x32_preamp_pad[bid][ch_idx] & 0xFu) << 12) |
+                        (((uint32_t)s->x32_preamp_range[bid][ch_idx] & 0x3u) << 10) |
+                        (((uint32_t)s->x32_preamp_step[bid][ch_idx] & 0x3Fu) << 4) |
+                        ((uint32_t)s->x32_preamp_48v[bid][ch_idx] & 0x1u);
+                    x32_dsp_sock_card_ctl(3, packed);
+                }
             } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '8') {
                 /* Board #12 (AES50 / clocking / X-USB card control proxy):
                  * - *8R#          : expansion card reset (subcmd=0)
@@ -811,6 +854,7 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                     x32_dsp_sock_card_ctl(1, (rate_code << 8) | mode);
                 } else if (s->x32_tx_len == 5 && s->x32_tx_buf[1] == 'C' &&
                            (s->x32_tx_buf[2] == 'F' || s->x32_tx_buf[2] == 'U') &&
+                           (s->x32_tx_buf[3] == '8' || s->x32_tx_buf[3] == '4') &&
                            s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '3') {
                     uint32_t ifc = (s->x32_tx_buf[2] == 'U') ? 1u : 0u;
                     uint32_t rate_code = (s->x32_tx_buf[3] == '4') ? 1u : 0u;
@@ -824,6 +868,16 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
         }
         if (s->x32_tx_len < sizeof(s->x32_tx_buf) - 1) {
             s->x32_tx_buf[s->x32_tx_len++] = ch;
+        }
+        return;
+    }
+
+    if (base == 0x50008000) {
+        /* UART4: 5-pin MIDI DIN In/Out bridge (X32_MIDI_SOCK) */
+        x32_surface_ensure_init(s);
+        if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK) {
+            x32_surface_outq_push_byte(s, ch);
+            x32_surface_outq_flush(s);
         }
         return;
     }
@@ -944,7 +998,12 @@ replace("hw/char/imx_serial.c",
     s->x32_cache_bright_board = 1;
     s->x32_cache_contrast_valid = false;
     s->x32_cache_contrast_board = 1;
-    if (s->iomem.addr == 0x43f94000) {
+    memset(s->x32_preamp_pad, 0, sizeof(s->x32_preamp_pad));
+    memset(s->x32_preamp_range, 0, sizeof(s->x32_preamp_range));
+    memset(s->x32_preamp_step, 0, sizeof(s->x32_preamp_step));
+    memset(s->x32_preamp_48v, 0, sizeof(s->x32_preamp_48v));
+    memset(s->x32_preamp_valid, 0, sizeof(s->x32_preamp_valid));
+    if (s->iomem.addr == 0x43f94000 || s->iomem.addr == 0x50008000) {
         x32_surface_ensure_init(s);
     }
 }""")
@@ -967,7 +1026,8 @@ replace("hw/char/imx_serial.c",
         """            imx_update(s);
             imx_serial_rx_fifo_ageing_timer_restart(s);
             qemu_chr_fe_accept_input(&s->chr);
-            if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK && s->iomem.addr == 0x43f94000) {
+            if (s->x32_surf_client_fd != X32_SURF_BAD_SOCK &&
+                (s->iomem.addr == 0x43f94000 || s->iomem.addr == 0x50008000)) {
                 x32_surface_pump_rx(s);
             }
         }""")

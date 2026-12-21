@@ -25,6 +25,10 @@ new_fpga = """    /* X32 FPGA SPI slave on CSPI2 (index 1) */
 
 if old_fpga in s:
     s = s.replace(old_fpga, new_fpga, 1)
+elif "qdev_connect_gpio_out_named(fpga, \"done\"" not in s:
+    import sys
+    print("FATAL: expected x32-fpga block not found in hw/arm/fsl-imx25.c")
+    sys.exit(1)
 
 old_timer = """    /*
      * X32 bring-up: the FPGA DONE pin is sensed on GPIO1 bit 2. The FPGA is

@@ -1188,7 +1188,7 @@ inline bool compute_alu(SharcCore& c, std::uint64_t inst,
             else if constexpr (Op == 0xE2) { set_f(fx > fy ? fx : fy); return true; }
             else if constexpr (Op == 0xC9) {
                 const double d = static_cast<double>(fx);
-                const double q = (c.mode1 & (1u << 16)) ? std::trunc(d) : std::nearbyint(d);
+                const double q = (c.mode1 & (1u << 15)) ? std::trunc(d) : std::nearbyint(d);
                 const bool ovf = q > 2147483647.0 || q < -2147483648.0;
                 const double cl = q > 2147483647.0 ? 2147483647.0
                                 : q < -2147483648.0 ? -2147483648.0 : q;

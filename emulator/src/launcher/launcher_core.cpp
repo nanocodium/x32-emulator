@@ -324,13 +324,13 @@ void kill_one(ProcessHandle& ph) {
     ph.handle = nullptr;
     ph.pid = 0;
 #else
-    ::kill(ph.pid, SIGTERM);
+    if (::kill(-ph.pid, SIGTERM) != 0) ::kill(ph.pid, SIGTERM);
     for (int i = 0; i < 20; ++i) {
         int st = 0;
         if (::waitpid(ph.pid, &st, WNOHANG) == ph.pid) { ph.pid = -1; return; }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
-    ::kill(ph.pid, SIGKILL);
+    if (::kill(-ph.pid, SIGKILL) != 0) ::kill(ph.pid, SIGKILL);
     int st = 0;
     ::waitpid(ph.pid, &st, 0);
     ph.pid = -1;
@@ -432,10 +432,15 @@ void save_config(const Config& c) {
       << "  \"aes50a_listen\": " << json_str(c.aes50a_listen) << ",\n"
       << "  \"aes50b_listen\": " << json_str(c.aes50b_listen) << ",\n"
       << "  \"xusb_name\": " << json_str(c.xusb_name) << ",\n"
+      << "  \"usb_disk_path\": " << json_str(c.usb_disk_path) << ",\n"
+      << "  \"card_id\": " << json_str(c.card_id) << ",\n"
+      << "  \"midi_sock\": " << json_str(c.midi_sock) << ",\n"
+      << "  \"model\": " << json_str(c.model) << ",\n"
       << "  \"vnc\": " << json_str(c.vnc) << ",\n"
       << "  \"osc_port\": " << c.osc_port << ",\n"
       << "  \"launch_panel\": " << (c.launch_panel ? "true" : "false") << ",\n"
-      << "  \"xusb\": " << (c.xusb ? "true" : "false") << "\n"
+      << "  \"xusb\": " << (c.xusb ? "true" : "false") << ",\n"
+      << "  \"snapshot\": " << (c.snapshot ? "true" : "false") << "\n"
       << "}\n";
 }
 
@@ -472,6 +477,10 @@ void load_config(Config& c) {
     set_s("aes50a_listen", c.aes50a_listen);
     set_s("aes50b_listen", c.aes50b_listen);
     set_s("xusb_name", c.xusb_name);
+    set_s("usb_disk_path", c.usb_disk_path);
+    set_s("card_id", c.card_id);
+    set_s("midi_sock", c.midi_sock);
+    set_s("model", c.model);
     set_s("vnc", c.vnc);
     if (numbers.count("audio_in_ch")) c.audio_in_ch = std::clamp(static_cast<int>(numbers["audio_in_ch"]), 1, 32);
     if (numbers.count("tone_ch")) c.tone_ch = std::clamp(static_cast<int>(numbers["tone_ch"]), 0, 40);
@@ -479,6 +488,7 @@ void load_config(Config& c) {
     if (numbers.count("osc_port")) c.osc_port = std::clamp(static_cast<int>(numbers["osc_port"]), 1, 65535);
     if (bools.count("launch_panel")) c.launch_panel = bools["launch_panel"];
     if (bools.count("xusb")) c.xusb = bools["xusb"];
+    if (bools.count("snapshot")) c.snapshot = bools["snapshot"];
 }
 
 void auto_detect(Config& cfg, const fs::path& exe_dir) {
@@ -737,7 +747,12 @@ bool prepare_firmware(const std::string& mode, Config& cfg, std::string& output,
             if (!parent.empty()) fs::create_directories(parent, ec);
         }
         std::string out;
-        int rc = run_capture({cfg.x32emu_path, "mk-elf", cfg.firmware_path, cfg.elf_path}, out);
+        std::vector<std::string> elf_args = {cfg.x32emu_path, "mk-elf", cfg.firmware_path, cfg.elf_path};
+        if (!cfg.model.empty() && cfg.model != "X32") {
+            elf_args.push_back("--config");
+            elf_args.push_back("MDL=" + cfg.model);
+        }
+        int rc = run_capture(elf_args, out);
         output += "$ x32emu mk-elf\n" + out + "\n";
         if (rc != 0) { err = "Could not prepare the X32 software from that file."; return false; }
     }
@@ -862,19 +877,38 @@ bool EmulatorStack::start(Config& cfg, std::string& err) {
         "-drive", "if=sd,index=0,format=raw,file=" + cfg.sd_path,
         "-no-reboot"
     };
+    if (cfg.snapshot) {
+        qemu_args.push_back("-snapshot");
+    }
+    if (!cfg.usb_disk_path.empty() && is_file(cfg.usb_disk_path)) {
+        qemu_args.push_back("-drive");
+        qemu_args.push_back("if=none,id=usbstick,format=raw,file=" + cfg.usb_disk_path);
+        qemu_args.push_back("-device");
+        qemu_args.push_back("usb-storage,id=u1,bus=usb-bus.1,drive=usbstick");
+    }
     std::map<std::string, std::string> qemu_env = {
         {"X32_DSP_SOCK", dsp_sock},
         {"X32_SURFACE_SOCK", surf_sock}
     };
+    if (!cfg.card_id.empty()) qemu_env["X32_CARD_ID"] = cfg.card_id;
+    if (!cfg.midi_sock.empty()) qemu_env["X32_MIDI_SOCK"] = cfg.midi_sock;
     qemu_ = spawn_process(qemu_args, qemu_env, log_file, err);
     if (!qemu_.valid()) { stop_locked(); return false; }
 
     if (cfg.launch_panel && is_file(cfg.x32panel_path)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        std::string vnc_host = "127.0.0.1";
+        if (!cfg.vnc.empty()) {
+            const auto col = cfg.vnc.rfind(':');
+            if (col != std::string::npos && col > 0) {
+                vnc_host = cfg.vnc.substr(0, col);
+                if (vnc_host == "0.0.0.0") vnc_host = "127.0.0.1";
+            }
+        }
         std::vector<std::string> panel_args = {
             cfg.x32panel_path,
             "--surface", surf_sock,
-            "--vnc", "127.0.0.1:" + vnc_port
+            "--vnc", vnc_host + ":" + vnc_port
         };
         std::string perr;
         panel_ = spawn_process(panel_args, {}, log_file, perr);

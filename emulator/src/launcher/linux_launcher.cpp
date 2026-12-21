@@ -322,8 +322,9 @@ int main(int argc, char** argv) {
     };
 
     std::vector<Toggle> toggles_tab2 = {
-        {{36, 448, 260, 24}, "Launch x32panel window", &cfg.launch_panel},
-        {{320, 448, 260, 24}, "Enable X-USB 32x32 card", &cfg.xusb},
+        {{36, 448, 250, 24}, "Launch x32panel window", &cfg.launch_panel},
+        {{300, 448, 250, 24}, "Enable X-USB 32x32 card", &cfg.xusb},
+        {{564, 448, 270, 24}, "Snapshot SD (don't save)", &cfg.snapshot},
     };
 
     std::vector<Button> top_btns = {
@@ -374,11 +375,11 @@ int main(int argc, char** argv) {
 
     std::vector<Button> btns_tab1 = {
         {{190, 140, 130, 30}, "In: " + cfg.audio_in, Button::Normal, true, [&]() {
-            cycle_string(cfg.audio_in, {"auto", "none", "pulse", "coreaudio"});
+            cycle_string(cfg.audio_in, {"auto", "none", "pulse"});
             save_config(cfg);
         }},
         {{330, 140, 140, 30}, "Out: " + cfg.audio_out, Button::Normal, true, [&]() {
-            cycle_string(cfg.audio_out, {"auto", "none", "pulse", "coreaudio"});
+            cycle_string(cfg.audio_out, {"auto", "none", "pulse"});
             save_config(cfg);
         }},
         {{480, 140, 190, 30}, "Tap: " + cfg.out_tap, Button::Normal, true, [&]() {
@@ -435,6 +436,23 @@ int main(int argc, char** argv) {
         {{760, 362, 82, 30}, "Browse", Button::Normal, true, [&]() { browse_into(&cfg.elf_path, "elf"); }},
         {{850, 362, 92, 30}, "Make ELF", Button::Normal, true, [&]() { run_prep("elf", "Generate dcpapp.elf"); }},
         {{720, 408, 222, 34}, "Prepare SD + ELF", Button::Secondary, true, [&]() { run_prep("both", "Prepare SD + ELF"); }},
+        {{36, 476, 170, 28}, "Model: " + cfg.model, Button::Normal, true, [&]() {
+            cycle_string(cfg.model, {"X32", "X32Compact", "X32Producer", "X32Rack", "X32Core", "M32", "M32R", "M32C"});
+            save_config(cfg);
+            set_msg("Model set to " + cfg.model + " (re-run Make ELF to apply).", kGreen);
+        }},
+        {{216, 476, 200, 28}, "Attach USB Drive (.img)", Button::Normal, true, [&]() {
+            browse_into(&cfg.usb_disk_path, "img");
+        }},
+        {{426, 476, 110, 28}, "Eject USB", Button::Normal, true, [&]() {
+            cfg.usb_disk_path.clear();
+            save_config(cfg);
+            set_msg("Virtual USB drive detached.", kMuted);
+        }},
+        {{546, 476, 180, 28}, "Card: " + (cfg.card_id.empty() ? std::string("X-USB:A10") : cfg.card_id), Button::Normal, true, [&]() {
+            cycle_string(cfg.card_id, {"", "X-USB:A10", "X-UF:A1.0", "X-MADI:A1.0", "X-DANTE:A1.0", "X-LIVE:A1.0", "X-ADAT:A1.0"});
+            save_config(cfg);
+        }},
     };
 
     std::vector<Button> action_btns = {
@@ -474,6 +492,9 @@ int main(int argc, char** argv) {
         btns_tab1[0].label = "In: " + cfg.audio_in;
         btns_tab1[1].label = "Out: " + cfg.audio_out;
         btns_tab1[2].label = "Tap: " + cfg.out_tap;
+        btns_tab2[11].label = "Model: " + cfg.model;
+        btns_tab2[12].label = cfg.usb_disk_path.empty() ? "Attach USB Drive (.img)" : "USB: " + fs::path(cfg.usb_disk_path).filename().string();
+        btns_tab2[14].label = "Card: " + (cfg.card_id.empty() ? std::string("X-USB:A10") : cfg.card_id);
         action_btns[0].enabled = !running;
         action_btns[1].enabled = running;
 
@@ -535,14 +556,19 @@ int main(int argc, char** argv) {
                        static_cast<std::size_t>(active_field) < active_fields.size()) {
                 std::string& dst = *active_fields[active_field].value;
                 if (ev.key.keysym.sym == SDLK_BACKSPACE && !dst.empty()) {
-                    dst.pop_back();
+                    while (!dst.empty() && (static_cast<unsigned char>(dst.back()) & 0xC0u) == 0x80u) {
+                        dst.pop_back();
+                    }
+                    if (!dst.empty()) dst.pop_back();
                 } else if (ev.key.keysym.sym == SDLK_RETURN || ev.key.keysym.sym == SDLK_ESCAPE) {
                     sync_cfg_from_strings();
                     save_config(cfg);
                     active_field = -1;
                 } else if (ev.key.keysym.sym == SDLK_v && (SDL_GetModState() & KMOD_CTRL)) {
                     if (char* clip = SDL_GetClipboardText()) {
-                        dst += clip;
+                        for (const char* p = clip; *p; ++p) {
+                            if (*p != '\r' && *p != '\n') dst.push_back(*p);
+                        }
                         SDL_free(clip);
                     }
                 }

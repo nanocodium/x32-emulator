@@ -1386,8 +1386,11 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       const bool is_printable_vk =
           !ctrl_or_alt &&
           ((wp >= '0' && wp <= '9') || (wp >= 'A' && wp <= 'Z') ||
-           wp == VK_SPACE || (wp >= VK_OEM_1 && wp <= VK_OEM_3) ||
-           (wp >= VK_OEM_4 && wp <= VK_OEM_7));
+           wp == VK_SPACE || (wp >= VK_NUMPAD0 && wp <= VK_NUMPAD9) ||
+           wp == VK_MULTIPLY || wp == VK_ADD || wp == VK_SUBTRACT ||
+           wp == VK_DECIMAL || wp == VK_DIVIDE ||
+           (wp >= VK_OEM_1 && wp <= VK_OEM_3) ||
+           (wp >= VK_OEM_4 && wp <= VK_OEM_8) || wp == VK_OEM_102);
       // Printable ASCII is delivered via WM_CHAR with proper shift/layout.
       if (!is_printable_vk) {
         std::uint32_t sym = PanelApp::vk_to_x11_keysym(wp);

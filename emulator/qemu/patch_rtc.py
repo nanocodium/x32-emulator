@@ -63,10 +63,26 @@ static void x32_mcp7940_refresh(X32Mcp7940State *s)
     bool leap = ((year % 4 == 0) && (year % 100 != 0)) || (year % 400 == 0);
     uint8_t st_bit = s->regs[0x00] & 0x80;
     uint8_t vbaten = s->regs[0x03] & 0x08;
+    bool mode_12h = (s->regs[0x02] & 0x40) != 0;
+
+    if (!st_bit) {
+        /* Oscillator stopped: keep registers frozen and OSCRUN (bit 5) low. */
+        s->regs[0x03] &= (uint8_t)~0x20;
+        return;
+    }
 
     s->regs[0x00] = x32_to_bcd(tm_buf.tm_sec) | st_bit;
     s->regs[0x01] = x32_to_bcd(tm_buf.tm_min);
-    s->regs[0x02] = x32_to_bcd(tm_buf.tm_hour) & 0x3F;           /* 24-hour mode */
+    if (mode_12h) {
+        int h12 = tm_buf.tm_hour % 12;
+        if (h12 == 0) {
+            h12 = 12;
+        }
+        uint8_t pm = (tm_buf.tm_hour >= 12) ? 0x20 : 0x00;
+        s->regs[0x02] = (uint8_t)(0x40 | pm | x32_to_bcd(h12));
+    } else {
+        s->regs[0x02] = x32_to_bcd(tm_buf.tm_hour) & 0x3F;       /* 24-hour mode */
+    }
     s->regs[0x03] = (uint8_t)((wday & 0x07) | 0x20 | vbaten);    /* OSCRUN + preserve VBATEN */
     s->regs[0x04] = x32_to_bcd(tm_buf.tm_mday);
     s->regs[0x05] = (uint8_t)(x32_to_bcd(tm_buf.tm_mon + 1) | (leap ? 0x20 : 0x00));
@@ -116,7 +132,10 @@ static int x32_mcp7940_event(I2CSlave *i2c, enum i2c_event event)
     if (event == I2C_START_SEND) {
         s->got_ptr = false;
     } else if (event == I2C_START_RECV) {
-        x32_mcp7940_refresh(s);
+        /* Do not clobber uncommitted guest writes on a repeated START. */
+        if (!s->dirty_time) {
+            x32_mcp7940_refresh(s);
+        }
     } else if (event == I2C_FINISH && s->dirty_time) {
         x32_mcp7940_commit_time(s);
         s->dirty_time = false;
@@ -141,6 +160,10 @@ static int x32_mcp7940_tx(I2CSlave *i2c, uint8_t data)
         return 0;
     }
     uint8_t reg = s->ptr % sizeof(s->regs);
+    if (reg <= 0x06 && !s->dirty_time) {
+        /* Snapshot current live time before a partial write commits later. */
+        x32_mcp7940_refresh(s);
+    }
     s->regs[reg] = data;
     if (reg <= 0x06) {
         s->dirty_time = true;
@@ -164,13 +187,16 @@ static void x32_mcp7940_realize(DeviceState *dev, Error **errp)
 static void x32_mcp7940_reset(DeviceState *dev)
 {
     X32Mcp7940State *s = X32_MCP7940(dev);
+    bool keep_batt = (s->regs[0x03] & 0x08) != 0;
     s->ptr = 0;
     s->got_ptr = false;
     s->dirty_time = false;
-    s->time_offset = 0;
-    memset(s->regs, 0, sizeof(s->regs));
-    s->regs[0x00] = 0x80; /* ST = 1 by default */
-    s->regs[0x03] = 0x08; /* VBATEN = 1 by default */
+    if (!keep_batt) {
+        s->time_offset = 0;
+        memset(s->regs, 0, sizeof(s->regs));
+        s->regs[0x00] = 0x80; /* ST = 1 by default */
+        s->regs[0x03] = 0x08; /* VBATEN = 1 by default */
+    }
     x32_mcp7940_refresh(s);
 }
 

@@ -100,7 +100,7 @@ replace("hw/net/lan9118_phy.c",
         s->mode_ctrl = val & (1 << 13);
         break;
     case 18: /* MODE[7:5] + PHYAD[4:0], not affected by software reset. */
-        s->special_modes = val & 0xffff;
+        s->special_modes = val & 0x00ff;
         break;
     case 27: /* Only VCOOFF_LP is writable; XPOL and 3:0 are read-only. */
         s->special_ctrl = val & (1 << 10);
@@ -119,7 +119,9 @@ replace("hw/net/lan9118_phy.c",
         """    s->int_mask = 0;
     s->ints = 0;
     s->mode_ctrl = 0;
-    s->special_modes = 1;        /* PHYAD = 00001b */
+    if (s->special_modes == 0) {
+        s->special_modes = 1;    /* PHYAD = 00001b; survives software reset */
+    }
     s->special_ctrl = 0;
     s->special_status = 1 << 6;  /* reserved bits 11:5 = 0000010b */
     lan9118_phy_update_link(s, s->link_down);
