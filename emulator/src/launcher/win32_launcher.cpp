@@ -13,7 +13,7 @@ enum ControlId {
     ID_B_EMU, ID_B_PANEL, ID_B_QEMU, ID_B_FW, ID_B_SD, ID_B_ELF,
     ID_IN_BE, ID_OUT_BE, ID_TAP, ID_IN_DEV, ID_OUT_DEV, ID_IN_CH,
     ID_TONE_CH, ID_TONE_FREQ, ID_WAV_IN, ID_WAV_OUT, ID_B_WAVIN, ID_B_WAVOUT,
-    ID_VNC, ID_OSC, ID_CHK_PANEL, ID_CHK_XUSB,
+    ID_VNC, ID_OSC, ID_CHK_PANEL, ID_CHK_XUSB, ID_CHK_SNAP, ID_CARD,
     ID_VERIFY, ID_MK_SD, ID_MK_ELF, ID_PREP_BOTH,
     ID_SCAN, ID_DOWNLOAD, ID_DETECT, ID_SAVE, ID_LAUNCH, ID_STOP,
     ID_STATUS, ID_LOG
@@ -62,6 +62,11 @@ void sync_from_ui() {
     g_app.cfg.osc_port = std::clamp(std::atoi(get_text(ID_OSC).c_str()), 1, 65535);
     g_app.cfg.launch_panel = (IsDlgButtonChecked(g_app.hwnd, ID_CHK_PANEL) == BST_CHECKED);
     g_app.cfg.xusb = (IsDlgButtonChecked(g_app.hwnd, ID_CHK_XUSB) == BST_CHECKED);
+    g_app.cfg.snapshot = (IsDlgButtonChecked(g_app.hwnd, ID_CHK_SNAP) == BST_CHECKED);
+    LRESULT ci = SendDlgItemMessageA(g_app.hwnd, ID_CARD, CB_GETCURSEL, 0, 0);
+    if (ci >= 0 && static_cast<std::size_t>(ci) < kExpansionCardCount) {
+        g_app.cfg.card_id = kExpansionCards[ci].id;
+    }
 }
 
 void sync_to_ui() {
@@ -140,11 +145,23 @@ void build_ui(HWND hwnd) {
     add_ctrl("EDIT", g_app.cfg.vnc.c_str(), WS_BORDER, 52, y, 130, 24, ID_VNC);
     add_ctrl("STATIC", "OSC Port", 0, 196, y + 3, 60, 20, 0);
     add_ctrl("EDIT", std::to_string(g_app.cfg.osc_port).c_str(), WS_BORDER, 260, y, 70, 24, ID_OSC);
-    add_ctrl("BUTTON", "Launch x32panel", BS_AUTOCHECKBOX, 352, y + 2, 140, 22, ID_CHK_PANEL);
-    add_ctrl("BUTTON", "Enable X-USB", BS_AUTOCHECKBOX, 504, y + 2, 140, 22, ID_CHK_XUSB);
+    add_ctrl("BUTTON", "Launch x32panel", BS_AUTOCHECKBOX, 352, y + 2, 130, 22, ID_CHK_PANEL);
+    add_ctrl("BUTTON", "Host USB Audio", BS_AUTOCHECKBOX, 488, y + 2, 130, 22, ID_CHK_XUSB);
+    add_ctrl("BUTTON", "Snapshot SD", BS_AUTOCHECKBOX, 624, y + 2, 120, 22, ID_CHK_SNAP);
     CheckDlgButton(hwnd, ID_CHK_PANEL, g_app.cfg.launch_panel ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hwnd, ID_CHK_XUSB, g_app.cfg.xusb ? BST_CHECKED : BST_UNCHECKED);
-    y += 36;
+    CheckDlgButton(hwnd, ID_CHK_SNAP, g_app.cfg.snapshot ? BST_CHECKED : BST_UNCHECKED);
+    y += 30;
+    add_ctrl("STATIC", "Expansion Card", 0, 14, y + 3, 100, 20, 0);
+    HWND cbCard = add_ctrl("COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 120, y, 280, 240, ID_CARD);
+    int cardSel = 0;
+    const std::string curCard = g_app.cfg.card_id.empty() ? std::string(kExpansionCards[0].id) : g_app.cfg.card_id;
+    for (std::size_t i = 0; i < kExpansionCardCount; ++i) {
+        SendMessageA(cbCard, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(kExpansionCards[i].label));
+        if (curCard == kExpansionCards[i].id) cardSel = static_cast<int>(i);
+    }
+    SendMessageA(cbCard, CB_SETCURSEL, static_cast<WPARAM>(cardSel), 0);
+    y += 32;
 
     add_ctrl("BUTTON", "Launch X32 Emulator", BS_DEFPUSHBUTTON, 14, y, 190, 34, ID_LAUNCH);
     add_ctrl("BUTTON", "Stop", BS_PUSHBUTTON, 214, y, 90, 34, ID_STOP);

@@ -1312,8 +1312,17 @@ struct CoSimState {
     std::uint32_t route_val[8][32] = {};      // raw value last written [dst_ch][dst_blk]
     bool route_seen[8][32] = {};
     std::uint32_t route_pending_addr = 0;
-    unsigned card_rate_code = 0; // 0=48kHz, 1=44.1kHz
+    unsigned card_rate_code = 0; // 0=48kHz, 1=44.1kHz, 2=96kHz/other
     unsigned card_ifc = 0;       // 0=FireWire, 1=USB (X-UF)
+    unsigned card_mode = 0;      // active I/O mode index
+    unsigned card_adat_clk = 0;  // ADAT clock mode ('4','0'..'3')
+    unsigned card_adat_wc = 0;   // ADAT WC term (0=N, 1=Y)
+    unsigned card_madi_64 = 0;   // MADI 0=56ch, 1=64ch
+    unsigned card_madi_tx = 0;
+    unsigned card_madi_rx = 0;
+    char card_madi_src = '-';    // '-', 'O', 'C', 'B'
+    unsigned card_live_src = 0;  // X-LIVE/UREC 0=Card/SD, 1=USB
+    std::uint64_t card_live_cmds = 0;
     std::uint64_t card_resets = 0;
     std::uint8_t preamp_pad[32] = {};
     std::uint8_t preamp_range[32] = {};
@@ -2244,9 +2253,26 @@ int run_dsp_server(const DspServerOptions& opts) {
                     ++st.card_resets;
                 } else if (msg.pad == 1) {
                     st.card_rate_code = (msg.word >> 8) & 0xFFu;
+                    st.card_mode = msg.word & 0xFFu;
                 } else if (msg.pad == 2) {
                     st.card_ifc = (msg.word >> 16) & 0xFFu;
                     st.card_rate_code = (msg.word >> 8) & 0xFFu;
+                    st.card_mode = msg.word & 0xFFu;
+                } else if (msg.pad == 4) {
+                    st.card_adat_clk = msg.word & 0xFFu;
+                    st.card_adat_wc = (msg.word >> 8) & 0xFFu;
+                } else if (msg.pad == 5) {
+                    st.card_madi_64 = (msg.word >> 24) & 0xFFu;
+                    st.card_madi_tx = (msg.word >> 16) & 0xFFu;
+                    st.card_madi_rx = (msg.word >> 8) & 0xFFu;
+                    const char sc = static_cast<char>(msg.word & 0xFFu);
+                    st.card_madi_src = (sc >= 32 && sc < 127) ? sc : '-';
+                } else if (msg.pad == 6) {
+                    st.card_live_src = (msg.word >> 16) & 0xFFu;
+                    st.card_rate_code = (msg.word >> 8) & 0xFFu;
+                    st.card_mode = msg.word & 0xFFu;
+                } else if (msg.pad == 7) {
+                    ++st.card_live_cmds;
                 } else if (msg.pad == 3) {
                     const unsigned bid = (msg.word >> 24) & 0x3u;
                     const unsigned ch_i = (msg.word >> 16) & 0x7u;

@@ -449,9 +449,36 @@ int main(int argc, char** argv) {
             save_config(cfg);
             set_msg("Virtual USB drive detached.", kMuted);
         }},
-        {{546, 476, 180, 28}, "Card: " + (cfg.card_id.empty() ? std::string("X-USB:A10") : cfg.card_id), Button::Normal, true, [&]() {
-            cycle_string(cfg.card_id, {"", "X-USB:A10", "X-UF:A1.0", "X-MADI:A1.0", "X-DANTE:A1.0", "X-LIVE:A1.0", "X-ADAT:A1.0"});
+        {{546, 476, 260, 28}, "Card: " + std::string(find_expansion_card(cfg.card_id).label), Button::Normal, true, [&]() {
+            std::vector<std::string> ids;
+            ids.reserve(kExpansionCardCount);
+            for (std::size_t i = 0; i < kExpansionCardCount; ++i) ids.push_back(kExpansionCards[i].id);
+            if (cfg.card_id.empty()) cfg.card_id = kExpansionCards[0].id;
+            cycle_string(cfg.card_id, ids);
+            const auto& info = find_expansion_card(cfg.card_id);
+            cfg.xusb = info.has_usb_audio;
             save_config(cfg);
+            if (stack.is_running()) {
+                set_msg(std::string("Card -> ") + info.label + " (Stop & Start to swap card).", kGreen);
+            } else {
+                set_msg(std::string("Expansion card: ") + info.label, kGreen);
+            }
+        }},
+        {{816, 476, 126, 28}, "Prev Card", Button::Normal, true, [&]() {
+            std::size_t idx = 0;
+            const std::string cur = cfg.card_id.empty() ? std::string(kExpansionCards[0].id) : cfg.card_id;
+            for (std::size_t i = 0; i < kExpansionCardCount; ++i) {
+                if (cur == kExpansionCards[i].id) { idx = i; break; }
+            }
+            idx = (idx + kExpansionCardCount - 1) % kExpansionCardCount;
+            cfg.card_id = kExpansionCards[idx].id;
+            cfg.xusb = kExpansionCards[idx].has_usb_audio;
+            save_config(cfg);
+            if (stack.is_running()) {
+                set_msg(std::string("Card -> ") + kExpansionCards[idx].label + " (Stop & Start to swap card).", kGreen);
+            } else {
+                set_msg(std::string("Expansion card: ") + kExpansionCards[idx].label, kGreen);
+            }
         }},
     };
 
@@ -494,7 +521,7 @@ int main(int argc, char** argv) {
         btns_tab1[2].label = "Tap: " + cfg.out_tap;
         btns_tab2[11].label = "Model: " + cfg.model;
         btns_tab2[12].label = cfg.usb_disk_path.empty() ? "Attach USB Drive (.img)" : "USB: " + fs::path(cfg.usb_disk_path).filename().string();
-        btns_tab2[14].label = "Card: " + (cfg.card_id.empty() ? std::string("X-USB:A10") : cfg.card_id);
+        btns_tab2[14].label = "Card: " + std::string(find_expansion_card(cfg.card_id).label);
         action_btns[0].enabled = !running;
         action_btns[1].enabled = running;
 

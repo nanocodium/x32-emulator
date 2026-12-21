@@ -799,9 +799,21 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                 case '4': x32_uart_push_str(s, "*4AUX:A1.0#"); break;
                 case '5': {
                     const char *cid = getenv("X32_CARD_ID");
-                    char cbuf[64];
                     if (cid && cid[0]) {
-                        snprintf(cbuf, sizeof(cbuf), "*5%.48s#", cid);
+                        /* Explicit empty-slot mode: suppress *5 reply */
+                        if (g_ascii_strcasecmp(cid, "NONE") == 0 ||
+                            g_ascii_strcasecmp(cid, "EMPTY") == 0) {
+                            break;
+                        }
+                        char cbuf[64];
+                        if (strchr(cid, ':') != NULL) {
+                            snprintf(cbuf, sizeof(cbuf), "*5%.48s#", cid);
+                        } else if (g_ascii_strcasecmp(cid, "X-USB") == 0 ||
+                                   g_ascii_strcasecmp(cid, "DN32-USB") == 0) {
+                            snprintf(cbuf, sizeof(cbuf), "*5%.40s:A10#", cid);
+                        } else {
+                            snprintf(cbuf, sizeof(cbuf), "*5%.40s:A1.0#", cid);
+                        }
                         x32_uart_push_str(s, cbuf);
                     } else {
                         x32_uart_push_str(s, "*5X-USB:A10#");
@@ -837,32 +849,65 @@ static void x32_uart_handle_tx(IMXSerialState *s, uint8_t ch)
                     x32_dsp_sock_card_ctl(3, packed);
                 }
             } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '8') {
-                /* Board #12 (AES50 / clocking / X-USB card control proxy):
-                 * - *8R#          : expansion card reset (subcmd=0)
-                 * - *8C<rate><m># : X-USB mode 0..5 ('32/32','16/16','32/8','8/32','8/8','2/2')
-                 *                   at rate '8'=48kHz / '4'=44.1kHz (subcmd=1)
-                 * - *8C<F|U><r><m>#: X-UF FireWire/USB mode 0..3 (subcmd=2)
-                 * - *8...#        : AES50/card PLL lock query -> *8YY# (or *8BEL# link event)
+                /* Board #12 (AES50 / clocking / ALL 16 expansion card proxy):
+                 * - *8R#                       : card reset (subcmd=0)
+                 * - *8C<8|4|6><0..5>#          : X-USB / DN32-USB mode 0..5 (subcmd=1)
+                 * - *8C<F|U><8|4|6><0..3>#     : X-UF / X-UFW FireWire/USB mode 0..3 (subcmd=2)
+                 * - *8C<4|0..3><N|Y>#          : X-ADAT / DN32-ADAT clock+WC term (subcmd=4)
+                 * - *8C<5|6><tx><rx><-|O|C|B># : X-MADI / DN32-MADI 56/64ch + src (subcmd=5)
+                 * - *8C<8|4|6><0..5><C|U>#     : X-LIVE / X-UREC / DN32-LIVE / DN32-UREC (subcmd=6)
+                 * - *8S# / *8...#              : sync status poll -> *8YY#
                  */
                 if (s->x32_tx_len == 2 && s->x32_tx_buf[1] == 'R') {
                     x32_dsp_sock_card_ctl(0, 0);
                 } else if (s->x32_tx_len == 4 && s->x32_tx_buf[1] == 'C' &&
-                           (s->x32_tx_buf[2] == '8' || s->x32_tx_buf[2] == '4') &&
+                           (s->x32_tx_buf[2] == '8' || s->x32_tx_buf[2] == '4' || s->x32_tx_buf[2] == '6') &&
                            s->x32_tx_buf[3] >= '0' && s->x32_tx_buf[3] <= '5') {
-                    uint32_t rate_code = (s->x32_tx_buf[2] == '4') ? 1u : 0u;
+                    uint32_t rate_code = (s->x32_tx_buf[2] == '4') ? 1u :
+                                         (s->x32_tx_buf[2] == '6') ? 2u : 0u;
                     uint32_t mode = (uint32_t)(s->x32_tx_buf[3] - '0');
                     x32_dsp_sock_card_ctl(1, (rate_code << 8) | mode);
                 } else if (s->x32_tx_len == 5 && s->x32_tx_buf[1] == 'C' &&
                            (s->x32_tx_buf[2] == 'F' || s->x32_tx_buf[2] == 'U') &&
-                           (s->x32_tx_buf[3] == '8' || s->x32_tx_buf[3] == '4') &&
+                           (s->x32_tx_buf[3] == '8' || s->x32_tx_buf[3] == '4' || s->x32_tx_buf[3] == '6') &&
                            s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '3') {
                     uint32_t ifc = (s->x32_tx_buf[2] == 'U') ? 1u : 0u;
-                    uint32_t rate_code = (s->x32_tx_buf[3] == '4') ? 1u : 0u;
+                    uint32_t rate_code = (s->x32_tx_buf[3] == '4') ? 1u :
+                                         (s->x32_tx_buf[3] == '6') ? 2u : 0u;
                     uint32_t mode = (uint32_t)(s->x32_tx_buf[4] - '0');
                     x32_dsp_sock_card_ctl(2, (ifc << 16) | (rate_code << 8) | mode);
+                } else if (s->x32_tx_len == 4 && s->x32_tx_buf[1] == 'C' &&
+                           (s->x32_tx_buf[2] == '4' || (s->x32_tx_buf[2] >= '0' && s->x32_tx_buf[2] <= '3')) &&
+                           (s->x32_tx_buf[3] == 'N' || s->x32_tx_buf[3] == 'Y')) {
+                    uint32_t clk_mode = (uint32_t)(s->x32_tx_buf[2] - '0');
+                    uint32_t wc_term = (s->x32_tx_buf[3] == 'Y') ? 1u : 0u;
+                    x32_dsp_sock_card_ctl(4, (wc_term << 8) | clk_mode);
+                } else if (s->x32_tx_len == 6 && s->x32_tx_buf[1] == 'C' &&
+                           (s->x32_tx_buf[2] == '5' || s->x32_tx_buf[2] == '6') &&
+                           (s->x32_tx_buf[3] >= '0' && s->x32_tx_buf[3] <= '9') &&
+                           (s->x32_tx_buf[4] >= '0' && s->x32_tx_buf[4] <= '9')) {
+                    uint32_t ch64 = (s->x32_tx_buf[2] == '6') ? 1u : 0u;
+                    uint32_t tx_m = (uint32_t)(s->x32_tx_buf[3] - '0');
+                    uint32_t rx_m = (uint32_t)(s->x32_tx_buf[4] - '0');
+                    uint32_t src = (uint32_t)s->x32_tx_buf[5];
+                    x32_dsp_sock_card_ctl(5, (ch64 << 24) | (tx_m << 16) | (rx_m << 8) | src);
+                } else if (s->x32_tx_len == 5 && s->x32_tx_buf[1] == 'C' &&
+                           (s->x32_tx_buf[2] == '8' || s->x32_tx_buf[2] == '4' || s->x32_tx_buf[2] == '6') &&
+                           s->x32_tx_buf[3] >= '0' && s->x32_tx_buf[3] <= '5' &&
+                           (s->x32_tx_buf[4] == 'C' || s->x32_tx_buf[4] == 'U')) {
+                    uint32_t play_src = (s->x32_tx_buf[4] == 'U') ? 1u : 0u;
+                    uint32_t rate_code = (s->x32_tx_buf[2] == '4') ? 1u :
+                                         (s->x32_tx_buf[2] == '6') ? 2u : 0u;
+                    uint32_t mode = (uint32_t)(s->x32_tx_buf[3] - '0');
+                    x32_dsp_sock_card_ctl(6, (play_src << 16) | (rate_code << 8) | mode);
                 } else {
                     x32_uart_push_str(s, "*8YY#");
                 }
+            } else if (s->x32_tx_len >= 1 && s->x32_tx_buf[0] == '9') {
+                /* Board #9: X-LIVE / X-UREC / DN32-LIVE / DN32-UREC SD recorder commands */
+                uint32_t op = (s->x32_tx_len >= 2) ? (uint32_t)s->x32_tx_buf[1] : 0u;
+                uint32_t arg = (s->x32_tx_len >= 3) ? (uint32_t)s->x32_tx_buf[2] : 0u;
+                x32_dsp_sock_card_ctl(7, (op << 8) | arg);
             }
             return;
         }

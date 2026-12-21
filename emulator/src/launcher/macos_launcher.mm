@@ -29,8 +29,10 @@ using namespace x32::launcher;
     NSTextField* tfWavOut_;
     NSTextField* tfVnc_;
     NSTextField* tfOsc_;
+    NSPopUpButton* popCard_;
     NSButton* chkPanel_;
     NSButton* chkXusb_;
+    NSButton* chkSnap_;
     NSButton* btnLaunch_;
     NSButton* btnStop_;
     NSTextField* lblStatus_;
@@ -182,18 +184,36 @@ static NSString* ns(const std::string& s) {
     addLabel(@"OSC Port", 210, y, 65, NO);
     tfOsc_ = addField(280, y, 75, std::to_string(cfg_.osc_port));
 
-    chkPanel_ = [[NSButton alloc] initWithFrame:NSMakeRect(380, y, 180, 22)];
+    chkPanel_ = [[NSButton alloc] initWithFrame:NSMakeRect(370, y, 130, 22)];
     [chkPanel_ setButtonType:NSButtonTypeSwitch];
     [chkPanel_ setTitle:@"Launch x32panel"];
     [chkPanel_ setState:cfg_.launch_panel ? NSControlStateValueOn : NSControlStateValueOff];
     [cv addSubview:chkPanel_];
 
-    chkXusb_ = [[NSButton alloc] initWithFrame:NSMakeRect(570, y, 200, 22)];
+    chkXusb_ = [[NSButton alloc] initWithFrame:NSMakeRect(505, y, 145, 22)];
     [chkXusb_ setButtonType:NSButtonTypeSwitch];
-    [chkXusb_ setTitle:@"Enable X-USB card"];
+    [chkXusb_ setTitle:@"Host USB Audio"];
     [chkXusb_ setState:cfg_.xusb ? NSControlStateValueOn : NSControlStateValueOff];
     [cv addSubview:chkXusb_];
-    y -= 38;
+
+    chkSnap_ = [[NSButton alloc] initWithFrame:NSMakeRect(655, y, 145, 22)];
+    [chkSnap_ setButtonType:NSButtonTypeSwitch];
+    [chkSnap_ setTitle:@"Snapshot SD"];
+    [chkSnap_ setState:cfg_.snapshot ? NSControlStateValueOn : NSControlStateValueOff];
+    [cv addSubview:chkSnap_];
+    y -= 30;
+
+    addLabel(@"Expansion Card", 20, y, 130, NO);
+    popCard_ = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(155, y - 3, 290, 26) pullsDown:NO];
+    NSInteger cardIdx = 0;
+    const std::string curCard = cfg_.card_id.empty() ? std::string(kExpansionCards[0].id) : cfg_.card_id;
+    for (std::size_t i = 0; i < kExpansionCardCount; ++i) {
+        [popCard_ addItemWithTitle:ns(kExpansionCards[i].label)];
+        if (curCard == kExpansionCards[i].id) cardIdx = static_cast<NSInteger>(i);
+    }
+    [popCard_ selectItemAtIndex:cardIdx];
+    [cv addSubview:popCard_];
+    y -= 36;
 
     btnLaunch_ = addBtn(@"Launch X32 Emulator", 20, y, 200, @selector(onLaunch:), 0);
     btnStop_ = addBtn(@"Stop", 230, y, 100, @selector(onStop:), 0);
@@ -239,6 +259,11 @@ static NSString* ns(const std::string& s) {
     cfg_.osc_port = std::clamp([tfOsc_ intValue], 1, 65535);
     cfg_.launch_panel = [chkPanel_ state] == NSControlStateValueOn;
     cfg_.xusb = [chkXusb_ state] == NSControlStateValueOn;
+    cfg_.snapshot = [chkSnap_ state] == NSControlStateValueOn;
+    NSInteger ci = [popCard_ indexOfSelectedItem];
+    if (ci >= 0 && static_cast<std::size_t>(ci) < kExpansionCardCount) {
+        cfg_.card_id = kExpansionCards[ci].id;
+    }
 }
 
 - (void)syncToUi {

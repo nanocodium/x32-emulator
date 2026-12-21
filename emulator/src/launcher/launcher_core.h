@@ -21,6 +21,44 @@ namespace fs = std::filesystem;
 inline constexpr const char* kBehringerFirmwareUrl =
     "https://www.behringer.com/en/support";
 
+struct ExpansionCardInfo {
+    const char* id;     // UART3 *5<id># (or "NONE" for empty slot)
+    const char* label;  // Friendly UI name
+    bool has_usb_audio; // Uses host 32x32 USB audio (--xusb)
+};
+
+// Complete table of all 16 expansion cards recognized by X32/M32 firmware (0x8012e0e8) + empty slot.
+inline constexpr ExpansionCardInfo kExpansionCards[] = {
+    {"X-USB:A10",      "X-USB (32x32 USB)",                 true},
+    {"X-LIVE:A1.0",    "X-LIVE (USB + Dual SD)",            true},
+    {"X-UREC:A1.0",    "X-UREC (USB + Dual SD)",            true},
+    {"X-UF:A1.0",      "X-UF (FireWire / USB)",             true},
+    {"X-UFW:A1.0",     "X-UFW (FireWire / USB)",            true},
+    {"X-DANTE:A1.0",   "X-DANTE (32x32 Dante)",             false},
+    {"X-ADAT:A1.0",    "X-ADAT (32x32 ADAT)",               false},
+    {"X-MADI:A1.0",    "X-MADI (32x32 MADI)",               false},
+    {"X-WSG:A1.0",     "X-WSG (Waves SoundGrid)",           false},
+    {"DN32-USB:A10",   "DN32-USB (Midas 32x32 USB)",        true},
+    {"DN32-LIVE:A1.0", "DN32-LIVE (Midas USB + Dual SD)",   true},
+    {"DN32-UREC:A1.0", "DN32-UREC (Midas USB + Dual SD)",   true},
+    {"DN32-DANTE:A1.0","DN32-DANTE (Midas 32x32 Dante)",    false},
+    {"DN32-ADAT:A1.0", "DN32-ADAT (Midas 32x32 ADAT)",      false},
+    {"DN32-MADI:A1.0", "DN32-MADI (Midas 32x32 MADI)",      false},
+    {"DN32-WSG:A1.0",  "DN32-WSG (Midas Waves SoundGrid)",  false},
+    {"NONE",           "Empty Slot (No Card)",              false},
+};
+
+inline constexpr std::size_t kExpansionCardCount =
+    sizeof(kExpansionCards) / sizeof(kExpansionCards[0]);
+
+inline const ExpansionCardInfo& find_expansion_card(const std::string& id) {
+    if (id.empty()) return kExpansionCards[0];
+    for (std::size_t i = 0; i < kExpansionCardCount; ++i) {
+        if (id == kExpansionCards[i].id) return kExpansionCards[i];
+    }
+    return kExpansionCards[0];
+}
+
 struct Config {
     std::string x32emu_path;
     std::string x32panel_path;
