@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <thread>
 
@@ -525,8 +526,8 @@ void auto_detect(Config& cfg, const fs::path& exe_dir) {
         exe_dir / "data",
         fs::current_path() / "firmware",
         fs::current_path() / "data",
-        fs::current_path() / "emulator" / "run",
         fs::current_path() / "emulator" / "run4",
+        fs::current_path() / "emulator" / "run",
     };
     if (!is_file(cfg.firmware_path)) {
         std::string f = first_existing({
@@ -545,11 +546,22 @@ void auto_detect(Config& cfg, const fs::path& exe_dir) {
         std::string f = first_existing(cands);
         if (!f.empty()) cfg.sd_path = f;
     }
-    if (!is_file(cfg.elf_path)) {
-        std::vector<fs::path> cands;
-        for (const auto& r : data_roots) cands.push_back(r / "dcpapp.elf");
-        std::string f = first_existing(cands);
-        if (!f.empty()) cfg.elf_path = f;
+    // Check if an existing ELF actually carries the :CFG / MDL=X32 boot config segment.
+    auto elf_has_cfg = [](const std::string& p) {
+        std::ifstream f(p, std::ios::binary);
+        if (!f) return false;
+        std::string buf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        return buf.find("MDL=") != std::string::npos;
+    };
+    if (!is_file(cfg.elf_path) || !elf_has_cfg(cfg.elf_path)) {
+        cfg.elf_path.clear();
+        for (const auto& r : data_roots) {
+            fs::path cand = r / "dcpapp.elf";
+            if (is_file(cand.string()) && elf_has_cfg(cand.string())) {
+                cfg.elf_path = cand.string();
+                break;
+            }
+        }
     }
 }
 

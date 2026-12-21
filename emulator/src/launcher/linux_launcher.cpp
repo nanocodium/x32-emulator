@@ -279,9 +279,18 @@ int main(int argc, char** argv) {
                 log_text = "Selected ZIP: " + chosen + "\nUnzip it and pick X32_Firmware_4.13.update inside.";
                 return;
             }
+            if (is_fw && *target != chosen) {
+                // Switching firmware: point SD & ELF to fresh per-firmware paths so we never
+                // accidentally boot an older version or a config-less ELF left on disk.
+                fs::path fw_p(chosen);
+                fs::path out_dir = fw_p.parent_path() / "x32-data";
+                std::string stem = fw_p.stem().string();
+                cfg.sd_path = (out_dir / (stem + "_sd.img")).string();
+                cfg.elf_path = (out_dir / (stem + "_dcpapp.elf")).string();
+            }
             *target = chosen;
             save_config(cfg);
-            if (is_fw) set_msg("Firmware chosen! Now click START X32 EMULATOR below.", kGreen);
+            if (is_fw) set_msg("Firmware chosen! Click START X32 EMULATOR (builds its SD & ELF automatically).", kGreen);
             else set_msg("Selected: " + basename_only(chosen), kGreen);
         }
     };

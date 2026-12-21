@@ -260,7 +260,18 @@ static NSString* ns(const std::string& s) {
             case 1: [tfEmu_ setStringValue:path]; break;
             case 2: [tfPanel_ setStringValue:path]; break;
             case 3: [tfQemu_ setStringValue:path]; break;
-            case 4: [tfFw_ setStringValue:path]; break;
+            case 4: {
+                std::string chosen = [path UTF8String] ?: "";
+                if (!chosen.empty() && chosen != cfg_.firmware_path) {
+                    fs::path fw_p(chosen);
+                    fs::path out_dir = fw_p.parent_path() / "x32-data";
+                    std::string stem = fw_p.stem().string();
+                    [tfSd_ setStringValue:ns((out_dir / (stem + "_sd.img")).string())];
+                    [tfElf_ setStringValue:ns((out_dir / (stem + "_dcpapp.elf")).string())];
+                }
+                [tfFw_ setStringValue:path];
+                break;
+            }
             case 5: [tfSd_ setStringValue:path]; break;
             case 6: [tfElf_ setStringValue:path]; break;
             case 7: [tfWavIn_ setStringValue:path]; break;

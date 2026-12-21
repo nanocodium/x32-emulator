@@ -181,7 +181,22 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case ID_B_EMU: browse(ID_EMU, "exe"); break;
                 case ID_B_PANEL: browse(ID_PANEL, "exe"); break;
                 case ID_B_QEMU: browse(ID_QEMU, "exe"); break;
-                case ID_B_FW: browse(ID_FW, "update"); break;
+                case ID_B_FW: {
+                    std::string chosen = open_file_dialog("update", get_text(ID_FW), err);
+                    if (!chosen.empty()) {
+                        if (chosen != g_app.cfg.firmware_path) {
+                            fs::path fw_p(chosen);
+                            fs::path out_dir = fw_p.parent_path() / "x32-data";
+                            std::string stem = fw_p.stem().string();
+                            set_text(ID_SD, (out_dir / (stem + "_sd.img")).string());
+                            set_text(ID_ELF, (out_dir / (stem + "_dcpapp.elf")).string());
+                        }
+                        set_text(ID_FW, chosen);
+                        sync_from_ui();
+                        save_config(g_app.cfg);
+                    }
+                    break;
+                }
                 case ID_B_SD: browse(ID_SD, "img"); break;
                 case ID_B_ELF: browse(ID_ELF, "elf"); break;
                 case ID_B_WAVIN: browse(ID_WAV_IN, "wav"); break;
