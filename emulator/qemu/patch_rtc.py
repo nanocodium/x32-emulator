@@ -154,12 +154,7 @@ type_init(x32_mcp7940_register_types)
 
 ATTACH_SNIPPET = """
     /* X32 MCP7940N RTC on I2C1 (0x6F) so guest date/time matches host clock. */
-    {
-        I2CBus *i2c1 = (I2CBus *)qdev_get_child_bus(DEVICE(&s->soc.i2c[0]), "i2c");
-        if (i2c1) {
-            i2c_slave_create_simple(i2c1, TYPE_X32_MCP7940, X32_MCP7940_ADDR);
-        }
-    }
+    i2c_slave_create_simple(s->soc.i2c[0].bus, TYPE_X32_MCP7940, X32_MCP7940_ADDR);
 """
 
 def main():
